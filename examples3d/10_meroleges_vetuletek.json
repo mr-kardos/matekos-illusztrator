@@ -1,0 +1,245 @@
+{
+  "dimension": 3,
+  "task": "Bizonyítsuk be, hogy egymásra merőleges egyeneseknek az egyikkel párhuzamos síkra való merőleges vetületei is merőlegesek egymásra (esetleg az egyik szár merőleges vetülete pont) és megfordítva, ha két egyenes közül az egyik párhuzamos egy síkkal, és a síkon való merőleges vetületeik merőlegesek, akkor a két egyenes merőleges.",
+  "teacher_solution": "1. eset: Az egyik szár párhuzamos a vetületi síkkal, a másik szár nem merőleges a vetületi síkra. a) Megmutatjuk, hogy ha a ⊥ b, akkor a′ ⊥ b′. Legyen a ∥ S, és a vetülete a′, b vetülete b′. CC′ ⊥ S ⇒ CC′ ⊥ a′ ⇒ CC′ ⊥ a. A feltétel szerint b ⊥ a. E kettőből ⇒ a ⊥ [BCC′] ⇒ a ⊥ BC′ ⇒ a′ ⊥ b′. b) Megmutatjuk, hogy ha a′ ⊥ b′, akkor a ⊥ b. a′ ⊥ b′ és CC′ ⊥ a′ ⇒ a′ ⊥ [BC′C] ⇒ a′ ⊥ b ⇒ a ⊥ b.",
+  "solution": "A tanári megoldás jelöléseivel: a ∥ S, a és b a B pontban metszi egymást, C a b egy további pontja, C′ a C vetülete. CC′ ⊥ S, ezért CC′ ⊥ a′, és mivel a ∥ a′, CC′ ⊥ a. A feltétel szerint b ⊥ a, így a merőleges a [BCC′] síkra, tehát az abban fekvő BC′ egyenesre is; ebből a′ ⊥ b′. Megfordítva: a′ ⊥ b′ és CC′ ⊥ a′ miatt a′ ⊥ [BC′C], így a′ ⊥ b, tehát a ⊥ b.",
+  "color_plan": "proof following the teacher's solution: the statement a′ ⊥ b′ red (the projections and their right angle); the given lines a, b and their right angle black; the plane [BCC′] the argument works in carries the fill; the projecting segments are auxiliary",
+  "objects": [
+    {
+      "id": "S",
+      "type": "plane3d",
+      "x": [
+        -6.7,
+        7.4
+      ],
+      "y": [
+        -6.5,
+        7.4
+      ],
+      "label": "S"
+    },
+    {
+      "id": "B",
+      "type": "point3d",
+      "at": [
+        0.0,
+        0.0,
+        3.5
+      ]
+    },
+    {
+      "id": "C",
+      "type": "point3d",
+      "at": [
+        3.182,
+        -3.182,
+        1.2000000000000002
+      ]
+    },
+    {
+      "id": "Q1",
+      "type": "point3d",
+      "at": [
+        -4.2426,
+        -4.2426,
+        3.5
+      ],
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "Q2",
+      "type": "point3d",
+      "at": [
+        4.9497,
+        4.9497,
+        3.5
+      ],
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "R1",
+      "type": "point3d",
+      "at": [
+        -1.2728,
+        1.2728,
+        4.42
+      ],
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "R2",
+      "type": "point3d",
+      "at": [
+        4.4548,
+        -4.4548,
+        0.2799999999999998
+      ],
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "B1",
+      "type": "foot3d",
+      "of": "B",
+      "plane": "S",
+      "label": "B'"
+    },
+    {
+      "id": "C1",
+      "type": "foot3d",
+      "of": "C",
+      "plane": "S",
+      "label": "C'"
+    },
+    {
+      "id": "Q3",
+      "type": "foot3d",
+      "of": "Q1",
+      "plane": "S",
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "Q4",
+      "type": "foot3d",
+      "of": "Q2",
+      "plane": "S",
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "R3",
+      "type": "foot3d",
+      "of": "R1",
+      "plane": "S",
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "R4",
+      "type": "foot3d",
+      "of": "R2",
+      "plane": "S",
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "a",
+      "type": "segment3d",
+      "from": "Q1",
+      "to": "Q2",
+      "label": "a"
+    },
+    {
+      "id": "b",
+      "type": "segment3d",
+      "from": "R1",
+      "to": "R2",
+      "label": "b"
+    },
+    {
+      "id": "a1",
+      "type": "segment3d",
+      "from": "Q3",
+      "to": "Q4",
+      "role": "highlight",
+      "label": "a'"
+    },
+    {
+      "id": "b1",
+      "type": "segment3d",
+      "from": "R3",
+      "to": "R4",
+      "role": "highlight",
+      "label": "b'"
+    },
+    {
+      "id": "BB1",
+      "type": "segment3d",
+      "from": "B",
+      "to": "B1",
+      "role": "auxiliary"
+    },
+    {
+      "id": "CC1",
+      "type": "segment3d",
+      "from": "C",
+      "to": "C1",
+      "role": "auxiliary"
+    },
+    {
+      "id": "BC1",
+      "type": "segment3d",
+      "from": "B",
+      "to": "C1",
+      "role": "internal"
+    },
+    {
+      "id": "BCC1",
+      "type": "polygon3d",
+      "vertices": [
+        "B",
+        "C",
+        "C1",
+        "B1"
+      ],
+      "outline": false
+    },
+    {
+      "type": "angle3d",
+      "vertex": "B",
+      "from": "Q2",
+      "to": "C",
+      "role": "hint"
+    },
+    {
+      "type": "angle3d",
+      "vertex": "B1",
+      "from": "Q4",
+      "to": "C1",
+      "role": "highlight"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "Q2",
+      "to": "C",
+      "deg": 90
+    },
+    {
+      "type": "angle",
+      "vertex": "B1",
+      "from": "Q4",
+      "to": "C1",
+      "deg": 90
+    },
+    {
+      "type": "line_plane_angle",
+      "line": [
+        "Q1",
+        "Q2"
+      ],
+      "plane": "S",
+      "deg": 0
+    },
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "Q1",
+          "Q2"
+        ],
+        [
+          "C",
+          "C1"
+        ]
+      ]
+    }
+  ]
+}

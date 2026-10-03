@@ -1,0 +1,1 @@
+Bizonyítsuk be, hogy ha egy tetraéder egy csúcsból kiinduló három éle egyenlő, akkor ennek a csúcsnak a negyedik lapon való merőleges vetülete a körülírt kör középpontja.

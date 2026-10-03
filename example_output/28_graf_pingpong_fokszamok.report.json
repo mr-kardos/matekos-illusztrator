@@ -1,0 +1,83 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "edge_count",
+        "value": 9
+      },
+      "ok": true,
+      "actual": 9.0,
+      "expected": 9
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "A",
+        "value": 1
+      },
+      "ok": true,
+      "actual": 1.0,
+      "expected": 1
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "B",
+        "value": 5
+      },
+      "ok": true,
+      "actual": 5.0,
+      "expected": 5
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "C",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "D",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "E",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "F",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/28_graf_pingpong_fokszamok.png",
+    "out/28_graf_pingpong_fokszamok.svg"
+  ]
+}

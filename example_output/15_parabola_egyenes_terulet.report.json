@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "P",
+        "value": [
+          -4,
+          10
+        ]
+      },
+      "ok": true,
+      "actual": [
+        -4.0,
+        10.0
+      ],
+      "expected": [
+        -4,
+        10
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "Q",
+        "value": [
+          4,
+          -6
+        ]
+      },
+      "ok": true,
+      "actual": [
+        4.0,
+        -6.0
+      ],
+      "expected": [
+        4,
+        -6
+      ]
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "T"
+        ],
+        "value": 42.667
+      },
+      "ok": true,
+      "actual": 42.666399,
+      "expected": 42.667
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
+  "rendered": true,
+  "images": [
+    "out/15_parabola_egyenes_terulet.png",
+    "out/15_parabola_egyenes_terulet.svg"
+  ]
+}

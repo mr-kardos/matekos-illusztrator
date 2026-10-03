@@ -1,0 +1,72 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "E",
+          "D"
+        ],
+        "value": 5.4
+      },
+      "ok": true,
+      "actual": 5.4,
+      "expected": 5.4
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "a": 221.774204907,
+    "b": 95.30520606,
+    "c": 161.591979079,
+    "d": 21.328617581
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "A",
+          "E"
+        ],
+        "value": 4.5
+      },
+      "ok": true,
+      "actual": 4.5,
+      "target": 4.5
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "E",
+          "B"
+        ],
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "target": 3
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "C",
+          "E"
+        ],
+        "value": 2.5
+      },
+      "ok": true,
+      "actual": 2.5,
+      "target": 2.5
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/05_intersecting_chords.png",
+    "out/05_intersecting_chords.svg"
+  ]
+}

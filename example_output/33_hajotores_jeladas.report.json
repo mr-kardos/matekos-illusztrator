@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "F",
+        "value": [
+          20,
+          -4
+        ]
+      },
+      "ok": true,
+      "actual": [
+        20.0,
+        -4.0
+      ],
+      "expected": [
+        20,
+        -4
+      ]
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "H",
+          "F"
+        ],
+        "value": 5.657
+      },
+      "ok": true,
+      "actual": 5.656854,
+      "expected": 5.657
+    },
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "H",
+            "F"
+          ],
+          "ut"
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "S",
+          "H"
+        ],
+        "value": 16
+      },
+      "ok": true,
+      "actual": 16.0,
+      "target": 16
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "S",
+          "T"
+        ],
+        "value": 24
+      },
+      "ok": true,
+      "actual": 24.0,
+      "target": 24
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/33_hajotores_jeladas.png",
+    "out/33_hajotores_jeladas.svg"
+  ]
+}

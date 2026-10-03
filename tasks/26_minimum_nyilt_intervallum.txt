@@ -1,0 +1,1 @@
+Határozza meg az f: ]−4; −1[ → ℝ, f(x) = −x³/3 + x²/2 + 12x + 20 függvény minimumhelyét és a minimális függvényértéket!

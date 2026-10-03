@@ -1,0 +1,102 @@
+{
+  "dimension": 3,
+  "task": "Egy négyzet alapú egyenes gúla alapéle 8 cm, testmagassága 6 cm. Számítsa ki a gúla térfogatát és oldalélének hosszát!",
+  "solution": "V = Tₐ·m/3 = 8²·6/3 = 128 cm³. A magasság talppontja az alaplap T középpontja; TB a fél átló: TB = 8√2/2 = 4√2 ≈ 5,66. A TBE derékszögű háromszögben (T-nél derékszög) az oldalél EB = √(6² + (4√2)²) = √68 ≈ 8,25 cm.",
+  "color_plan": "the sought side edge EB red; the right triangle TBE the solution works in carries the fill; the half diagonal TB, the height m and the right angle at T are hints",
+  "objects": [
+    {
+      "id": "P",
+      "type": "regular_pyramid",
+      "n": 4,
+      "a": 8,
+      "height": 6,
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "edge_labels": {
+        "AB": "8"
+      },
+      "edge_roles": {
+        "BE": "highlight"
+      }
+    },
+    {
+      "id": "T",
+      "type": "centroid3d",
+      "of": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "ET",
+      "type": "segment3d",
+      "from": "E",
+      "to": "T",
+      "role": "internal",
+      "label": "6"
+    },
+    {
+      "id": "TB",
+      "type": "segment3d",
+      "from": "T",
+      "to": "B",
+      "role": "internal"
+    },
+    {
+      "id": "TBE",
+      "type": "polygon3d",
+      "vertices": [
+        "T",
+        "B",
+        "E"
+      ],
+      "outline": false
+    },
+    {
+      "type": "angle3d",
+      "vertex": "T",
+      "from": "B",
+      "to": "E",
+      "role": "hint"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "volume",
+      "solid": "P",
+      "value": 128
+    },
+    {
+      "type": "length",
+      "of": [
+        "T",
+        "B"
+      ],
+      "value": 5.657
+    },
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "E"
+      ],
+      "value": 8.246
+    },
+    {
+      "type": "length",
+      "of": [
+        "E",
+        "T"
+      ],
+      "value": 6
+    }
+  ]
+}

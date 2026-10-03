@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "M",
+        "value": [
+          -3,
+          -2.5
+        ]
+      },
+      "ok": true,
+      "actual": [
+        -3.0,
+        -2.5
+      ],
+      "expected": [
+        -3,
+        -2.5
+      ]
+    },
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "f",
+        "x": -3,
+        "value": -2.5
+      },
+      "ok": true,
+      "actual": -2.5,
+      "expected": -2.5
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/26_minimum_nyilt_intervallum.png",
+    "out/26_minimum_nyilt_intervallum.svg"
+  ]
+}

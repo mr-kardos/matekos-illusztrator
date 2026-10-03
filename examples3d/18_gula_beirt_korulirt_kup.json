@@ -1,0 +1,146 @@
+{
+  "dimension": 3,
+  "task": "Háromoldalú gúla alapélei 16 cm, 30 cm és 34 cm, a magassága 36 cm. Mekkora a beleírható és a köréje írható kúp térfogata?",
+  "solution": "Az alaplap derékszögű háromszög, mert 16² + 30² = 34². A beírható kúp alapköre az alaplap beírt köre, sugara r = (16 + 30 − 34)/2 = 6 cm; a köré írható kúp alapköre a köré írt kör, sugara az átfogó fele, R = 17 cm. Mindkét kúp magassága a gúla magassága, m = 36 cm. V₁ = r²π·m/3 = 432π ≈ 1357,2 cm³, V₂ = R²π·m/3 = 3468π ≈ 10 895,0 cm³.",
+  "color_plan": "two sought volumes: the inscribed cone's base circle and radius r red, the circumscribed cone's base circle and radius R blue; the height (given) as a number; the circles' parts behind or under the pyramid are dashed",
+  "objects": [
+    {
+      "id": "P",
+      "type": "pyramid",
+      "base": [
+        [
+          0,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          0,
+          16
+        ]
+      ],
+      "apex": [
+        6,
+        6,
+        36
+      ],
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "edge_labels": {
+        "AB": "30",
+        "AC": "16",
+        "BC": "34"
+      },
+      "vertex_labels": false
+    },
+    {
+      "id": "T",
+      "type": "point3d",
+      "at": [
+        6,
+        6,
+        0
+      ],
+      "label": null
+    },
+    {
+      "id": "O",
+      "type": "midpoint3d",
+      "of": [
+        "B",
+        "C"
+      ],
+      "label": null
+    },
+    {
+      "id": "E",
+      "type": "foot_on_line3d",
+      "of": "T",
+      "line": [
+        "A",
+        "B"
+      ],
+      "label": null
+    },
+    {
+      "id": "k1",
+      "type": "circle3d",
+      "center": "T",
+      "radius": 6,
+      "role": "highlight"
+    },
+    {
+      "id": "k2",
+      "type": "circle3d",
+      "center": "O",
+      "through": "A",
+      "role": "highlight_blue"
+    },
+    {
+      "id": "TE",
+      "type": "segment3d",
+      "from": "T",
+      "to": "E",
+      "role": "highlight",
+      "label": "r"
+    },
+    {
+      "id": "OA",
+      "type": "segment3d",
+      "from": "O",
+      "to": "A",
+      "role": "highlight_blue",
+      "label": "R"
+    },
+    {
+      "id": "DT",
+      "type": "segment3d",
+      "from": "D",
+      "to": "T",
+      "role": "internal",
+      "label": "36"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "T",
+        "E"
+      ],
+      "value": 6
+    },
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "A"
+      ],
+      "value": 17
+    },
+    {
+      "type": "distance_point_plane",
+      "point": "D",
+      "plane": [
+        "A",
+        "B",
+        "C"
+      ],
+      "value": 36
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "B",
+      "to": "C",
+      "deg": 90
+    }
+  ]
+}

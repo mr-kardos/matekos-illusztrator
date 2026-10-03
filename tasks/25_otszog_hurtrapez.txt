@@ -1,0 +1,1 @@
+Az ABCDE konvex ötszögben AB = AE = 20 és BC = CD = DE. A BCDE négyszög egy húrtrapéz, amelynek B-nél fekvő belső szöge 40°-os. Az A csúcs és az EB átló távolsága 10 cm. Mekkorák az ötszög (belső) szögei? Mekkora az ötszög területe?

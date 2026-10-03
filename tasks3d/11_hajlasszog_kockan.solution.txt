@@ -1,0 +1,1 @@
+Vigyük fel a térelemeket egy kockára: S a kocka alapsíkja → [ABCD]. S′ a kocka átlós síkja → [ABGH]. m = S ∩ S′ az alapél → e(A; B). e az alaplap átlója → e(A; C). e-t merőlegesen vetítjük S′-re: A képe önmaga. C képe K lapközéppont, mert CK ⊥ BG és CK ⊥ m ⇒ CK ⊥ S′ ⇒ e′ = e(A; K). ∢(e; S′) = ∢(e; e′). AKC derékszögű háromszögben sin α = CK/AC = 1/2 ⇒ α = 30°.

@@ -1,0 +1,96 @@
+{
+  "task": "Adott az x² + y² + 4x − 16y + 34 = 0 egyenletű k kör. Igazolja, hogy az E(−7; 5) pont rajta van a k körön! Írja fel a k kör E pontjában húzható érintőjének egyenletét!",
+  "solution": "(x + 2)² + (y − 8)² = 34: centre K(−2; 8), r = √34. E: (−5)² + (−3)² = 34, so E is on k. The radius KE = (−5; −3) is a normal vector of the tangent: −5x − 3y = −5·(−7) − 3·5 = 20, i.e. 5x + 3y = −20.",
+  "color_plan": "single unknown: the tangent line e (red)",
+  "objects": [
+    {
+      "id": "K",
+      "type": "point",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "K(-2;8)"
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "K",
+      "radius": 5.830951894845301
+    },
+    {
+      "id": "E",
+      "type": "point",
+      "at": [
+        -7,
+        5
+      ],
+      "label": "E(-7;5)"
+    },
+    {
+      "id": "e",
+      "type": "tangent_line",
+      "circle": "k",
+      "at": "E",
+      "role": "highlight",
+      "label": "e"
+    },
+    {
+      "id": "T",
+      "type": "point_on_line",
+      "line": "e",
+      "t": 2,
+      "show": false
+    },
+    {
+      "id": "Q",
+      "type": "point",
+      "at": [
+        -4,
+        0
+      ],
+      "show": false
+    },
+    {
+      "id": "KE",
+      "type": "segment",
+      "from": "K",
+      "to": "E",
+      "role": "internal",
+      "label": "\\sqrt{34}"
+    },
+    {
+      "type": "angle",
+      "vertex": "E",
+      "from": "K",
+      "to": "T",
+      "role": "hint"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "on_circle",
+      "point": "E",
+      "circle": "k"
+    },
+    {
+      "type": "collinear",
+      "points": [
+        "E",
+        "T",
+        "Q"
+      ]
+    },
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "K",
+          "E"
+        ],
+        "e"
+      ]
+    }
+  ]
+}

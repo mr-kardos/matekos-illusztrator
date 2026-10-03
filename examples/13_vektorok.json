@@ -1,0 +1,115 @@
+{
+  "task": "Adottak az a(3; 1) és b(1; 2) vektorok. Ábrázolja az a + b és az a − b vektort, és számítsa ki a hosszukat!",
+  "solution": "a + b = (3 + 1; 1 + 2) = (4; 3), |a + b| = √(16 + 9) = 5. a − b = (3 − 1; 1 − 2) = (2; −1), |a − b| = √(4 + 1) = √5 ≈ 2,236. Az a + b a két vektor által kifeszített paralelogramma átlója, az a − b a b végpontjából az a végpontjába mutat.",
+  "color_plan": "two different sought vectors: a + b red, a − b blue; the given vectors black",
+  "objects": [
+    {
+      "type": "axes",
+      "tick": 1
+    },
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        3,
+        1
+      ],
+      "show": false
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        1,
+        2
+      ],
+      "show": false
+    },
+    {
+      "id": "a",
+      "type": "vector",
+      "from": "O",
+      "to": "A",
+      "label": "\\underline{a}(3;1)"
+    },
+    {
+      "id": "b",
+      "type": "vector",
+      "from": "O",
+      "to": "B",
+      "label": "\\underline{b}(1;2)"
+    },
+    {
+      "id": "S",
+      "type": "translate",
+      "of": "A",
+      "by": "b",
+      "show": false
+    },
+    {
+      "id": "BS",
+      "type": "segment",
+      "from": "B",
+      "to": "S",
+      "role": "auxiliary"
+    },
+    {
+      "id": "AS",
+      "type": "segment",
+      "from": "A",
+      "to": "S",
+      "role": "auxiliary"
+    },
+    {
+      "id": "sum",
+      "type": "vector",
+      "from": "O",
+      "to": "S",
+      "role": "highlight",
+      "label": "\\underline{a}+\\underline{b}"
+    },
+    {
+      "id": "diff",
+      "type": "vector",
+      "from": "B",
+      "to": "A",
+      "role": "highlight_blue",
+      "label": "\\underline{a}-\\underline{b}"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "coords",
+      "point": "S",
+      "value": [
+        4,
+        3
+      ]
+    },
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "S"
+      ],
+      "value": 5
+    },
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "A"
+      ],
+      "value": 2.236
+    }
+  ]
+}

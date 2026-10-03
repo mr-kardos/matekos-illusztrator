@@ -1,0 +1,70 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "Q2",
+        "to": "C",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B1",
+        "from": "Q4",
+        "to": "C1",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    },
+    {
+      "check": {
+        "type": "line_plane_angle",
+        "line": [
+          "Q1",
+          "Q2"
+        ],
+        "plane": "S",
+        "deg": 0
+      },
+      "ok": true,
+      "actual": 0.0,
+      "expected": 0
+    },
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "Q1",
+            "Q2"
+          ],
+          [
+            "C",
+            "C1"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/10_meroleges_vetuletek.png",
+    "out3d/10_meroleges_vetuletek.svg"
+  ]
+}

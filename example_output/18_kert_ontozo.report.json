@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "P",
+        "value": [
+          9.2308,
+          3.8462
+        ]
+      },
+      "ok": true,
+      "actual": [
+        9.230769,
+        3.846154
+      ],
+      "expected": [
+        9.2308,
+        3.8462
+      ]
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "B",
+        "to": "P",
+        "deg": 22.62
+      },
+      "ok": true,
+      "actual": 22.619865,
+      "expected": 22.62
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "T"
+        ],
+        "value": 9.107
+      },
+      "ok": true,
+      "actual": 9.106633,
+      "expected": 9.107
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/18_kert_ontozo.png",
+    "out/18_kert_ontozo.svg"
+  ]
+}

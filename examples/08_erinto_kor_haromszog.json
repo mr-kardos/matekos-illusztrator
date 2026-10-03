@@ -1,0 +1,152 @@
+{
+  "task": "Egy kör középpontja egy derékszögű háromszög b hosszúságú befogójára illeszkedik. A kör érinti a c hosszúságú átfogót és az a hosszúságú befogó egyenesét is. Andrea szerint a kör sugara R_A = ab/(a + c), Petra szerint R_P = (ac − a²)/b. Bizonyítsa be, hogy Andrea képlete helyes!",
+  "solution": "Right angle at C, so BC ⟂ CA: the circle centred on CA touches line BC at C, hence OC = R. OT ⟂ AB at the touching point T, OT = R. Segment OB splits the triangle: ab/2 = aR/2 + cR/2, so R = ab/(a + c). Numeric instance used for the drawing: a = 3, b = 4, c = 5, R = 1,5 (generic, not isosceles).",
+  "color_plan": "single unknown: the radius R (red)",
+  "variables": {
+    "r": 1.2
+  },
+  "objects": [
+    {
+      "id": "C",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        0,
+        4
+      ]
+    },
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        "r"
+      ]
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "O",
+      "radius": "r"
+    },
+    {
+      "id": "ABC",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "C",
+        "B"
+      ]
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "a"
+    },
+    {
+      "id": "CA",
+      "type": "segment",
+      "from": "C",
+      "to": "A",
+      "label": "b"
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "label": "c"
+    },
+    {
+      "id": "T",
+      "type": "foot",
+      "of": "O",
+      "line": "AB"
+    },
+    {
+      "id": "OC",
+      "type": "segment",
+      "from": "O",
+      "to": "C",
+      "role": "highlight",
+      "label": "R"
+    },
+    {
+      "id": "OT",
+      "type": "segment",
+      "from": "O",
+      "to": "T",
+      "role": "highlight",
+      "label": "R"
+    },
+    {
+      "id": "OB",
+      "type": "segment",
+      "from": "O",
+      "to": "B",
+      "role": "auxiliary"
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "type": "angle",
+      "vertex": "T",
+      "from": "O",
+      "to": "B",
+      "role": "hint"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "tangent",
+      "line": "AB",
+      "circle": "k"
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "C"
+      ],
+      "value": 1.5
+    },
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "T"
+      ],
+      "value": 1.5
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "A",
+      "deg": 90
+    }
+  ]
+}

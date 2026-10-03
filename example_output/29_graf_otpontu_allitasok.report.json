@@ -1,0 +1,83 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "edge_count",
+        "value": 10,
+        "include_dashed": true
+      },
+      "ok": true,
+      "actual": 10.0,
+      "expected": 10
+    },
+    {
+      "check": {
+        "type": "edge_count",
+        "value": 8
+      },
+      "ok": true,
+      "actual": 8.0,
+      "expected": 8
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "V0",
+        "value": 4
+      },
+      "ok": true,
+      "actual": 4.0,
+      "expected": 4
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "V1",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "V2",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "V3",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "V4",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/29_graf_otpontu_allitasok.png",
+    "out/29_graf_otpontu_allitasok.svg"
+  ]
+}

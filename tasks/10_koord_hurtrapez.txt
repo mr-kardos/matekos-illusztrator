@@ -1,0 +1,1 @@
+Az ABCD húrtrapéz köré írt körének egyenlete (x − 3)² + (y − 2)² = 100. A húrtrapéz szimmetriatengelyének egyenlete 2x − y = 4. A trapéz AB alapjának egy belső pontja P(−5; 1), BC szárának hossza pedig 10√2 egység. Határozza meg a trapéz csúcsainak koordinátáit!

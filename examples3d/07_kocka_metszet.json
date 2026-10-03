@@ -1,0 +1,14 @@
+{
+  "dimension": 3,
+  "task": "Egy 4 cm élű ABCDEFGH kockát az A, C és F csúcson átmenő síkkal kettévágunk. Milyen alakzat a síkmetszet, és mekkora a területe?",
+  "solution": "A metszet oldalai, AC, CF és FA, a kocka egy-egy lapátlója, mindegyik 4√2 hosszú, tehát a metszet szabályos háromszög. Területe (4√2)²·√3/4 = 8√3 ≈ 13,86 cm².",
+  "color_plan": "the sought section ACF carries the fill with its area name T in red; its side AC lies on the hidden base, so it is dashed",
+  "objects": [
+    { "id": "K", "type": "cube", "a": 4, "edge_labels": { "AB": "4" } },
+    { "id": "S", "type": "section3d", "solid": "K", "plane": ["A", "C", "F"], "label": "T", "label_role": "highlight" }
+  ],
+  "constraints": [],
+  "checks": [
+    { "type": "area", "of": ["S"], "value": 13.856 }
+  ]
+}

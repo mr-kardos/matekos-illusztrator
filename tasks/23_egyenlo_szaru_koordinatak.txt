@@ -1,0 +1,1 @@
+Egy egyenlő szárú háromszög csúcsai a derékszögű koordináta-rendszerben A(0; 0), B(82; 0) és C(41; 71). Géza szerint ez a háromszög szabályos. Határozza meg a háromszög szögeit fokban, három tizedesjegyre kerekítve!

@@ -1,0 +1,103 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "P"
+        ],
+        "value": 1
+      },
+      "ok": true,
+      "actual": 1.0,
+      "expected": 1
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "Q"
+        ],
+        "value": 1
+      },
+      "ok": true,
+      "actual": 1.0,
+      "expected": 1
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "R"
+        ],
+        "value": 1
+      },
+      "ok": true,
+      "actual": 1.0,
+      "expected": 1
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC"
+        ],
+        "value": 6.9282
+      },
+      "ok": true,
+      "actual": 6.928203,
+      "expected": 6.9282
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "XYZ"
+        ],
+        "value": 2.1318
+      },
+      "ok": true,
+      "actual": 2.131755,
+      "expected": 2.1318
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "X",
+          "Y"
+        ],
+        "value": 2.2188
+      },
+      "ok": true,
+      "actual": 2.218801,
+      "expected": 2.2188
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "Y",
+          "Z"
+        ],
+        "value": 2.2188
+      },
+      "ok": true,
+      "actual": 2.218801,
+      "expected": 2.2188
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/31_routh_haromszog.png",
+    "out/31_routh_haromszog.svg"
+  ]
+}

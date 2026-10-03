@@ -1,0 +1,104 @@
+{
+  "task": "Egy 50 fős csoportban 20 diák focizik, 16 kosárlabdázik, 21 úszik. Focizik és kosarazik 8, focizik és úszik 9, kosarazik és úszik 7 diák, mindhárom sportot 5-en űzik. Hányan nem űzik egyik sportot sem? Hányan űznek pontosan egy sportot?",
+  "solution": "A logikai szita szerint legalább egy sportot 20 + 16 + 21 − 8 − 9 − 7 + 5 = 38 diák űz, egyiket sem 50 − 38 = 12. A páronkénti metszetek csak két sportot űző része: 8 − 5 = 3, 9 − 5 = 4, 7 − 5 = 2. Csak focizik 20 − 3 − 4 − 5 = 8, csak kosarazik 16 − 3 − 2 − 5 = 6, csak úszik 21 − 4 − 2 − 5 = 10 diák, így pontosan egy sportot 8 + 6 + 10 = 24 diák űz.",
+  "color_plan": "two questions in two steps: neither sport (x) red; exactly one sport: those three regions shaded, their counts blue; the other counts are hints",
+  "objects": [
+    {
+      "id": "V",
+      "type": "venn",
+      "sets": [
+        "F",
+        "K",
+        "U"
+      ],
+      "universe": "H",
+      "regions": {
+        "F": {
+          "text": "8",
+          "role": "highlight_blue"
+        },
+        "K": {
+          "text": "6",
+          "role": "highlight_blue"
+        },
+        "U": {
+          "text": "10",
+          "role": "highlight_blue"
+        },
+        "FK": "3",
+        "FU": "4",
+        "KU": "2",
+        "FKU": "5",
+        "": {
+          "text": "x",
+          "value": 12,
+          "role": "highlight"
+        }
+      },
+      "shade": "(F\\(K∪U))∪(K\\(F∪U))∪(U\\(F∪K))"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "F",
+      "value": 20
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "K",
+      "value": 16
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "U",
+      "value": 21
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "F∩K",
+      "value": 8
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "F∩U",
+      "value": 9
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "K∩U",
+      "value": 7
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "F∩K∩U",
+      "value": 5
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "H",
+      "value": 50
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "(F∪K∪U)'",
+      "value": 12
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "(F\\(K∪U))∪(K\\(F∪U))∪(U\\(F∪K))",
+      "value": 24
+    }
+  ]
+}

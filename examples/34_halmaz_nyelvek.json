@@ -1,0 +1,60 @@
+{
+  "task": "Egy 32 fős osztályban 20 tanuló tanul angolul, 15 németül, 6 tanuló pedig mindkét nyelvet tanulja. Hány tanuló nem tanulja egyik nyelvet sem?",
+  "solution": "Csak angolul 20 − 6 = 14, csak németül 15 − 6 = 9 tanuló tanul. Legalább az egyik nyelvet 14 + 6 + 9 = 29 tanuló tanulja (vagy 20 + 15 − 6 = 29). Egyik nyelvet sem tanulja 32 − 29 = 3 tanuló.",
+  "color_plan": "the sought region (neither language) is shaded, its value x in red; the derived region counts 14 and 9 are hints",
+  "objects": [
+    {
+      "id": "V",
+      "type": "venn",
+      "sets": [
+        "A",
+        "N"
+      ],
+      "universe": "H",
+      "regions": {
+        "A": "14",
+        "AN": "6",
+        "N": "9",
+        "": {
+          "text": "x",
+          "value": 3,
+          "role": "highlight"
+        }
+      },
+      "shade": "(A∪N)'"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "A",
+      "value": 20
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "N",
+      "value": 15
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "A∩N",
+      "value": 6
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "H",
+      "value": 32
+    },
+    {
+      "type": "set_count",
+      "venn": "V",
+      "expr": "(A∪N)'",
+      "value": 3
+    }
+  ]
+}

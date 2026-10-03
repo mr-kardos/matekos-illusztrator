@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "K",
+          "E"
+        ],
+        "value": 2.3616
+      },
+      "ok": true,
+      "actual": 2.3616,
+      "expected": 2.3616
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "P"
+        ],
+        "value": 8.81
+      },
+      "ok": true,
+      "actual": 8.81,
+      "expected": 8.81
+    },
+    {
+      "check": {
+        "type": "surface",
+        "solid": "G",
+        "value": 70.085
+      },
+      "ok": true,
+      "actual": 70.084591,
+      "expected": 70.085
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/19_kupba_irt_gomb.png",
+    "out3d/19_kupba_irt_gomb.svg"
+  ]
+}

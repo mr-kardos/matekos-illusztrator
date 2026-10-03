@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "O2"
+        ],
+        "value": 32.5269
+      },
+      "ok": true,
+      "actual": 32.5269,
+      "expected": 32.5269
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "O1"
+        ],
+        "value": 46
+      },
+      "ok": true,
+      "actual": 46.0,
+      "expected": 46
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "O2",
+          "O1"
+        ],
+        "value": 13.4731
+      },
+      "ok": true,
+      "actual": 13.4731,
+      "expected": 13.4731
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
+  "rendered": true,
+  "images": [
+    "out3d/16_kup_palast_felezese.png",
+    "out3d/16_kup_palast_felezese.svg"
+  ]
+}

@@ -1,0 +1,11 @@
+# never uploaded to GitHub
+.streamlit/secrets.toml
+results/
+results*/
+out*/
+dryrun*/
+__pycache__/
+*.pyc
+*.zip
+.venv/
+venv/

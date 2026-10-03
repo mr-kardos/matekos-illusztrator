@@ -1,0 +1,2376 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Math illustrator spec",
+ "type": "object",
+ "required": [
+  "task",
+  "solution",
+  "color_plan",
+  "objects",
+  "constraints",
+  "checks"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "task": {
+   "type": "string"
+  },
+  "solution": {
+   "type": "string",
+   "minLength": 20
+  },
+  "color_plan": {
+   "type": "string"
+  },
+  "variables": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "objects": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "point",
+       "point_on_circle",
+       "antipode",
+       "midpoint",
+       "foot",
+       "point_on_line",
+       "tangent_point",
+       "intersection",
+       "reflect",
+       "reflect_point",
+       "rotate",
+       "translate",
+       "dilate",
+       "centroid",
+       "incenter",
+       "circumcenter",
+       "orthocenter",
+       "center",
+       "point_on_graph",
+       "circle",
+       "incircle",
+       "circumcircle",
+       "polygon",
+       "region",
+       "segment",
+       "line",
+       "ray",
+       "tangent_line",
+       "perpendicular",
+       "parallel",
+       "angle_bisector",
+       "vector",
+       "graph",
+       "tangent_to_graph",
+       "angle",
+       "arc",
+       "axes",
+       "venn"
+      ]
+     },
+     "at": {
+      "oneOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "circle": {
+      "type": "string"
+     },
+     "angle_deg": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "of": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 3
+       }
+      ]
+     },
+     "line": {
+      "type": "string"
+     },
+     "t": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "from": {
+      "type": "string"
+     },
+     "side": {
+      "enum": [
+       "left",
+       "right"
+      ]
+     },
+     "which": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "not": {
+      "type": "string"
+     },
+     "across": {
+      "type": "string"
+     },
+     "center": {
+      "type": "string"
+     },
+     "radius": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "through": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "vertices": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 3
+     },
+     "to": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "vertex": {
+      "type": "string"
+     },
+     "by": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "factor": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "graph": {
+      "type": "string"
+     },
+     "x": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "expr": {
+      "type": "string",
+      "minLength": 1
+     },
+     "domain": {
+      "type": "array",
+      "items": {
+       "type": [
+        "number",
+        "string"
+       ]
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "x_range": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "between": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "from_x": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "to_x": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "boundary": {
+      "type": "object",
+      "required": [
+       "start",
+       "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "start": {
+        "type": "string"
+       },
+       "path": {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+         "oneOf": [
+          {
+           "type": "object",
+           "required": [
+            "line_to"
+           ],
+           "additionalProperties": false,
+           "properties": {
+            "line_to": {
+             "type": "string"
+            }
+           }
+          },
+          {
+           "type": "object",
+           "required": [
+            "arc_to",
+            "circle"
+           ],
+           "additionalProperties": false,
+           "properties": {
+            "arc_to": {
+             "type": "string"
+            },
+            "circle": {
+             "type": "string"
+            },
+            "direction": {
+             "enum": [
+              "ccw",
+              "cw"
+             ]
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "tick": {
+      "oneOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "y": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         }
+        },
+        "additionalProperties": false
+       }
+      ]
+     },
+     "y_scale": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "labels": {
+      "oneOf": [
+       {
+        "const": "auto"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          }
+         },
+         "y": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          }
+         }
+        },
+        "additionalProperties": false
+       }
+      ]
+     },
+     "window": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+     },
+     "role": {
+      "enum": [
+       "given",
+       "internal",
+       "auxiliary",
+       "highlight",
+       "highlight_green",
+       "highlight_blue",
+       "hint"
+      ]
+     },
+     "label": {
+      "oneOf": [
+       {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+         "type": "array",
+         "minItems": 1,
+         "maxItems": 2,
+         "prefixItems": [
+          {
+           "type": "string"
+          },
+          {
+           "enum": [
+            "given",
+            "internal",
+            "auxiliary",
+            "highlight",
+            "highlight_green",
+            "highlight_blue",
+            "hint",
+            null
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "show": {
+      "type": "boolean"
+     },
+     "fill": {
+      "oneOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "const": "auto"
+       }
+      ]
+     },
+     "ticks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+     },
+     "arcs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+     },
+     "mark": {
+      "enum": [
+       "auto",
+       "arc",
+       "right"
+      ]
+     },
+     "arrow": {
+      "type": "boolean"
+     },
+     "label_side": {
+      "enum": [
+       "left",
+       "right"
+      ]
+     },
+     "marker": {
+      "oneOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "const": "open"
+       }
+      ]
+     },
+     "label_dir_deg": {
+      "type": "number"
+     },
+     "label_role": {
+      "enum": [
+       "given",
+       "internal",
+       "auxiliary",
+       "highlight",
+       "highlight_green",
+       "highlight_blue",
+       "hint"
+      ]
+     },
+     "dashed": {
+      "type": "boolean"
+     },
+     "thin": {
+      "type": "boolean"
+     },
+     "sets": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Za-z]$"
+      },
+      "minItems": 1,
+      "maxItems": 3
+     },
+     "universe": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[A-Za-z]$"
+     },
+     "regions": {
+      "type": "object",
+      "additionalProperties": {
+       "oneOf": [
+        {
+         "type": [
+          "string",
+          "number"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "text": {
+           "type": "string"
+          },
+          "value": {
+           "type": "number"
+          },
+          "role": {
+           "enum": [
+            "given",
+            "internal",
+            "auxiliary",
+            "highlight",
+            "highlight_green",
+            "highlight_blue",
+            "hint"
+           ]
+          }
+         },
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "shade": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "content": {
+      "enum": [
+       "counts",
+       "elements"
+      ]
+     },
+     "divisions": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 12
+     },
+     "chord": {
+      "type": "boolean"
+     },
+     "chord_role": {
+      "enum": [
+       "given",
+       "internal",
+       "auxiliary",
+       "highlight",
+       "highlight_green",
+       "highlight_blue",
+       "hint"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "point"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "at",
+        "id"
+       ],
+       "properties": {
+        "at": {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string"
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "point_on_circle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "circle",
+        "angle_deg",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "antipode"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "circle",
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "midpoint"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "foot"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "line",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "point_on_line"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "line",
+        "t",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "tangent_point"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "circle",
+        "from",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "intersection"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "reflect"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "across",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "reflect_point"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "center",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "rotate"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "center",
+        "angle_deg",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "translate"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "by",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "dilate"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "center",
+        "factor",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "centroid"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "incenter"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "circumcenter"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "orthocenter"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "center"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "point_on_graph"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "graph",
+        "x",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "circle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "center",
+        "id"
+       ],
+       "anyOf": [
+        {
+         "required": [
+          "radius"
+         ]
+        },
+        {
+         "required": [
+          "through"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "incircle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "circumcircle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "id"
+       ],
+       "properties": {
+        "of": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "polygon"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "vertices",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "region"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "id"
+       ],
+       "anyOf": [
+        {
+         "required": [
+          "between",
+          "from_x",
+          "to_x"
+         ]
+        },
+        {
+         "required": [
+          "boundary"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "segment"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "from",
+        "to",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "line"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "through",
+        "id"
+       ],
+       "properties": {
+        "through": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "ray"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "from",
+        "through",
+        "id"
+       ],
+       "properties": {
+        "through": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "tangent_line"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "circle",
+        "at",
+        "id"
+       ],
+       "properties": {
+        "at": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "perpendicular"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "through",
+        "to",
+        "id"
+       ],
+       "properties": {
+        "through": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "parallel"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "through",
+        "to",
+        "id"
+       ],
+       "properties": {
+        "through": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "angle_bisector"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "vertex",
+        "from",
+        "to",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "vector"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "from",
+        "to",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "graph"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "expr",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "tangent_to_graph"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "graph",
+        "x",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "vertex",
+        "from",
+        "to"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "arc"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "circle",
+        "from",
+        "to"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "axes"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": []
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "venn"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "sets",
+        "id"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1
+  },
+  "constraints": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "angle",
+       "length",
+       "equal_length",
+       "perpendicular",
+       "parallel",
+       "on_circle",
+       "tangent",
+       "collinear",
+       "area",
+       "horizontal",
+       "vertical",
+       "coords",
+       "function_value",
+       "slope",
+       "degree",
+       "edge_count",
+       "set_count"
+      ]
+     },
+     "vertex": {
+      "type": "string"
+     },
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     },
+     "deg": {
+      "type": "number"
+     },
+     "of": {
+      "type": "array"
+     },
+     "value": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        }
+       ]
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "point": {
+      "type": "string"
+     },
+     "circle": {
+      "type": "string"
+     },
+     "line": {
+      "type": "string"
+     },
+     "points": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "graph": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "rel_tol": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "role": {
+      "enum": [
+       "given",
+       "internal",
+       "auxiliary",
+       "highlight",
+       "highlight_green",
+       "highlight_blue",
+       "hint"
+      ]
+     },
+     "include_dashed": {
+      "type": "boolean"
+     },
+     "venn": {
+      "type": "string"
+     },
+     "expr": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "vertex",
+        "from",
+        "to",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "length"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "equal_length"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "perpendicular"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "lines"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "parallel"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "lines"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "on_circle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "circle"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "tangent"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "line",
+        "circle"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "collinear"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "points"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "area"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "horizontal"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "points"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "vertical"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "points"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "coords"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "function_value"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "graph",
+        "x",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "slope"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "line",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "degree"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "edge_count"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "set_count"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "venn",
+        "expr",
+        "value"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "angle",
+       "length",
+       "equal_length",
+       "perpendicular",
+       "parallel",
+       "on_circle",
+       "tangent",
+       "collinear",
+       "area",
+       "horizontal",
+       "vertical",
+       "coords",
+       "function_value",
+       "slope",
+       "degree",
+       "edge_count",
+       "set_count"
+      ]
+     },
+     "vertex": {
+      "type": "string"
+     },
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     },
+     "deg": {
+      "type": "number"
+     },
+     "of": {
+      "type": "array"
+     },
+     "value": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        }
+       ]
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "point": {
+      "type": "string"
+     },
+     "circle": {
+      "type": "string"
+     },
+     "line": {
+      "type": "string"
+     },
+     "points": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "graph": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "rel_tol": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "role": {
+      "enum": [
+       "given",
+       "internal",
+       "auxiliary",
+       "highlight",
+       "highlight_green",
+       "highlight_blue",
+       "hint"
+      ]
+     },
+     "include_dashed": {
+      "type": "boolean"
+     },
+     "venn": {
+      "type": "string"
+     },
+     "expr": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "vertex",
+        "from",
+        "to",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "length"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "equal_length"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "perpendicular"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "lines"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "parallel"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "lines"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "on_circle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "circle"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "tangent"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "line",
+        "circle"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "collinear"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "points"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "area"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "horizontal"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "points"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "vertical"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "points"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "coords"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "function_value"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "graph",
+        "x",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "slope"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "line",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "degree"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "edge_count"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "set_count"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "venn",
+        "expr",
+        "value"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1
+  },
+  "remarks": {
+   "type": "string"
+  },
+  "teacher_solution": {
+   "type": "string"
+  }
+ }
+}

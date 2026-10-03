@@ -1,0 +1,132 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "D"
+        ],
+        "value": 7
+      },
+      "ok": true,
+      "actual": 7.0,
+      "expected": 7
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "B"
+        ],
+        "value": 8.083
+      },
+      "ok": true,
+      "actual": 8.082904,
+      "expected": 8.083
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "D"
+        ],
+        "value": 4.041
+      },
+      "ok": true,
+      "actual": 4.041452,
+      "expected": 4.041
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "D",
+        "to": "B",
+        "deg": 60
+      },
+      "ok": true,
+      "actual": 60.0,
+      "expected": 60
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "A",
+        "to": "C",
+        "deg": 68.21
+      },
+      "ok": true,
+      "actual": 68.213211,
+      "expected": 68.21
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "D",
+        "from": "A",
+        "to": "C",
+        "deg": 111.79
+      },
+      "ok": true,
+      "actual": 111.786789,
+      "expected": 111.79
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "R": 4.041451884,
+    "c": 43.573578597,
+    "d": 120.0
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "target": 3
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "C",
+          "D"
+        ],
+        "value": 5
+      },
+      "ok": true,
+      "actual": 5.0,
+      "target": 5
+    },
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "B",
+        "to": "D",
+        "deg": 120
+      },
+      "ok": true,
+      "actual": 120.0,
+      "target": 120
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/06_hurnegyszog.png",
+    "out/06_hurnegyszog.svg"
+  ]
+}

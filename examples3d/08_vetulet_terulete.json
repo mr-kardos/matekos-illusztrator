@@ -1,0 +1,185 @@
+{
+  "dimension": 3,
+  "task": "Az ABC háromszög oldalai: AB = 40 m, BC = 25 m, AC = 25 m. Az AB oldal egy S síkon van, a C pont az S-től 7 m távolságban. Mekkora a háromszög merőleges vetületének területe?",
+  "solution": "A háromszög egyenlő szárú, AB felezőpontja F, a magasság CF = √(25² − 20²) = 15 m. C merőleges vetülete az S síkon C′, CC′ = 7 m. CF ⊥ AB és CC′ ⊥ S, így a három merőleges tétele szerint FC′ ⊥ AB is, tehát FC′ a vetület AB-hez tartozó magassága. A CC′F derékszögű háromszögben FC′ = √(15² − 7²) = √176 = 4√11 ≈ 13,27 m. A vetület területe T′ = 40·4√11/2 = 80√11 ≈ 265,33 m².",
+  "color_plan": "three steps: the height CF (green), then FC′ (blue), then the sought area T′ of the projected triangle ABC′ (filled, its name red); only the given lengths are written as numbers; the right angles at C′ and F (three perpendiculars) are hints",
+  "objects": [
+    {
+      "id": "S",
+      "type": "plane3d",
+      "x": [
+        -8,
+        48
+      ],
+      "y": [
+        -12,
+        22
+      ],
+      "label": "S"
+    },
+    {
+      "id": "A",
+      "type": "point3d",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "B",
+      "type": "point3d",
+      "at": [
+        40,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "C",
+      "type": "point3d",
+      "at": [
+        20,
+        13.2664992,
+        7
+      ]
+    },
+    {
+      "id": "F",
+      "type": "midpoint3d",
+      "of": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "C1",
+      "type": "foot3d",
+      "of": "C",
+      "plane": "S",
+      "label": "C'"
+    },
+    {
+      "id": "AB",
+      "type": "segment3d",
+      "from": "A",
+      "to": "B",
+      "label": "40"
+    },
+    {
+      "id": "AC",
+      "type": "segment3d",
+      "from": "A",
+      "to": "C",
+      "label": "25"
+    },
+    {
+      "id": "BC",
+      "type": "segment3d",
+      "from": "B",
+      "to": "C",
+      "label": "25"
+    },
+    {
+      "id": "AC1",
+      "type": "segment3d",
+      "from": "A",
+      "to": "C1"
+    },
+    {
+      "id": "BC1",
+      "type": "segment3d",
+      "from": "B",
+      "to": "C1"
+    },
+    {
+      "id": "CC1",
+      "type": "segment3d",
+      "from": "C",
+      "to": "C1",
+      "role": "internal",
+      "label": "7",
+      "label_side": "left"
+    },
+    {
+      "id": "CF",
+      "type": "segment3d",
+      "from": "C",
+      "to": "F",
+      "role": "highlight_green"
+    },
+    {
+      "id": "FC1",
+      "type": "segment3d",
+      "from": "F",
+      "to": "C1",
+      "role": "highlight_blue"
+    },
+    {
+      "id": "ABC1",
+      "type": "polygon3d",
+      "vertices": [
+        "A",
+        "B",
+        "C1"
+      ],
+      "outline": false,
+      "label": "T'",
+      "label_role": "highlight"
+    },
+    {
+      "type": "angle3d",
+      "vertex": "C1",
+      "from": "C",
+      "to": "F",
+      "role": "hint"
+    },
+    {
+      "type": "angle3d",
+      "vertex": "F",
+      "from": "B",
+      "to": "C1",
+      "role": "hint"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "F"
+      ],
+      "value": 15
+    },
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "C"
+      ],
+      "value": 25
+    },
+    {
+      "type": "distance_point_plane",
+      "point": "C",
+      "plane": "S",
+      "value": 7
+    },
+    {
+      "type": "length",
+      "of": [
+        "F",
+        "C1"
+      ],
+      "value": 13.2665
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABC1"
+      ],
+      "value": 265.33
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Egy 50 fős csoportban 20 diák focizik, 16 kosárlabdázik, 21 úszik. Focizik és kosarazik 8, focizik és úszik 9, kosarazik és úszik 7 diák, mindhárom sportot 5-en űzik. Hányan nem űzik egyik sportot sem? Hányan űznek pontosan egy sportot?

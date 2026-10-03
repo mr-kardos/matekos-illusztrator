@@ -1,0 +1,107 @@
+{
+  "task": "Points A, B and C lie on a circle with centre O. The inscribed angle ACB is 35°. Find the central angle AOB.",
+  "solution": "The inscribed angle ACB and the central angle AOB stand on the same arc AB, so AOB = 2·ACB = 70°.",
+  "color_plan": "single unknown: the central angle AOB (red); the shared arc AB is highlighted as the hint",
+  "variables": {
+    "b": 320
+  },
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c",
+      "type": "circle",
+      "center": "O",
+      "radius": 3
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": 230
+    },
+    {
+      "id": "B",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": "b"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": 100
+    },
+    {
+      "id": "CA",
+      "type": "segment",
+      "from": "C",
+      "to": "A"
+    },
+    {
+      "id": "CB",
+      "type": "segment",
+      "from": "C",
+      "to": "B"
+    },
+    {
+      "id": "OA",
+      "type": "segment",
+      "from": "O",
+      "to": "A",
+      "role": "internal"
+    },
+    {
+      "id": "OB",
+      "type": "segment",
+      "from": "O",
+      "to": "B",
+      "role": "internal"
+    },
+    {
+      "type": "arc",
+      "circle": "c",
+      "from": "A",
+      "to": "B",
+      "role": "highlight"
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "A",
+      "to": "B",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "O",
+      "from": "A",
+      "to": "B",
+      "role": "highlight"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "A",
+      "to": "B",
+      "deg": 35
+    }
+  ],
+  "checks": [
+    {
+      "type": "angle",
+      "vertex": "O",
+      "from": "A",
+      "to": "B",
+      "deg": 70
+    }
+  ]
+}

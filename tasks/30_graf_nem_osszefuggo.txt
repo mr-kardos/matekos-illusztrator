@@ -1,0 +1,1 @@
+Az A, B, C, D és E pontok egy ötpontú teljes gráf csúcsai. A gráf élei közül véletlenszerűen beszínezünk hatot. Mekkora a valószínűsége annak, hogy az A, B, C, D, E pontokból és a színezett élekből álló gráf nem lesz összefüggő?

@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "f1",
+        "x": 4,
+        "value": 2
+      },
+      "ok": true,
+      "actual": 2.0,
+      "expected": 2
+    },
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "f2",
+        "x": 4,
+        "value": 2
+      },
+      "ok": true,
+      "actual": 2.0,
+      "expected": 2
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "T1",
+          "T2"
+        ],
+        "value": 13.333
+      },
+      "ok": true,
+      "actual": 13.332929,
+      "expected": 13.333
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/20_emblema_szakaszos_fuggveny.png",
+    "out/20_emblema_szakaszos_fuggveny.svg"
+  ]
+}

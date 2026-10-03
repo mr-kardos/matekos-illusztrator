@@ -1,0 +1,1 @@
+Az ABCD húrnégyszög AB oldala a négyszög körülírt körének egyik átmérője. A négyszög BC oldala 3 cm, a CD oldala 5 cm hosszú, továbbá BCD∢ = 120°. Számítsa ki a négyszög BD átlójának, AB oldalának és AD oldalának hosszát, valamint a négyszög többi szögét!

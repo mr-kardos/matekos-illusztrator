@@ -1,0 +1,89 @@
+{
+  "task": "A valós számok halmazán értelmezett f másodfokú függvény zérushelyei −3 és 4. Az f grafikonja egy olyan parabola, amely az y tengelyt a (0; 6) pontban metszi. Számítsa ki az y = −2x + 2 egyenletű egyenes és az y = 0,5x² − 2x − 6 egyenletű parabola által határolt korlátos síkidom területét!",
+  "solution": "(Az f-re vonatkozó adatok a feladat egy másik részéhez tartoznak: f(x) = −0,5(x + 3)(x − 4).) Metszéspontok: 0,5x² − 2x − 6 = −2x + 2, azaz x² = 16, x = −4 vagy x = 4; P(−4; 10), Q(4; −6). Az egyenes van felül, így T = ∫₋₄⁴ ((−2x + 2) − (0,5x² − 2x − 6)) dx = ∫₋₄⁴ (8 − 0,5x²) dx = [8x − x³/6]₋₄⁴ = 128/3 ≈ 42,67.",
+  "color_plan": "the area is the question: T red; the two graphs take the secondary colours, g blue and e green; the intersection points are hints",
+  "objects": [
+    {
+      "type": "axes",
+      "tick": 1,
+      "window": [
+        -5.5,
+        6.5,
+        -9,
+        12.5
+      ]
+    },
+    {
+      "id": "g",
+      "type": "graph",
+      "expr": "0.5*x**2 - 2*x - 6",
+      "label": "g",
+      "role": "highlight_blue"
+    },
+    {
+      "id": "e",
+      "type": "graph",
+      "expr": "-2*x + 2",
+      "label": "e",
+      "role": "highlight_green"
+    },
+    {
+      "id": "P",
+      "type": "intersection",
+      "of": [
+        "g",
+        "e"
+      ],
+      "which": 0,
+      "label": "P(-4;10)"
+    },
+    {
+      "id": "Q",
+      "type": "intersection",
+      "of": [
+        "g",
+        "e"
+      ],
+      "which": 1,
+      "label": "Q(4;-6)"
+    },
+    {
+      "id": "T",
+      "type": "region",
+      "between": [
+        "e",
+        "g"
+      ],
+      "from_x": -4,
+      "to_x": 4,
+      "role": "highlight",
+      "label": "T"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "coords",
+      "point": "P",
+      "value": [
+        -4,
+        10
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "Q",
+      "value": [
+        4,
+        -6
+      ]
+    },
+    {
+      "type": "area",
+      "of": [
+        "T"
+      ],
+      "value": 42.667
+    }
+  ]
+}

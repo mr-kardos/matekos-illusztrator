@@ -1,0 +1,205 @@
+{
+  "task": "Az ABCD húrtrapéz köré írt körének egyenlete (x − 3)² + (y − 2)² = 100. A húrtrapéz szimmetriatengelyének egyenlete 2x − y = 4. A trapéz AB alapjának egy belső pontja P(−5; 1), BC szárának hossza pedig 10√2 egység. Határozza meg a trapéz csúcsainak koordinátáit!",
+  "solution": "K(3; 2), r = 10. AB ⟂ t and passes through P: x + 2y = −3. Intersecting with the circle: A(−7; 2), B(9; −6). BC = 10√2 = r√2, so the central angle BKC is 90°: rotating B by 90° about K gives C(11; 8) (the other rotation lands on the far side of the axis, which would be a diagonal). D is the mirror image of C in t: D(3; 12).",
+  "color_plan": "the four vertices belong to the same sought object, so all are red",
+  "variables": {
+    "c": 40
+  },
+  "objects": [
+    {
+      "id": "K",
+      "type": "point",
+      "at": [
+        3,
+        2
+      ],
+      "label": "K(3;2)"
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "K",
+      "radius": 10
+    },
+    {
+      "id": "Q",
+      "type": "point",
+      "at": [
+        0,
+        -4
+      ],
+      "show": false
+    },
+    {
+      "id": "t",
+      "type": "line",
+      "through": [
+        "Q",
+        "K"
+      ],
+      "label": "t"
+    },
+    {
+      "id": "P",
+      "type": "point",
+      "at": [
+        -5,
+        1
+      ],
+      "label": "P(-5;1)"
+    },
+    {
+      "id": "lAB",
+      "type": "perpendicular",
+      "through": "P",
+      "to": "t",
+      "show": false
+    },
+    {
+      "id": "A",
+      "type": "intersection",
+      "of": [
+        "lAB",
+        "k"
+      ],
+      "which": 1,
+      "role": "highlight"
+    },
+    {
+      "id": "B",
+      "type": "intersection",
+      "of": [
+        "lAB",
+        "k"
+      ],
+      "which": 0,
+      "role": "highlight"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "c",
+      "role": "highlight"
+    },
+    {
+      "id": "D",
+      "type": "reflect",
+      "of": "C",
+      "across": "t",
+      "role": "highlight"
+    },
+    {
+      "id": "M",
+      "type": "intersection",
+      "of": [
+        "lAB",
+        "t"
+      ],
+      "label": null
+    },
+    {
+      "id": "ABCD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "10\\sqrt{2}"
+    },
+    {
+      "id": "KB",
+      "type": "segment",
+      "from": "K",
+      "to": "B",
+      "role": "internal",
+      "label": "10"
+    },
+    {
+      "id": "KC",
+      "type": "segment",
+      "from": "K",
+      "to": "C",
+      "role": "internal",
+      "label": "10"
+    },
+    {
+      "type": "angle",
+      "vertex": "K",
+      "from": "B",
+      "to": "C",
+      "role": "hint"
+    },
+    {
+      "type": "angle",
+      "vertex": "M",
+      "from": "B",
+      "to": "K",
+      "role": "hint"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "C"
+      ],
+      "value": 14.142135623730951
+    }
+  ],
+  "checks": [
+    {
+      "type": "coords",
+      "point": "A",
+      "value": [
+        -7,
+        2
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "B",
+      "value": [
+        9,
+        -6
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "C",
+      "value": [
+        11,
+        8
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "D",
+      "value": [
+        3,
+        12
+      ]
+    },
+    {
+      "type": "on_circle",
+      "point": "D",
+      "circle": "k"
+    },
+    {
+      "type": "angle",
+      "vertex": "K",
+      "from": "B",
+      "to": "C",
+      "deg": 90
+    }
+  ]
+}

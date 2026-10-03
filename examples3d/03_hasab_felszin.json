@@ -1,0 +1,59 @@
+{
+  "dimension": 3,
+  "task": "Egy szabályos háromoldalú hasáb alapéle 4 cm, magassága 7 cm. Mekkora a hasáb térfogata és felszíne?",
+  "solution": "Az alaplap szabályos háromszög: Tₐ = 4²·√3/4 = 4√3 ≈ 6,93 cm². V = Tₐ·m = 4√3·7 = 28√3 ≈ 48,50 cm³. A palást három 4 × 7-es téglalap: Tₚ = 84 cm². A = 2Tₐ + Tₚ = 8√3 + 84 ≈ 97,86 cm².",
+  "color_plan": "the base area T_a, the first step of both answers, is the filled base with its name in red; the edge lengths are the given data",
+  "objects": [
+    {
+      "id": "H",
+      "type": "regular_prism",
+      "n": 3,
+      "a": 4,
+      "height": 7,
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "edge_labels": {
+        "AB": "4",
+        "BE": "7"
+      }
+    },
+    {
+      "id": "ABC",
+      "type": "polygon3d",
+      "vertices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "outline": false,
+      "label": "T_a",
+      "label_role": "highlight"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "area",
+      "of": [
+        "ABC"
+      ],
+      "value": 6.928
+    },
+    {
+      "type": "volume",
+      "solid": "H",
+      "value": 48.497
+    },
+    {
+      "type": "surface",
+      "solid": "H",
+      "value": 97.856
+    }
+  ]
+}

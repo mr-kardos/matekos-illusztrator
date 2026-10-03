@@ -1,0 +1,2374 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Math illustrator 3D spec",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "dimension",
+  "task",
+  "solution",
+  "color_plan",
+  "objects",
+  "constraints",
+  "checks"
+ ],
+ "properties": {
+  "dimension": {
+   "const": 3
+  },
+  "task": {
+   "type": "string"
+  },
+  "solution": {
+   "type": "string",
+   "minLength": 20
+  },
+  "color_plan": {
+   "type": "string"
+  },
+  "variables": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "objects": {
+   "type": "array",
+   "items": {
+    "oneOf": [
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "a"
+      ],
+      "properties": {
+       "type": {
+        "const": "cube"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "edge_labels": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "edge_roles": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "given",
+          "internal",
+          "auxiliary",
+          "highlight",
+          "highlight_green",
+          "highlight_blue",
+          "hint"
+         ]
+        }
+       },
+       "dots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "edge_ticks": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        }
+       },
+       "vertex_labels": {
+        "type": "boolean"
+       },
+       "a": {
+        "type": [
+         "number",
+         "string"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "a",
+       "b",
+       "c"
+      ],
+      "properties": {
+       "type": {
+        "const": "cuboid"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "edge_labels": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "edge_roles": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "given",
+          "internal",
+          "auxiliary",
+          "highlight",
+          "highlight_green",
+          "highlight_blue",
+          "hint"
+         ]
+        }
+       },
+       "dots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "edge_ticks": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        }
+       },
+       "vertex_labels": {
+        "type": "boolean"
+       },
+       "a": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "b": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "c": {
+        "type": [
+         "number",
+         "string"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "n",
+       "a",
+       "height"
+      ],
+      "properties": {
+       "type": {
+        "const": "regular_prism"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "edge_labels": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "edge_roles": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "given",
+          "internal",
+          "auxiliary",
+          "highlight",
+          "highlight_green",
+          "highlight_blue",
+          "hint"
+         ]
+        }
+       },
+       "dots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "edge_ticks": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        }
+       },
+       "vertex_labels": {
+        "type": "boolean"
+       },
+       "n": {
+        "type": "integer",
+        "minimum": 3
+       },
+       "a": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "rotation_deg": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "base",
+       "height"
+      ],
+      "properties": {
+       "type": {
+        "const": "prism"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "edge_labels": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "edge_roles": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "given",
+          "internal",
+          "auxiliary",
+          "highlight",
+          "highlight_green",
+          "highlight_blue",
+          "hint"
+         ]
+        }
+       },
+       "dots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "edge_ticks": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        }
+       },
+       "vertex_labels": {
+        "type": "boolean"
+       },
+       "base": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string"
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "minItems": 3
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "n",
+       "a",
+       "height"
+      ],
+      "properties": {
+       "type": {
+        "const": "regular_pyramid"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "edge_labels": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "edge_roles": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "given",
+          "internal",
+          "auxiliary",
+          "highlight",
+          "highlight_green",
+          "highlight_blue",
+          "hint"
+         ]
+        }
+       },
+       "dots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "edge_ticks": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        }
+       },
+       "vertex_labels": {
+        "type": "boolean"
+       },
+       "n": {
+        "type": "integer",
+        "minimum": 3
+       },
+       "a": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "rotation_deg": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "base"
+      ],
+      "properties": {
+       "type": {
+        "const": "pyramid"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "edge_labels": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "edge_roles": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "given",
+          "internal",
+          "auxiliary",
+          "highlight",
+          "highlight_green",
+          "highlight_blue",
+          "hint"
+         ]
+        }
+       },
+       "dots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "edge_ticks": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        }
+       },
+       "vertex_labels": {
+        "type": "boolean"
+       },
+       "base": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string"
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "minItems": 3
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "apex": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "base",
+       "top_scale",
+       "height"
+      ],
+      "properties": {
+       "type": {
+        "const": "frustum"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "edge_labels": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "edge_roles": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "given",
+          "internal",
+          "auxiliary",
+          "highlight",
+          "highlight_green",
+          "highlight_blue",
+          "hint"
+         ]
+        }
+       },
+       "dots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "edge_ticks": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        }
+       },
+       "vertex_labels": {
+        "type": "boolean"
+       },
+       "base": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": [
+           "number",
+           "string"
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "minItems": 3
+       },
+       "top_scale": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "r",
+       "height"
+      ],
+      "properties": {
+       "type": {
+        "const": "cylinder"
+       },
+       "id": {
+        "type": "string"
+       },
+       "r": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "center": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "base_center": {
+        "type": "string"
+       },
+       "top_center": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "r",
+       "height"
+      ],
+      "properties": {
+       "type": {
+        "const": "cone"
+       },
+       "id": {
+        "type": "string"
+       },
+       "r": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "center": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "base_center": {
+        "type": "string"
+       },
+       "apex": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "r",
+       "r_top",
+       "height"
+      ],
+      "properties": {
+       "type": {
+        "const": "frustum_cone"
+       },
+       "id": {
+        "type": "string"
+       },
+       "r": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "center": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "r_top": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "height": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "base_center": {
+        "type": "string"
+       },
+       "top_center": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "r"
+      ],
+      "properties": {
+       "type": {
+        "const": "sphere"
+       },
+       "id": {
+        "type": "string"
+       },
+       "r": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "origin": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "center": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 3
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "center_name": {
+        "type": "string"
+       },
+       "equator": {
+        "type": "boolean"
+       },
+       "fill": {
+        "type": "boolean"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "label_role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "x",
+       "y"
+      ],
+      "properties": {
+       "type": {
+        "const": "plane3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "z": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "y": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "center"
+      ],
+      "properties": {
+       "type": {
+        "const": "circle3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "center": {
+        "type": "string"
+       },
+       "radius": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "through": {
+        "type": "string"
+       },
+       "on": {
+        "type": "string"
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "dashed": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "of",
+       "line"
+      ],
+      "properties": {
+       "type": {
+        "const": "foot_on_line3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "marker": {
+        "type": "boolean"
+       },
+       "label_dir_deg": {
+        "type": "number"
+       },
+       "of": {
+        "type": "string"
+       },
+       "line": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "at"
+      ],
+      "properties": {
+       "type": {
+        "const": "point3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "marker": {
+        "type": "boolean"
+       },
+       "label_dir_deg": {
+        "type": "number"
+       },
+       "at": {
+        "type": "array",
+        "items": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "of"
+      ],
+      "properties": {
+       "type": {
+        "const": "midpoint3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "marker": {
+        "type": "boolean"
+       },
+       "label_dir_deg": {
+        "type": "number"
+       },
+       "of": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "of",
+       "t"
+      ],
+      "properties": {
+       "type": {
+        "const": "point_on_segment3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "marker": {
+        "type": "boolean"
+       },
+       "label_dir_deg": {
+        "type": "number"
+       },
+       "of": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "t": {
+        "type": [
+         "number",
+         "string"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "of"
+      ],
+      "properties": {
+       "type": {
+        "const": "centroid3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "marker": {
+        "type": "boolean"
+       },
+       "label_dir_deg": {
+        "type": "number"
+       },
+       "of": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "of",
+       "plane"
+      ],
+      "properties": {
+       "type": {
+        "const": "foot3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "marker": {
+        "type": "boolean"
+       },
+       "label_dir_deg": {
+        "type": "number"
+       },
+       "of": {
+        "type": "string"
+       },
+       "plane": {
+        "oneOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         {
+          "type": "string"
+         }
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "solid"
+      ],
+      "properties": {
+       "type": {
+        "const": "point_on_circle3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "marker": {
+        "type": "boolean"
+       },
+       "label_dir_deg": {
+        "type": "number"
+       },
+       "solid": {
+        "type": "string"
+       },
+       "circle": {
+        "enum": [
+         "base",
+         "top",
+         "equator"
+        ]
+       },
+       "angle_deg": {
+        "oneOf": [
+         {
+          "type": "number"
+         },
+         {
+          "enum": [
+           "left",
+           "right",
+           "front",
+           "back"
+          ]
+         }
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "from",
+       "to"
+      ],
+      "properties": {
+       "type": {
+        "const": "segment3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "dashed": {
+        "type": "boolean"
+       },
+       "label_side": {
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       "ticks": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+       },
+       "show": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "vertices"
+      ],
+      "properties": {
+       "type": {
+        "const": "polygon3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertices": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 3
+       },
+       "fill": {
+        "type": "boolean"
+       },
+       "outline": {
+        "type": "boolean"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "label_role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "id",
+       "solid",
+       "plane"
+      ],
+      "properties": {
+       "type": {
+        "const": "section3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "solid": {
+        "type": "string"
+       },
+       "plane": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "fill": {
+        "type": "boolean"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "label_role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "type",
+       "vertex",
+       "from",
+       "to"
+      ],
+      "properties": {
+       "type": {
+        "const": "angle3d"
+       },
+       "id": {
+        "type": "string"
+       },
+       "vertex": {
+        "type": "string"
+       },
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "given",
+         "internal",
+         "auxiliary",
+         "highlight",
+         "highlight_green",
+         "highlight_blue",
+         "hint"
+        ]
+       },
+       "mark": {
+        "enum": [
+         "auto",
+         "arc",
+         "right"
+        ]
+       }
+      },
+      "additionalProperties": false
+     }
+    ]
+   },
+   "minItems": 1
+  },
+  "constraints": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "length",
+       "angle",
+       "perpendicular",
+       "line_plane_angle",
+       "plane_plane_angle",
+       "distance_point_plane",
+       "volume",
+       "surface",
+       "area",
+       "perimeter"
+      ]
+     },
+     "of": {
+      "type": "array"
+     },
+     "value": {
+      "type": "number"
+     },
+     "vertex": {
+      "type": "string"
+     },
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     },
+     "deg": {
+      "type": "number"
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "line": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "plane": {
+      "oneOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "planes": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "point": {
+      "type": "string"
+     },
+     "solid": {
+      "type": "string"
+     },
+     "rel_tol": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     }
+    },
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "length"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "vertex",
+        "from",
+        "to",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "perpendicular"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "lines"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "line_plane_angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "line",
+        "plane",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "plane_plane_angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "planes",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "distance_point_plane"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "plane",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "volume"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "solid",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "surface"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "solid",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "area"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "perimeter"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "length",
+       "angle",
+       "perpendicular",
+       "line_plane_angle",
+       "plane_plane_angle",
+       "distance_point_plane",
+       "volume",
+       "surface",
+       "area",
+       "perimeter"
+      ]
+     },
+     "of": {
+      "type": "array"
+     },
+     "value": {
+      "type": "number"
+     },
+     "vertex": {
+      "type": "string"
+     },
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     },
+     "deg": {
+      "type": "number"
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "line": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "plane": {
+      "oneOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "planes": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "point": {
+      "type": "string"
+     },
+     "solid": {
+      "type": "string"
+     },
+     "rel_tol": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     }
+    },
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "length"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "vertex",
+        "from",
+        "to",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "perpendicular"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "lines"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "line_plane_angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "line",
+        "plane",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "plane_plane_angle"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "planes",
+        "deg"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "distance_point_plane"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "point",
+        "plane",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "volume"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "solid",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "surface"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "solid",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "area"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "perimeter"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of",
+        "value"
+       ]
+      }
+     }
+    ]
+   },
+   "minItems": 1
+  },
+  "remarks": {
+   "type": "string"
+  },
+  "teacher_solution": {
+   "type": "string"
+  }
+ }
+}

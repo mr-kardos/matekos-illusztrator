@@ -1,0 +1,73 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "plane_plane_angle",
+        "planes": [
+          [
+            "A",
+            "B",
+            "F"
+          ],
+          [
+            "A",
+            "B",
+            "C"
+          ]
+        ],
+        "deg": 62.7
+      },
+      "ok": true,
+      "actual": 62.700013,
+      "expected": 62.7
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "T"
+        ],
+        "value": 15.588
+      },
+      "ok": true,
+      "actual": 15.588457,
+      "expected": 15.588
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "F"
+        ],
+        "value": 30.202
+      },
+      "ok": true,
+      "actual": 30.2021,
+      "expected": 30.202
+    },
+    {
+      "check": {
+        "type": "volume",
+        "solid": "H",
+        "value": 4237.2
+      },
+      "ok": true,
+      "actual": 4237.237307,
+      "expected": 4237.2
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
+  "rendered": true,
+  "images": [
+    "out3d/14_hasab_metszet_szog.png",
+    "out3d/14_hasab_metszet_szog.svg"
+  ]
+}

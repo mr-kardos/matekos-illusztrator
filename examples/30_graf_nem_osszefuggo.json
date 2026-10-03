@@ -1,0 +1,145 @@
+{
+  "task": "Az A, B, C, D és E pontok egy ötpontú teljes gráf csúcsai. A gráf élei közül véletlenszerűen beszínezünk hatot. Mekkora a valószínűsége annak, hogy az A, B, C, D, E pontokból és a színezett élekből álló gráf nem lesz összefüggő?",
+  "solution": "Az esetek száma C(10; 6) = 210. Egy nem összefüggő ötpontú gráfban 6 él csak akkor lehet, ha egy csúcs izolált, a másik négy pedig teljes gráfot (K₄, 6 él) alkot: két részre bontva 3 + 2 csúccsal legfeljebb 3 + 1 = 4 él lenne. Az izolált csúcs 5-féleképpen választható, így a kedvező esetek száma 5, a valószínűség 5/210 = 1/42 ≈ 0,024.",
+  "color_plan": "one of the 5 favourable colourings: the six coloured edges (K4 on A, B, C, D) red; the uncoloured edges, all at the isolated vertex E, thin and dashed",
+  "objects": [
+    {
+      "id": "k",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "show": false
+    },
+    {
+      "id": "kc",
+      "type": "circle",
+      "center": "k",
+      "radius": 3,
+      "show": false
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 90
+    },
+    {
+      "id": "B",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 162
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 234
+    },
+    {
+      "id": "D",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 306
+    },
+    {
+      "id": "E",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 378
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "role": "highlight"
+    },
+    {
+      "id": "AC",
+      "type": "segment",
+      "from": "A",
+      "to": "C",
+      "role": "highlight"
+    },
+    {
+      "id": "AD",
+      "type": "segment",
+      "from": "A",
+      "to": "D",
+      "role": "highlight"
+    },
+    {
+      "id": "AE",
+      "type": "segment",
+      "from": "A",
+      "to": "E",
+      "dashed": true,
+      "thin": true
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "role": "highlight"
+    },
+    {
+      "id": "BD",
+      "type": "segment",
+      "from": "B",
+      "to": "D",
+      "role": "highlight"
+    },
+    {
+      "id": "BE",
+      "type": "segment",
+      "from": "B",
+      "to": "E",
+      "dashed": true,
+      "thin": true
+    },
+    {
+      "id": "CD",
+      "type": "segment",
+      "from": "C",
+      "to": "D",
+      "role": "highlight"
+    },
+    {
+      "id": "CE",
+      "type": "segment",
+      "from": "C",
+      "to": "E",
+      "dashed": true,
+      "thin": true
+    },
+    {
+      "id": "DE",
+      "type": "segment",
+      "from": "D",
+      "to": "E",
+      "dashed": true,
+      "thin": true
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "edge_count",
+      "role": "highlight",
+      "value": 6
+    },
+    {
+      "type": "degree",
+      "point": "E",
+      "value": 0
+    },
+    {
+      "type": "degree",
+      "point": "A",
+      "value": 3
+    }
+  ]
+}

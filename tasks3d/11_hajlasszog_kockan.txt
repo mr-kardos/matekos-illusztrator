@@ -1,0 +1,1 @@
+Egy S és egy S′ sík hajlásszöge 45°, metszésvonaluk m. Vegyük fel az S síkban az m egyenessel 45°-os szöget bezáró e egyenest. Határozzuk meg az e és az S′ hajlásszögét.

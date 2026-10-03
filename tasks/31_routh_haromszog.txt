@@ -1,0 +1,1 @@
+Jelölje a 4 egység oldalú ABC szabályos háromszög BC oldalának B-hez közelebbi negyedelőpontját P, a CA oldal C-hez közelebbi negyedelőpontját Q, az AB oldal A-hoz közelebbi negyedelőpontját pedig R. Jelölje továbbá AP és BQ szakaszok metszéspontját X, BQ és CR szakaszok metszéspontját Y, végül CR és AP szakaszok metszéspontját Z. Határozza meg az XYZ háromszög területét!

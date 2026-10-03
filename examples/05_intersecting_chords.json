@@ -1,0 +1,138 @@
+{
+  "task": "Chords AB and CD of a circle intersect at E. AE = 4.5, EB = 3 and CE = 2.5. Find ED.",
+  "solution": "Intersecting chords: AE·EB = CE·ED, so 4,5·3 = 2,5·ED and ED = 5,4.",
+  "color_plan": "single unknown: ED (red)",
+  "variables": {
+    "a": 235,
+    "b": 80,
+    "c": 165,
+    "d": 20
+  },
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "show": false
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "O",
+      "radius": 4.2
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "a"
+    },
+    {
+      "id": "B",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "b"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "c"
+    },
+    {
+      "id": "D",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "d"
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "show": false
+    },
+    {
+      "id": "CD",
+      "type": "segment",
+      "from": "C",
+      "to": "D",
+      "show": false
+    },
+    {
+      "id": "E",
+      "type": "intersection",
+      "of": [
+        "AB",
+        "CD"
+      ]
+    },
+    {
+      "id": "AE",
+      "type": "segment",
+      "from": "A",
+      "to": "E",
+      "label": "4.5"
+    },
+    {
+      "id": "EB",
+      "type": "segment",
+      "from": "E",
+      "to": "B",
+      "label": "3"
+    },
+    {
+      "id": "CE",
+      "type": "segment",
+      "from": "C",
+      "to": "E",
+      "label": "2.5"
+    },
+    {
+      "id": "ED",
+      "type": "segment",
+      "from": "E",
+      "to": "D",
+      "role": "highlight"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "E"
+      ],
+      "value": 4.5
+    },
+    {
+      "type": "length",
+      "of": [
+        "E",
+        "B"
+      ],
+      "value": 3
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "E"
+      ],
+      "value": 2.5
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "E",
+        "D"
+      ],
+      "value": 5.4
+    }
+  ]
+}

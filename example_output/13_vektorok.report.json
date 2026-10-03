@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "S",
+        "value": [
+          4,
+          3
+        ]
+      },
+      "ok": true,
+      "actual": [
+        4.0,
+        3.0
+      ],
+      "expected": [
+        4,
+        3
+      ]
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "O",
+          "S"
+        ],
+        "value": 5
+      },
+      "ok": true,
+      "actual": 5.0,
+      "expected": 5
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "A"
+        ],
+        "value": 2.236
+      },
+      "ok": true,
+      "actual": 2.236068,
+      "expected": 2.236
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/13_vektorok.png",
+    "out/13_vektorok.svg"
+  ]
+}

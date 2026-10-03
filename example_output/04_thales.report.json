@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "A",
+        "to": "C",
+        "deg": 65
+      },
+      "ok": true,
+      "actual": 65.0,
+      "expected": 65
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "g": 50.0
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "C",
+        "to": "B",
+        "deg": 25
+      },
+      "ok": true,
+      "actual": 25.0,
+      "target": 25
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/04_thales.png",
+    "out/04_thales.svg"
+  ]
+}

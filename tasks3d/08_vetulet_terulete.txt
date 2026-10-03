@@ -1,0 +1,1 @@
+Az ABC háromszög oldalai: AB = 40 m, BC = 25 m, AC = 25 m. Az AB oldal egy S síkon van, a C pont az S-től 7 m távolságban. Mekkora a háromszög merőleges vetületének területe?

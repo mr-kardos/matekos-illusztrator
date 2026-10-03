@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "fa",
+        "x": 0,
+        "value": -6
+      },
+      "ok": true,
+      "actual": -6.0,
+      "expected": -6
+    },
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "fb",
+        "x": 0,
+        "value": -6
+      },
+      "ok": true,
+      "actual": -6.0,
+      "expected": -6
+    },
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "fc",
+        "x": 0,
+        "value": -6
+      },
+      "ok": true,
+      "actual": -6.0,
+      "expected": -6
+    },
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "fc",
+        "x": 1,
+        "value": 0
+      },
+      "ok": true,
+      "actual": 0.0,
+      "expected": 0
+    },
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "fc",
+        "x": -2,
+        "value": 0
+      },
+      "ok": true,
+      "actual": 0.0,
+      "expected": 0
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/21_parameteres_harmadfoku.png",
+    "out/21_parameteres_harmadfoku.svg"
+  ]
+}

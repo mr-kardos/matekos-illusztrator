@@ -1,0 +1,94 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "M",
+            "N"
+          ],
+          [
+            "A",
+            "B"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    },
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "M",
+            "N"
+          ],
+          [
+            "C",
+            "E"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "M",
+          "N"
+        ],
+        "value": 2.4
+      },
+      "ok": true,
+      "actual": 2.4,
+      "expected": 2.4
+    },
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "B",
+            "Q"
+          ],
+          [
+            "C",
+            "F"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "Q"
+        ],
+        "value": 2.4
+      },
+      "ok": true,
+      "actual": 2.4,
+      "expected": 2.4
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/13_normaltranszverzalis.png",
+    "out3d/13_normaltranszverzalis.svg"
+  ]
+}

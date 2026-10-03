@@ -1,0 +1,1 @@
+A társaság emblémájának alaprajzát az f és −f függvények grafikonjai által közbezárt síkidommal modellezhetjük, ahol f: [0; 6] → ℝ, f(x) = √x, ha x ∈ [0; 4], és f(x) = (x² − 12x + 36)/2, ha x ∈ ]4; 6]. Számítsa ki az embléma modelljének területét!

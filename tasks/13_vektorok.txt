@@ -1,0 +1,1 @@
+Adottak az a(3; 1) és b(1; 2) vektorok. Ábrázolja az a + b és az a − b vektort, és számítsa ki a hosszukat!

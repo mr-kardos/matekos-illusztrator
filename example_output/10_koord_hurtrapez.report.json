@@ -1,0 +1,128 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "A",
+        "value": [
+          -7,
+          2
+        ]
+      },
+      "ok": true,
+      "actual": [
+        -7.0,
+        2.0
+      ],
+      "expected": [
+        -7,
+        2
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "B",
+        "value": [
+          9,
+          -6
+        ]
+      },
+      "ok": true,
+      "actual": [
+        9.0,
+        -6.0
+      ],
+      "expected": [
+        9,
+        -6
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "C",
+        "value": [
+          11,
+          8
+        ]
+      },
+      "ok": true,
+      "actual": [
+        11.0,
+        8.0
+      ],
+      "expected": [
+        11,
+        8
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "D",
+        "value": [
+          3,
+          12
+        ]
+      },
+      "ok": true,
+      "actual": [
+        3.0,
+        12.0
+      ],
+      "expected": [
+        3,
+        12
+      ]
+    },
+    {
+      "check": {
+        "type": "on_circle",
+        "point": "D",
+        "circle": "k"
+      },
+      "ok": true,
+      "actual": 10.0,
+      "expected": 10.0
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "K",
+        "from": "B",
+        "to": "C",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "c": 36.869897646
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 14.142135623730951
+      },
+      "ok": true,
+      "actual": 14.142135624,
+      "target": 14.142135624
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/10_koord_hurtrapez.png",
+    "out/10_koord_hurtrapez.svg"
+  ]
+}

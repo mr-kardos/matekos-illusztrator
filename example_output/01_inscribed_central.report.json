@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "O",
+        "from": "A",
+        "to": "B",
+        "deg": 70
+      },
+      "ok": true,
+      "actual": 70.0,
+      "expected": 70
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "b": 300.0
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "A",
+        "to": "B",
+        "deg": 35
+      },
+      "ok": true,
+      "actual": 35.0,
+      "target": 35
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/01_inscribed_central.png",
+    "out/01_inscribed_central.svg"
+  ]
+}

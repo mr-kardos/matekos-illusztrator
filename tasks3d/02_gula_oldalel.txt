@@ -1,0 +1,1 @@
+Egy négyzet alapú egyenes gúla alapéle 8 cm, testmagassága 6 cm. Számítsa ki a gúla térfogatát és oldalélének hosszát!

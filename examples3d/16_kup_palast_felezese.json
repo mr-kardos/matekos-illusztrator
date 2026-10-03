@@ -1,0 +1,107 @@
+{
+  "dimension": 3,
+  "task": "46 cm magas egyenes körkúpot a csúcstól számítva mekkora távolságban kell az alaplappal párhuzamos síkkal elmetszeni, hogy a palást területét felezzük?",
+  "solution": "A levágott kis kúp hasonló az eredetihez. Az eredeti kúp alapkörének középpontja O₁, sugara r₁, magassága m₁ = 46 cm; a kis kúpé O₂, r₂ és m₂ (a keresett távolság). A hasonlóság aránya m₂/m₁, a palást területe az arány négyzetével változik: (m₂/46)² = 1/2. Innen m₂ = 46/√2 = 23√2 ≈ 32,53 cm, a sík és az alaplap távolsága m₁ − m₂ ≈ 13,47 cm.",
+  "color_plan": "similar cones: the original with index 1 (O₁, r₁), the cut-off one with index 2 (O₂, r₂); the sought height m₂ and the cutting circle red; the rest of the axis between the centres labelled m₁ − m₂; the radii towards the same outline line, so the similar triangles are visible",
+  "objects": [
+    {
+      "id": "K",
+      "type": "cone",
+      "r": 18,
+      "height": 46,
+      "base_center": "O1",
+      "apex": "C"
+    },
+    {
+      "id": "O2",
+      "type": "point3d",
+      "at": [
+        0,
+        0,
+        13.4731
+      ],
+      "label": "O_2"
+    },
+    {
+      "id": "k",
+      "type": "circle3d",
+      "center": "O2",
+      "radius": 12.7279,
+      "on": "K",
+      "role": "highlight"
+    },
+    {
+      "id": "P1",
+      "type": "point_on_circle3d",
+      "solid": "K",
+      "circle": "base",
+      "angle_deg": "right",
+      "label": null
+    },
+    {
+      "id": "P2",
+      "type": "point_on_circle3d",
+      "solid": "k",
+      "angle_deg": "right",
+      "label": null
+    },
+    {
+      "id": "CO2",
+      "type": "segment3d",
+      "from": "C",
+      "to": "O2",
+      "role": "highlight",
+      "label": "m_2",
+      "label_side": "right"
+    },
+    {
+      "id": "O2O1",
+      "type": "segment3d",
+      "from": "O2",
+      "to": "O1",
+      "label": "m_1-m_2",
+      "label_side": "right"
+    },
+    {
+      "id": "O1P1",
+      "type": "segment3d",
+      "from": "O1",
+      "to": "P1",
+      "label": "r_1"
+    },
+    {
+      "id": "O2P2",
+      "type": "segment3d",
+      "from": "O2",
+      "to": "P2",
+      "label": "r_2"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "O2"
+      ],
+      "value": 32.5269
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "O1"
+      ],
+      "value": 46
+    },
+    {
+      "type": "length",
+      "of": [
+        "O2",
+        "O1"
+      ],
+      "value": 13.4731
+    }
+  ]
+}

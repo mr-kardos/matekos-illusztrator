@@ -1,0 +1,1 @@
+Egy szabályos háromszög középpontjában a háromszög síkjára merőlegesen áll egy b hosszúságú szakasz. Felső végpontjának távolsága a háromszög csúcspontjaitól c. Mekkora a háromszög területe?

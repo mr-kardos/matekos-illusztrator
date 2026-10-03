@@ -1,0 +1,1 @@
+Egy 32 fős osztályban 20 tanuló tanul angolul, 15 németül, 6 tanuló pedig mindkét nyelvet tanulja. Hány tanuló nem tanulja egyik nyelvet sem?

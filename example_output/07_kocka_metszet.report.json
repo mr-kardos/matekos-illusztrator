@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "S"
+        ],
+        "value": 13.856
+      },
+      "ok": true,
+      "actual": 13.856406,
+      "expected": 13.856
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/07_kocka_metszet.png",
+    "out3d/07_kocka_metszet.svg"
+  ]
+}

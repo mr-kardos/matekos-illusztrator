@@ -1,0 +1,1 @@
+Legyen A = {1; 2; 3; 4; 5; 6}, B pedig a 10-nél kisebb pozitív páros számok halmaza. Adja meg az A \ B és az A ∩ B halmazt!

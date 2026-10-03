@@ -1,0 +1,170 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "C"
+        ],
+        "value": 21.857
+      },
+      "ok": true,
+      "actual": 21.85739,
+      "expected": 21.857
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "D"
+        ],
+        "value": 17.82
+      },
+      "ok": true,
+      "actual": 17.818308,
+      "expected": 17.82
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "D",
+        "from": "A",
+        "to": "C",
+        "deg": 110
+      },
+      "ok": true,
+      "actual": 110.0,
+      "expected": 110
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC"
+        ],
+        "value": 169.14
+      },
+      "ok": true,
+      "actual": 169.144672,
+      "expected": 169.14
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ACD"
+        ],
+        "value": 66.6
+      },
+      "ok": true,
+      "actual": 66.601873,
+      "expected": 66.6
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC",
+          "ACD"
+        ],
+        "value": 235.75
+      },
+      "ok": true,
+      "actual": 235.746545,
+      "expected": 235.75
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "D",
+        "to": "A",
+        "deg": 20
+      },
+      "ok": true,
+      "actual": 20.0,
+      "expected": 20
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "R": 11.630074291,
+    "a": 210.701406861,
+    "b": 329.298593139,
+    "c": 70.701406861,
+    "d": 170.701406861
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "A",
+          "B"
+        ],
+        "value": 20
+      },
+      "ok": true,
+      "actual": 20.0,
+      "target": 20
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 18
+      },
+      "ok": true,
+      "actual": 18.0,
+      "target": 18
+    },
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "A",
+        "to": "C",
+        "deg": 70
+      },
+      "ok": true,
+      "actual": 70.0,
+      "target": 70
+    },
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "C",
+        "to": "D",
+        "deg": 50
+      },
+      "ok": true,
+      "actual": 50.0,
+      "target": 50
+    },
+    {
+      "constraint": {
+        "type": "horizontal",
+        "points": [
+          "A",
+          "B"
+        ]
+      },
+      "ok": true,
+      "actual": 0.0,
+      "target": 0.0
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/32_hurnegyszog_tanari_megoldassal.png",
+    "out/32_hurnegyszog_tanari_megoldassal.svg"
+  ]
+}

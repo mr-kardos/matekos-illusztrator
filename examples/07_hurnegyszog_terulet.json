@@ -1,0 +1,204 @@
+{
+  "task": "Az ABCD húrnégyszögben AB = 20, BC = 18, ABC∢ = 70°, CAD∢ = 50°. Milyen hosszú a CD oldal, és mekkora a húrnégyszög területe?",
+  "solution": "AC from triangle ABC (law of cosines): AC = 21,857. Opposite angles: ADC∢ = 180° − 70° = 110°. Triangle ACD, law of sines: CD = AC·sin 50°/sin 110° = 17,82. ACD∢ = 20°, T2 = AC·CD·sin 20°/2 = 66,60; T1 = 20·18·sin 70°/2 = 169,14; T = T1 + T2 = 235,75.",
+  "color_plan": "two sought quantities: CD red, and the area, whose parts T_1, T_2 get red labels too; the diagonal AC that splits the area is a hint",
+  "variables": {
+    "R": 11.6,
+    "a": 211,
+    "b": 329,
+    "c": 71,
+    "d": 171
+  },
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "show": false
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "O",
+      "radius": "R"
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "a"
+    },
+    {
+      "id": "B",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "b"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "c"
+    },
+    {
+      "id": "D",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "d"
+    },
+    {
+      "id": "ABC",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "label": "T_1",
+      "label_role": "highlight"
+    },
+    {
+      "id": "ACD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "C",
+        "D"
+      ],
+      "label": "T_2",
+      "label_role": "highlight"
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "label": "20"
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "18"
+    },
+    {
+      "id": "CD",
+      "type": "segment",
+      "from": "C",
+      "to": "D",
+      "role": "highlight"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "C",
+      "to": "D",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "C",
+      "label": "value",
+      "role": "hint"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "B"
+      ],
+      "value": 20
+    },
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "C"
+      ],
+      "value": 18
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "deg": 70
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "C",
+      "to": "D",
+      "deg": 50
+    },
+    {
+      "type": "horizontal",
+      "points": [
+        "A",
+        "B"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "C"
+      ],
+      "value": 21.857
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "D"
+      ],
+      "value": 17.82
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "C",
+      "deg": 110
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABC"
+      ],
+      "value": 169.14
+    },
+    {
+      "type": "area",
+      "of": [
+        "ACD"
+      ],
+      "value": 66.6
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABC",
+        "ACD"
+      ],
+      "value": 235.75
+    }
+  ]
+}

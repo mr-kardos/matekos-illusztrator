@@ -1,0 +1,1 @@
+A derékszögű koordináta-rendszerben adottak a P(−2; 0), Q(6; 0) és R(0; 5) pontok, a H pedig a PQ szakasz tetszőleges pontja. Adja meg a H pont koordinátáit úgy, hogy a PH és az RH vektorok skaláris szorzata maximális, illetve úgy is, hogy minimális legyen!

@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "volume",
+        "solid": "P",
+        "value": 128
+      },
+      "ok": true,
+      "actual": 128.0,
+      "expected": 128
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "T",
+          "B"
+        ],
+        "value": 5.657
+      },
+      "ok": true,
+      "actual": 5.656854,
+      "expected": 5.657
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "E"
+        ],
+        "value": 8.246
+      },
+      "ok": true,
+      "actual": 8.246211,
+      "expected": 8.246
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "E",
+          "T"
+        ],
+        "value": 6
+      },
+      "ok": true,
+      "actual": 6.0,
+      "expected": 6
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/02_gula_oldalel.png",
+    "out3d/02_gula_oldalel.svg"
+  ]
+}

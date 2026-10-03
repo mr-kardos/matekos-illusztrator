@@ -1,0 +1,1 @@
+Egy ingatlanhirdetésben sík területen fekvő legelőt kínálnak eladásra. A legelő alakja konvex négyszög, ennek csúcsait jelölje A, B, C és D. A négyszög három oldala AB = 126 m, BC = 65 m, CD = 80 m, két szöge ABC∢ = 122,5° és ADC∢ = 90°. A legelőt 0,9 hektár területűnek hirdeti az eladó. Hány százalékkal nagyobb a legelő valódi területe a meghirdetettnél? (1 ha = 10 000 m²)

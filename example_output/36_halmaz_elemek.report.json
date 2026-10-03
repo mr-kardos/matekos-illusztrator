@@ -1,0 +1,58 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "A",
+        "value": 6
+      },
+      "ok": true,
+      "actual": 6.0,
+      "expected": 6
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "B",
+        "value": 4
+      },
+      "ok": true,
+      "actual": 4.0,
+      "expected": 4
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "A\\B",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "A∩B",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/36_halmaz_elemek.png",
+    "out/36_halmaz_elemek.svg"
+  ]
+}

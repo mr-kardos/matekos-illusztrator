@@ -1,0 +1,109 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "D1",
+          "A"
+        ],
+        "value": 4.7116
+      },
+      "ok": true,
+      "actual": 4.711513,
+      "expected": 4.7116
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "D1",
+          "B"
+        ],
+        "value": 4.7116
+      },
+      "ok": true,
+      "actual": 4.711513,
+      "expected": 4.7116
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "D1",
+          "C"
+        ],
+        "value": 4.7116
+      },
+      "ok": true,
+      "actual": 4.711513,
+      "expected": 4.7116
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "D1",
+        "from": "A",
+        "to": "D",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "dx": 4.5,
+    "dy": 1.395833333,
+    "dz": 5.963358895
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "D",
+          "A"
+        ],
+        "value": 7.6
+      },
+      "ok": true,
+      "actual": 7.6,
+      "target": 7.6
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "D",
+          "B"
+        ],
+        "value": 7.6
+      },
+      "ok": true,
+      "actual": 7.6,
+      "target": 7.6
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "D",
+          "C"
+        ],
+        "value": 7.6
+      },
+      "ok": true,
+      "actual": 7.6,
+      "target": 7.6
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/15_tetraeder_vetulet.png",
+    "out3d/15_tetraeder_vetulet.svg"
+  ]
+}

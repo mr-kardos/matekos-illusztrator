@@ -1,0 +1,160 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "A",
+        "value": [
+          0,
+          6
+        ]
+      },
+      "ok": true,
+      "actual": [
+        0.0,
+        6.0
+      ],
+      "expected": [
+        0,
+        6
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "B",
+        "value": [
+          8,
+          0
+        ]
+      },
+      "ok": true,
+      "actual": [
+        8.0,
+        0.0
+      ],
+      "expected": [
+        8,
+        0
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "A2",
+        "value": [
+          0,
+          8
+        ]
+      },
+      "ok": true,
+      "actual": [
+        0.0,
+        8.0
+      ],
+      "expected": [
+        0,
+        8
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "B2",
+        "value": [
+          6,
+          0
+        ]
+      },
+      "ok": true,
+      "actual": [
+        6.0,
+        0.0
+      ],
+      "expected": [
+        6,
+        0
+      ]
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "A",
+        "to": "C",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "a": 6.0,
+    "b": 8.0,
+    "a2": 8.0,
+    "b2": 6.0
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "A",
+          "B"
+        ],
+        "value": 10
+      },
+      "ok": true,
+      "actual": 10.0,
+      "target": 10
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 10
+      },
+      "ok": true,
+      "actual": 10.0,
+      "target": 10
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "A2",
+          "B2"
+        ],
+        "value": 10
+      },
+      "ok": true,
+      "actual": 10.0,
+      "target": 10
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B2",
+          "C2"
+        ],
+        "value": 10
+      },
+      "ok": true,
+      "actual": 10.0,
+      "target": 10
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/16_negyzet_tengelyeken.png",
+    "out/16_negyzet_tengelyeken.svg"
+  ]
+}

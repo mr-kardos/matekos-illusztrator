@@ -1,0 +1,497 @@
+{
+  "task": "Egy baráti összejövetelen 7 fiú és 5 lány vett részt, találkozáskor mindenki üdvözölte a többieket. A fiúk kézfogással köszöntek egymásnak, két lány, illetve egy fiú és egy lány pedig öleléssel köszöntötte egymást. Hány olyan találkozás volt, ahol öleléssel köszöntötték egymást?",
+  "solution": "Az ölelések két fajtája: lány–lány: C(5; 2) = 10, fiú–lány: 7·5 = 35. Összesen 45 ölelés. (A fiúk közti kézfogások nem kellenek a kérdéshez, ezért nincsenek az ábrán.)",
+  "color_plan": "two kinds of hugs counted in two steps: girl–girl edges red, boy–girl edges blue; handshakes are not asked and not drawn",
+  "objects": [
+    {
+      "id": "L1",
+      "type": "point",
+      "at": [
+        -4,
+        1.6
+      ],
+      "label": "L_1"
+    },
+    {
+      "id": "L2",
+      "type": "point",
+      "at": [
+        -2,
+        3.4
+      ],
+      "label": "L_2"
+    },
+    {
+      "id": "L3",
+      "type": "point",
+      "at": [
+        0,
+        4.0
+      ],
+      "label": "L_3"
+    },
+    {
+      "id": "L4",
+      "type": "point",
+      "at": [
+        2,
+        3.4
+      ],
+      "label": "L_4"
+    },
+    {
+      "id": "L5",
+      "type": "point",
+      "at": [
+        4,
+        1.6
+      ],
+      "label": "L_5"
+    },
+    {
+      "id": "F1",
+      "type": "point",
+      "at": [
+        -6,
+        -2.5
+      ],
+      "label": "F_1"
+    },
+    {
+      "id": "F2",
+      "type": "point",
+      "at": [
+        -4,
+        -2.5
+      ],
+      "label": "F_2"
+    },
+    {
+      "id": "F3",
+      "type": "point",
+      "at": [
+        -2,
+        -2.5
+      ],
+      "label": "F_3"
+    },
+    {
+      "id": "F4",
+      "type": "point",
+      "at": [
+        0,
+        -2.5
+      ],
+      "label": "F_4"
+    },
+    {
+      "id": "F5",
+      "type": "point",
+      "at": [
+        2,
+        -2.5
+      ],
+      "label": "F_5"
+    },
+    {
+      "id": "F6",
+      "type": "point",
+      "at": [
+        4,
+        -2.5
+      ],
+      "label": "F_6"
+    },
+    {
+      "id": "F7",
+      "type": "point",
+      "at": [
+        6,
+        -2.5
+      ],
+      "label": "F_7"
+    },
+    {
+      "id": "L1L2",
+      "type": "segment",
+      "from": "L1",
+      "to": "L2",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L1L3",
+      "type": "segment",
+      "from": "L1",
+      "to": "L3",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L1L4",
+      "type": "segment",
+      "from": "L1",
+      "to": "L4",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L1L5",
+      "type": "segment",
+      "from": "L1",
+      "to": "L5",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L2L3",
+      "type": "segment",
+      "from": "L2",
+      "to": "L3",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L2L4",
+      "type": "segment",
+      "from": "L2",
+      "to": "L4",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L2L5",
+      "type": "segment",
+      "from": "L2",
+      "to": "L5",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L3L4",
+      "type": "segment",
+      "from": "L3",
+      "to": "L4",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L3L5",
+      "type": "segment",
+      "from": "L3",
+      "to": "L5",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L4L5",
+      "type": "segment",
+      "from": "L4",
+      "to": "L5",
+      "role": "highlight",
+      "thin": true
+    },
+    {
+      "id": "L1F1",
+      "type": "segment",
+      "from": "L1",
+      "to": "F1",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L1F2",
+      "type": "segment",
+      "from": "L1",
+      "to": "F2",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L1F3",
+      "type": "segment",
+      "from": "L1",
+      "to": "F3",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L1F4",
+      "type": "segment",
+      "from": "L1",
+      "to": "F4",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L1F5",
+      "type": "segment",
+      "from": "L1",
+      "to": "F5",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L1F6",
+      "type": "segment",
+      "from": "L1",
+      "to": "F6",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L1F7",
+      "type": "segment",
+      "from": "L1",
+      "to": "F7",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L2F1",
+      "type": "segment",
+      "from": "L2",
+      "to": "F1",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L2F2",
+      "type": "segment",
+      "from": "L2",
+      "to": "F2",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L2F3",
+      "type": "segment",
+      "from": "L2",
+      "to": "F3",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L2F4",
+      "type": "segment",
+      "from": "L2",
+      "to": "F4",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L2F5",
+      "type": "segment",
+      "from": "L2",
+      "to": "F5",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L2F6",
+      "type": "segment",
+      "from": "L2",
+      "to": "F6",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L2F7",
+      "type": "segment",
+      "from": "L2",
+      "to": "F7",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L3F1",
+      "type": "segment",
+      "from": "L3",
+      "to": "F1",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L3F2",
+      "type": "segment",
+      "from": "L3",
+      "to": "F2",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L3F3",
+      "type": "segment",
+      "from": "L3",
+      "to": "F3",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L3F4",
+      "type": "segment",
+      "from": "L3",
+      "to": "F4",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L3F5",
+      "type": "segment",
+      "from": "L3",
+      "to": "F5",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L3F6",
+      "type": "segment",
+      "from": "L3",
+      "to": "F6",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L3F7",
+      "type": "segment",
+      "from": "L3",
+      "to": "F7",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L4F1",
+      "type": "segment",
+      "from": "L4",
+      "to": "F1",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L4F2",
+      "type": "segment",
+      "from": "L4",
+      "to": "F2",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L4F3",
+      "type": "segment",
+      "from": "L4",
+      "to": "F3",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L4F4",
+      "type": "segment",
+      "from": "L4",
+      "to": "F4",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L4F5",
+      "type": "segment",
+      "from": "L4",
+      "to": "F5",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L4F6",
+      "type": "segment",
+      "from": "L4",
+      "to": "F6",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L4F7",
+      "type": "segment",
+      "from": "L4",
+      "to": "F7",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L5F1",
+      "type": "segment",
+      "from": "L5",
+      "to": "F1",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L5F2",
+      "type": "segment",
+      "from": "L5",
+      "to": "F2",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L5F3",
+      "type": "segment",
+      "from": "L5",
+      "to": "F3",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L5F4",
+      "type": "segment",
+      "from": "L5",
+      "to": "F4",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L5F5",
+      "type": "segment",
+      "from": "L5",
+      "to": "F5",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L5F6",
+      "type": "segment",
+      "from": "L5",
+      "to": "F6",
+      "role": "highlight_blue",
+      "thin": true
+    },
+    {
+      "id": "L5F7",
+      "type": "segment",
+      "from": "L5",
+      "to": "F7",
+      "role": "highlight_blue",
+      "thin": true
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "edge_count",
+      "role": "highlight",
+      "value": 10
+    },
+    {
+      "type": "edge_count",
+      "role": "highlight_blue",
+      "value": 35
+    },
+    {
+      "type": "edge_count",
+      "value": 45
+    },
+    {
+      "type": "degree",
+      "point": "L1",
+      "value": 11
+    }
+  ]
+}

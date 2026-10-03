@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC"
+        ],
+        "value": 6.928
+      },
+      "ok": true,
+      "actual": 6.928203,
+      "expected": 6.928
+    },
+    {
+      "check": {
+        "type": "volume",
+        "solid": "H",
+        "value": 48.497
+      },
+      "ok": true,
+      "actual": 48.497423,
+      "expected": 48.497
+    },
+    {
+      "check": {
+        "type": "surface",
+        "solid": "H",
+        "value": 97.856
+      },
+      "ok": true,
+      "actual": 97.856406,
+      "expected": 97.856
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/03_hasab_felszin.png",
+    "out3d/03_hasab_felszin.svg"
+  ]
+}

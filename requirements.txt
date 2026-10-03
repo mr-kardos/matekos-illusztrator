@@ -1,0 +1,10 @@
+# matplotlib is pinned: its math typesetting changes between versions, and figures must look
+# identical on every computer and on the server. 3.10.8 is the version everything was tested with.
+matplotlib==3.10.8
+numpy>=2.0
+scipy>=1.13
+jsonschema>=4.20
+anthropic>=1.11
+# web interface (app.py); pinned to the tested version, its options change between releases
+streamlit==1.64.0
+shapely==2.1.2   # exact regions of Venn diagrams (set theory)

@@ -1,0 +1,90 @@
+{
+  "task": "AB is a diameter of a circle with centre O. Point C lies on the circle and angle CAB = 25°. Find angle ABC.",
+  "solution": "AB is a diameter, so ACB = 90° (Thales). In triangle ABC: ABC = 180° − 90° − 25° = 65°.",
+  "color_plan": "single unknown: angle ABC (red); the Thales right angle at C is a hint",
+  "variables": {
+    "g": 70
+  },
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c",
+      "type": "circle",
+      "center": "O",
+      "radius": 3
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": 180
+    },
+    {
+      "id": "B",
+      "type": "antipode",
+      "circle": "c",
+      "of": "A"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": "g"
+    },
+    {
+      "id": "ABC",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "A",
+      "to": "B",
+      "role": "hint"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "C",
+      "to": "B",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "role": "highlight"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "C",
+      "to": "B",
+      "deg": 25
+    }
+  ],
+  "checks": [
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "deg": 65
+    }
+  ]
+}

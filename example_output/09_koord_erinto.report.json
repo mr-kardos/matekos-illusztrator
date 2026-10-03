@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "on_circle",
+        "point": "E",
+        "circle": "k"
+      },
+      "ok": true,
+      "actual": 5.830952,
+      "expected": 5.830951894845301
+    },
+    {
+      "check": {
+        "type": "collinear",
+        "points": [
+          "E",
+          "T",
+          "Q"
+        ]
+      },
+      "ok": true,
+      "actual": 0.0,
+      "expected": 0.0
+    },
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "K",
+            "E"
+          ],
+          "e"
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/09_koord_erinto.png",
+    "out/09_koord_erinto.svg"
+  ]
+}

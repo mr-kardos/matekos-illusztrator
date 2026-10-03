@@ -1,0 +1,1 @@
+Számítsuk ki a 3,69 dm alapsugarú és 8 dm magasságú egyenes körkúpba írt gömb felszínét.

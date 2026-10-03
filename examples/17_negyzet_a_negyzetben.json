@@ -1,0 +1,207 @@
+{
+  "task": "Egy 1 méter oldalú négyzetbe egy második négyzetet rajzoltunk úgy, hogy a belső négyzet minden csúcsa illeszkedjen a külső négyzet egy-egy oldalára. A belső és a külső négyzet oldalainak aránya 5 : 7. Milyen arányban osztja két részre a belső négyzet csúcsa a külső négyzet oldalát? Az arány pontos értékét adja meg!",
+  "solution": "A belső négyzet oldala 5/7. A sarkokban négy egybevágó derékszögű háromszög keletkezik, befogóik x és 1 − x. Pitagorasz-tétel: x² + (1 − x)² = (5/7)², azaz 2x² − 2x + 24/49 = 0, x² − x + 12/49 = 0, x = 3/7 vagy x = 4/7. A csúcs tehát 3 : 4 arányban osztja az oldalt.",
+  "color_plan": "the triangle the Pythagorean theorem is applied to: its legs x and 1 − x red, the fill on it; the second x (upper part of the side) black, so the eye stays on the triangle",
+  "variables": {
+    "t": 0.38
+  },
+  "objects": [
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "label": null
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        1,
+        0
+      ],
+      "label": null
+    },
+    {
+      "id": "C",
+      "type": "point",
+      "at": [
+        1,
+        1
+      ],
+      "label": null
+    },
+    {
+      "id": "D",
+      "type": "point",
+      "at": [
+        0,
+        1
+      ],
+      "label": null
+    },
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0.5,
+        0.5
+      ],
+      "show": false
+    },
+    {
+      "id": "ABCD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "fill": false
+    },
+    {
+      "id": "E",
+      "type": "point",
+      "at": [
+        "t",
+        0
+      ],
+      "label": null
+    },
+    {
+      "id": "F",
+      "type": "rotate",
+      "of": "E",
+      "center": "O",
+      "angle_deg": 90,
+      "label": null
+    },
+    {
+      "id": "G",
+      "type": "rotate",
+      "of": "E",
+      "center": "O",
+      "angle_deg": 180,
+      "label": null
+    },
+    {
+      "id": "H",
+      "type": "rotate",
+      "of": "E",
+      "center": "O",
+      "angle_deg": 270,
+      "label": null
+    },
+    {
+      "id": "EFGH",
+      "type": "polygon",
+      "vertices": [
+        "E",
+        "F",
+        "G",
+        "H"
+      ],
+      "fill": false
+    },
+    {
+      "id": "AEH",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "E",
+        "H"
+      ]
+    },
+    {
+      "id": "AE",
+      "type": "segment",
+      "from": "A",
+      "to": "E",
+      "role": "highlight",
+      "label": "x"
+    },
+    {
+      "id": "AH",
+      "type": "segment",
+      "from": "A",
+      "to": "H",
+      "role": "highlight",
+      "label": "1-x"
+    },
+    {
+      "id": "HD",
+      "type": "segment",
+      "from": "H",
+      "to": "D",
+      "label": "x"
+    },
+    {
+      "id": "HE",
+      "type": "segment",
+      "from": "H",
+      "to": "E",
+      "label": "\\frac{5}{7}"
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "1"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "E",
+      "to": "H",
+      "role": "hint"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "E",
+        "F"
+      ],
+      "value": 0.7142857142857143
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "E"
+      ],
+      "value": 0.428571
+    },
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "H"
+      ],
+      "value": 0.571429
+    },
+    {
+      "type": "length",
+      "of": [
+        "E",
+        "F"
+      ],
+      "value": 0.714286
+    },
+    {
+      "type": "length",
+      "of": [
+        "H",
+        "D"
+      ],
+      "value": 0.428571
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Milyen összefüggés van a gömb R sugara, egy körmetszetének r sugara és a kör síkjának a gömb középpontjától való d távolsága között?

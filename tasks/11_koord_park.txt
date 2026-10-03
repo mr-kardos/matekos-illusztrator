@@ -1,0 +1,1 @@
+A park négy csúcsa A(0; 0), B(30; 0), C(30; 48), D(0; 48). A dísztér körének egyenlete x² + y² − 36x − 48y + 819 = 0. Számítsa ki, hány százaléka a dísztér területe a park területének!

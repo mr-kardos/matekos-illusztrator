@@ -1,0 +1,1 @@
+A következő két állításról döntse el, hogy igaz vagy hamis. Válaszait indokolja! Van olyan ötpontú egyszerű gráf, amelynek 11 éle van. Ha egy ötpontú egyszerű gráf minden csúcsa legalább harmadfokú, akkor biztosan van negyedfokú csúcsa is.

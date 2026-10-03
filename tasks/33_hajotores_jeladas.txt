@@ -1,0 +1,2 @@
+A Csendes-óceán egyik kis szigetétől keletre, a szigettől 16 km távolságban elsüllyedt egy föld körüli úton járó vitorlás. A legénység egy mentőcsónakban segítségre vár, a náluk lévő jeladó készülék hatósugara mindössze 6 km. Amikor a vitorlás elsüllyedt, akkor a szigettől délre, a szigettől 24 km távolságra volt egy tengerjáró hajó. Ez a hajó állandóan északkeleti irányba halad, a hajótöröttek pedig a vitorlás elsüllyedésének helyéről folyamatosan küldik a vészjeleket.
+a) Igazolja, hogy a tengerjáró legénysége észlelheti a segélykérő jelzést!

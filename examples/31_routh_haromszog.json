@@ -1,0 +1,231 @@
+{
+  "task": "Jelölje a 4 egység oldalú ABC szabályos háromszög BC oldalának B-hez közelebbi negyedelőpontját P, a CA oldal C-hez közelebbi negyedelőpontját Q, az AB oldal A-hoz közelebbi negyedelőpontját pedig R. Jelölje továbbá AP és BQ szakaszok metszéspontját X, BQ és CR szakaszok metszéspontját Y, végül CR és AP szakaszok metszéspontját Z. Határozza meg az XYZ háromszög területét!",
+  "solution": "T(ABC) = 4²·√3/4 = 4√3. A negyedelőpontok miatt BP : PC = CQ : QA = AR : RB = 1 : 3. Routh tétele szerint (x = y = z = 1/3): T(XYZ)/T(ABC) = (xyz − 1)² / ((xy + y + 1)(yz + z + 1)(zx + x + 1)) = (26/27)² / (13/9)³ = 4/13. Tehát T(XYZ) = 4/13 · 4√3 = 16√3/13 ≈ 2,132. (Koordinátákkal ellenőrizve: A(0; 0), B(4; 0), C(2; 2√3) esetén ugyanez adódik.) A szimmetria miatt XYZ is szabályos háromszög.",
+  "color_plan": "single sought area: the triangle XYZ carries the fill, its area name T in red; the outer triangle is not filled; every side shows its quartering with three ticks and the 1 : 3 split as given data",
+  "objects": [
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "C",
+      "type": "rotate",
+      "of": "B",
+      "center": "A",
+      "angle_deg": 60
+    },
+    {
+      "id": "ABC",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "fill": false
+    },
+    {
+      "id": "BCs",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "divisions": 4
+    },
+    {
+      "id": "CAs",
+      "type": "segment",
+      "from": "C",
+      "to": "A",
+      "divisions": 4
+    },
+    {
+      "id": "ABs",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "divisions": 4
+    },
+    {
+      "id": "P",
+      "type": "point_on_line",
+      "line": "BCs",
+      "t": 1
+    },
+    {
+      "id": "Q",
+      "type": "point_on_line",
+      "line": "CAs",
+      "t": 1
+    },
+    {
+      "id": "R",
+      "type": "point_on_line",
+      "line": "ABs",
+      "t": 1
+    },
+    {
+      "id": "BP",
+      "type": "segment",
+      "from": "B",
+      "to": "P",
+      "label": "1"
+    },
+    {
+      "id": "PC",
+      "type": "segment",
+      "from": "P",
+      "to": "C",
+      "label": "3"
+    },
+    {
+      "id": "CQ",
+      "type": "segment",
+      "from": "C",
+      "to": "Q",
+      "label": "1"
+    },
+    {
+      "id": "QA",
+      "type": "segment",
+      "from": "Q",
+      "to": "A",
+      "label": "3"
+    },
+    {
+      "id": "AR",
+      "type": "segment",
+      "from": "A",
+      "to": "R",
+      "label": "1"
+    },
+    {
+      "id": "RB",
+      "type": "segment",
+      "from": "R",
+      "to": "B",
+      "label": "3"
+    },
+    {
+      "id": "AP",
+      "type": "segment",
+      "from": "A",
+      "to": "P"
+    },
+    {
+      "id": "BQ",
+      "type": "segment",
+      "from": "B",
+      "to": "Q"
+    },
+    {
+      "id": "CR",
+      "type": "segment",
+      "from": "C",
+      "to": "R"
+    },
+    {
+      "id": "X",
+      "type": "intersection",
+      "of": [
+        "AP",
+        "BQ"
+      ]
+    },
+    {
+      "id": "Y",
+      "type": "intersection",
+      "of": [
+        "BQ",
+        "CR"
+      ]
+    },
+    {
+      "id": "Z",
+      "type": "intersection",
+      "of": [
+        "CR",
+        "AP"
+      ]
+    },
+    {
+      "id": "XYZ",
+      "type": "polygon",
+      "vertices": [
+        "X",
+        "Y",
+        "Z"
+      ],
+      "label": "T",
+      "label_role": "highlight"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "P"
+      ],
+      "value": 1
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "Q"
+      ],
+      "value": 1
+    },
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "R"
+      ],
+      "value": 1
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABC"
+      ],
+      "value": 6.9282
+    },
+    {
+      "type": "area",
+      "of": [
+        "XYZ"
+      ],
+      "value": 2.1318
+    },
+    {
+      "type": "length",
+      "of": [
+        "X",
+        "Y"
+      ],
+      "value": 2.2188
+    },
+    {
+      "type": "length",
+      "of": [
+        "Y",
+        "Z"
+      ],
+      "value": 2.2188
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Egy ABCD négyzet A csúcsa a koordinátarendszer y tengelyére, szomszédos B csúcsa pedig a koordinátarendszer x tengelyére illeszkedik. Egy ilyen négyzet középpontja a (7; 7) pont. A négyzet oldala 10 egység hosszú. Számítsa ki a négyzet koordinátatengelyekre illeszkedő két csúcsának koordinátáit!

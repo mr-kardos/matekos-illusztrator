@@ -1,0 +1,1 @@
+Adott az x² + y² + 4x − 16y + 34 = 0 egyenletű k kör. Igazolja, hogy az E(−7; 5) pont rajta van a k körön! Írja fel a k kör E pontjában húzható érintőjének egyenletét!

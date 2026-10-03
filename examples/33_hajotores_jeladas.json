@@ -1,0 +1,128 @@
+{
+  "task": "A Csendes-óceán egyik kis szigetétől keletre, a szigettől 16 km távolságban elsüllyedt egy föld körüli úton járó vitorlás. A legénység egy mentőcsónakban segítségre vár, a náluk lévő jeladó készülék hatósugara mindössze 6 km. Amikor a vitorlás elsüllyedt, akkor a szigettől délre, a szigettől 24 km távolságra volt egy tengerjáró hajó. Ez a hajó állandóan északkeleti irányba halad, a hajótöröttek pedig a vitorlás elsüllyedésének helyéről folyamatosan küldik a vészjeleket.\na) Igazolja, hogy a tengerjáró legénysége észlelheti a segélykérő jelzést!",
+  "solution": "Vegyük fel a szigetet az origóba: S(0;0). Kelet az x tengely pozitív iránya, észak az y tengely pozitív iránya. A hajótörés helye H(16;0). A tengerjáró kezdőpontja T(0;−24). Az északkeleti irány az (1;1) irányvektorral jellemezhető, így a hajó útja az y = x − 24, azaz x − y − 24 = 0 egyenletű egyenes (pozitív t irányban).\n\nA H ponttól az egyenesig mért távolság (ez a legközelebbi megközelítés): d = |16 − 0 − 24| / √2 = 8/√2 = 4√2 ≈ 5,657 km.\n\nA talppont (a legközelebbi pont az egyenesen): F(20; −4), ami a t = 20 paraméterértékhez tartozik, tehát a hajó ténylegesen áthalad ezen a ponton (t ≥ 0 teljesül).\n\nMivel 4√2 ≈ 5,657 km < 6 km, a tengerjáró – amikor a legközelebb halad el a hajótörés helyéhez – 6 km-es hatósugarú körön belülre kerül, tehát a legénysége észlelheti a segélyjelzést.",
+  "color_plan": "a jeladó hatósugarát jelző kör és a H pont adott (fekete); a legrövidebb távolság, a HF szakasz piros (ez a bizonyítandó mennyiség); a hajó útja fekete; minden fontos pont koordinátái a címkéjében, ezért a tengelyeken nincs szám",
+  "objects": [
+    {
+      "type": "axes",
+      "tick": 4
+    },
+    {
+      "id": "S",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "label": "S(0;0)"
+    },
+    {
+      "id": "H",
+      "type": "point",
+      "at": [
+        16,
+        0
+      ],
+      "label": "H(16;0)"
+    },
+    {
+      "id": "T",
+      "type": "point",
+      "at": [
+        0,
+        -24
+      ],
+      "label": "T(0;-24)"
+    },
+    {
+      "id": "D",
+      "type": "point",
+      "at": [
+        10,
+        -14
+      ],
+      "show": false
+    },
+    {
+      "id": "ut",
+      "type": "ray",
+      "from": "T",
+      "through": "D"
+    },
+    {
+      "id": "F",
+      "type": "foot",
+      "of": "H",
+      "line": "ut",
+      "label": "F(20;-4)"
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "H",
+      "radius": 6,
+      "role": "given"
+    },
+    {
+      "id": "HF",
+      "type": "segment",
+      "from": "H",
+      "to": "F",
+      "role": "highlight",
+      "label": "4\\sqrt{2}"
+    },
+    {
+      "type": "angle",
+      "vertex": "F",
+      "from": "H",
+      "to": "T",
+      "role": "hint"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "S",
+        "H"
+      ],
+      "value": 16
+    },
+    {
+      "type": "length",
+      "of": [
+        "S",
+        "T"
+      ],
+      "value": 24
+    }
+  ],
+  "checks": [
+    {
+      "type": "coords",
+      "point": "F",
+      "value": [
+        20,
+        -4
+      ]
+    },
+    {
+      "type": "length",
+      "of": [
+        "H",
+        "F"
+      ],
+      "value": 5.657
+    },
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "H",
+          "F"
+        ],
+        "ut"
+      ]
+    }
+  ]
+}

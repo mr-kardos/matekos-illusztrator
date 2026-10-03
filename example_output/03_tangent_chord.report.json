@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "A",
+        "to": "B",
+        "deg": 40
+      },
+      "ok": true,
+      "actual": 40.0,
+      "expected": 40
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "b": 350.0
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "T",
+        "to": "B",
+        "deg": 40
+      },
+      "ok": true,
+      "actual": 40.0,
+      "target": 40
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/03_tangent_chord.png",
+    "out/03_tangent_chord.svg"
+  ]
+}

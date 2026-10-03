@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "perimeter",
+        "of": [
+          "U"
+        ],
+        "value": 16.9706
+      },
+      "ok": true,
+      "actual": 16.970563,
+      "expected": 16.9706
+    },
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "P",
+            "X"
+          ],
+          [
+            "A",
+            "G"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    },
+    {
+      "check": {
+        "type": "perpendicular",
+        "lines": [
+          [
+            "P",
+            "Y"
+          ],
+          [
+            "A",
+            "G"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90.0
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/12_legy_utja.png",
+    "out3d/12_legy_utja.svg"
+  ]
+}

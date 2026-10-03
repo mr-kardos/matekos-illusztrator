@@ -1,0 +1,1 @@
+Egy 1 méter oldalú négyzetbe egy második négyzetet rajzoltunk úgy, hogy a belső négyzet minden csúcsa illeszkedjen a külső négyzet egy-egy oldalára. A belső és a külső négyzet oldalainak aránya 5 : 7. Milyen arányban osztja két részre a belső négyzet csúcsa a külső négyzet oldalát? Az arány pontos értékét adja meg!

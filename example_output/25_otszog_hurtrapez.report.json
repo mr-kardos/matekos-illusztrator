@@ -1,0 +1,190 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "B",
+        "to": "E",
+        "deg": 120
+      },
+      "ok": true,
+      "actual": 120.0,
+      "expected": 120
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "A",
+        "to": "C",
+        "deg": 70
+      },
+      "ok": true,
+      "actual": 70.0,
+      "expected": 70
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "B",
+        "to": "D",
+        "deg": 140
+      },
+      "ok": true,
+      "actual": 140.0,
+      "expected": 140
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 13.681
+      },
+      "ok": true,
+      "actual": 13.680806,
+      "expected": 13.681
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABE",
+          "BCDE"
+        ],
+        "value": 385.67
+      },
+      "ok": true,
+      "actual": 385.672566,
+      "expected": 385.67
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "e": 34.641016151,
+    "ax": 17.320508076,
+    "ay": 10.0,
+    "cx": 10.480105209,
+    "cy": -8.793852416,
+    "dx": 24.160910942,
+    "dy": -8.793852416
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "A",
+          "B"
+        ],
+        "value": 20
+      },
+      "ok": true,
+      "actual": 20.0,
+      "target": 20
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "A",
+          "E"
+        ],
+        "value": 20
+      },
+      "ok": true,
+      "actual": 20.0,
+      "target": 20
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "A",
+          "F"
+        ],
+        "value": 10
+      },
+      "ok": true,
+      "actual": 10.0,
+      "target": 10
+    },
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "E",
+        "to": "C",
+        "deg": 40
+      },
+      "ok": true,
+      "actual": 40.0,
+      "target": 40
+    },
+    {
+      "constraint": {
+        "type": "equal_length",
+        "of": [
+          [
+            "B",
+            "C"
+          ],
+          [
+            "C",
+            "D"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 13.680805733,
+      "target": 13.680805733
+    },
+    {
+      "constraint": {
+        "type": "equal_length",
+        "of": [
+          [
+            "C",
+            "D"
+          ],
+          [
+            "D",
+            "E"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 13.680805733,
+      "target": 13.680805733
+    },
+    {
+      "constraint": {
+        "type": "parallel",
+        "lines": [
+          [
+            "C",
+            "D"
+          ],
+          [
+            "B",
+            "E"
+          ]
+        ]
+      },
+      "ok": true,
+      "actual": 0.0,
+      "target": 0.0
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/25_otszog_hurtrapez.png",
+    "out/25_otszog_hurtrapez.svg"
+  ]
+}

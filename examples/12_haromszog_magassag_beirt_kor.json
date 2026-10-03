@@ -1,0 +1,32 @@
+{
+  "task": "Egy háromszög oldalainak hossza a = 7 cm, b = 8 cm és c = 9 cm. Számítsa ki a c oldalhoz tartozó magasság hosszát és a háromszög beírt körének sugarát!",
+  "solution": "s = (7 + 8 + 9)/2 = 12. Héron-képlet: T = √(12·5·4·3) = √720 = 12√5 ≈ 26,833. A c oldalhoz tartozó magasság: m_c = 2T/c = 24√5/9 ≈ 5,963. A beírt kör sugara: r = T/s = √5 ≈ 2,236.",
+  "color_plan": "two different sought quantities from the same step (the area): m_c red, r blue",
+  "variables": { "cx": 5, "cy": 6 },
+  "objects": [
+    { "id": "A", "type": "point", "at": [0, 0] },
+    { "id": "B", "type": "point", "at": [9, 0] },
+    { "id": "C", "type": "point", "at": ["cx", "cy"] },
+    { "id": "ABC", "type": "polygon", "vertices": ["A", "B", "C"] },
+    { "id": "AB", "type": "segment", "from": "A", "to": "B", "label": "9" },
+    { "id": "BC", "type": "segment", "from": "B", "to": "C", "label": "7" },
+    { "id": "CA", "type": "segment", "from": "C", "to": "A", "label": "8" },
+    { "id": "T", "type": "foot", "of": "C", "line": "AB" },
+    { "id": "CT", "type": "segment", "from": "C", "to": "T", "role": "highlight", "label": "m_c" },
+    { "type": "angle", "vertex": "T", "from": "B", "to": "C", "role": "hint" },
+    { "id": "k", "type": "incircle", "of": ["A", "B", "C"] },
+    { "id": "K", "type": "center", "of": "k" },
+    { "id": "E", "type": "foot", "of": "K", "line": "CA", "label": null },
+    { "id": "KE", "type": "segment", "from": "K", "to": "E", "role": "highlight_blue", "label": "r" },
+    { "type": "angle", "vertex": "E", "from": "K", "to": "C", "role": "hint" }
+  ],
+  "constraints": [
+    { "type": "length", "of": ["B", "C"], "value": 7 },
+    { "type": "length", "of": ["C", "A"], "value": 8 }
+  ],
+  "checks": [
+    { "type": "length", "of": ["C", "T"], "value": 5.963 },
+    { "type": "length", "of": ["K", "E"], "value": 2.236 },
+    { "type": "area", "of": ["ABC"], "value": 26.833 }
+  ]
+}

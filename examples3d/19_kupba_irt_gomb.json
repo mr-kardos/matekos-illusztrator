@@ -1,0 +1,99 @@
+{
+  "dimension": 3,
+  "task": "Számítsuk ki a 3,69 dm alapsugarú és 8 dm magasságú egyenes körkúpba írt gömb felszínét.",
+  "solution": "A kúp tengelymetszete egyenlő szárú háromszög, a beírt gömb főköre ennek beírt köre. Az alkotó a = √(3,69² + 8²) = 8,81 dm. A tengelymetszet területe 3,69·8 = 29,52, félkerülete 3,69 + 8,81 = 12,5, így a beírt kör sugara r = 29,52/12,5 = 2,3616 dm. A gömb felszíne A = 4r²π ≈ 70,08 dm².",
+  "color_plan": "the sought surface is the sphere's: the sphere carries the fill; its radius r red, from the centre K to the point of tangency E on the slant height (the axial section is drawn true to shape); the given radius and height as numbers",
+  "objects": [
+    {
+      "id": "K1",
+      "type": "cone",
+      "r": 3.69,
+      "height": 8,
+      "base_center": "O",
+      "apex": "C"
+    },
+    {
+      "id": "G",
+      "type": "sphere",
+      "r": 2.3616,
+      "center": [
+        0,
+        0,
+        2.3616
+      ],
+      "center_name": "K",
+      "fill": true
+    },
+    {
+      "id": "P",
+      "type": "point_on_circle3d",
+      "solid": "K1",
+      "circle": "base",
+      "angle_deg": "right"
+    },
+    {
+      "id": "E",
+      "type": "foot_on_line3d",
+      "of": "K",
+      "line": [
+        "C",
+        "P"
+      ]
+    },
+    {
+      "id": "OP",
+      "type": "segment3d",
+      "from": "O",
+      "to": "P",
+      "role": "internal",
+      "label": "3,69"
+    },
+    {
+      "id": "OC",
+      "type": "segment3d",
+      "from": "O",
+      "to": "C",
+      "role": "internal",
+      "label": "8"
+    },
+    {
+      "id": "KE",
+      "type": "segment3d",
+      "from": "K",
+      "to": "E",
+      "role": "highlight",
+      "label": "r"
+    },
+    {
+      "type": "angle3d",
+      "vertex": "E",
+      "from": "K",
+      "to": "C",
+      "role": "hint"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "K",
+        "E"
+      ],
+      "value": 2.3616
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "P"
+      ],
+      "value": 8.81
+    },
+    {
+      "type": "surface",
+      "solid": "G",
+      "value": 70.085
+    }
+  ]
+}

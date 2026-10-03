@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "volume",
+        "solid": "H",
+        "value": 942.48
+      },
+      "ok": true,
+      "actual": 942.477796,
+      "expected": 942.48
+    },
+    {
+      "check": {
+        "type": "surface",
+        "solid": "H",
+        "value": 534.07
+      },
+      "ok": true,
+      "actual": 534.070751,
+      "expected": 534.07
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/04_henger.png",
+    "out3d/04_henger.svg"
+  ]
+}

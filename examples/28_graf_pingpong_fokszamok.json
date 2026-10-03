@@ -1,0 +1,171 @@
+{
+  "task": "Egy hatfős baráti társaság tagjai András, Bori, Csaba, Dóra, Ervin és Fanni bajnokságon döntik el, hogy ki a legjobb pingpongos közülük. Mindenki mindenki ellen egy mérkőzést játszik. Amikor 9 mérkőzést már lejátszottak, akkor kiderült, hogy mindegyikük páratlan számú mérkőzésen van túl. András az eddigi egyetlen meccsét Bori ellen játszotta, Csaba még nem játszott Ervin ellen. Játszott-e már Dóra Fanni ellen?",
+  "solution": "A fokszámok összege 2·9 = 18. András foka 1. Csaba nem játszott Andrással és Ervinnel, így legfeljebb 3 meccse van; Ervinnek ugyanígy; Dórának és Fanninak András nélkül legfeljebb 4, páratlan számként legfeljebb 3; Borinak legfeljebb 5. 1 + 5 + 3 + 3 + 3 + 3 = 18 csak úgy jöhet ki, ha mindegyik eléri a maximumát. Bori mindenkivel játszott; Csaba Borival, Dórával és Fannival; Ervin Borival, Dórával és Fannival. Dóra három meccse így Bori, Csaba, Ervin, tehát Dóra még nem játszott Fanni ellen.",
+  "color_plan": "the sought pair D–F red, dashed because the game has not been played; the known missing game C–E dashed black; the degrees in brackets are the key hint",
+  "objects": [
+    {
+      "id": "k",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "show": false
+    },
+    {
+      "id": "kc",
+      "type": "circle",
+      "center": "k",
+      "radius": 3,
+      "show": false
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 90,
+      "label": "A\\:(1)"
+    },
+    {
+      "id": "B",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 30,
+      "label": "B\\:(5)"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": -30,
+      "label": "C\\:(3)"
+    },
+    {
+      "id": "D",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": -90,
+      "label": "D\\:(3)"
+    },
+    {
+      "id": "E",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": -150,
+      "label": "E\\:(3)"
+    },
+    {
+      "id": "F",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": -210,
+      "label": "F\\:(3)"
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B"
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C"
+    },
+    {
+      "id": "BD",
+      "type": "segment",
+      "from": "B",
+      "to": "D"
+    },
+    {
+      "id": "BE",
+      "type": "segment",
+      "from": "B",
+      "to": "E"
+    },
+    {
+      "id": "BF",
+      "type": "segment",
+      "from": "B",
+      "to": "F"
+    },
+    {
+      "id": "CD",
+      "type": "segment",
+      "from": "C",
+      "to": "D"
+    },
+    {
+      "id": "CF",
+      "type": "segment",
+      "from": "C",
+      "to": "F"
+    },
+    {
+      "id": "DE",
+      "type": "segment",
+      "from": "D",
+      "to": "E"
+    },
+    {
+      "id": "EF",
+      "type": "segment",
+      "from": "E",
+      "to": "F"
+    },
+    {
+      "id": "CE",
+      "type": "segment",
+      "from": "C",
+      "to": "E",
+      "dashed": true
+    },
+    {
+      "id": "DF",
+      "type": "segment",
+      "from": "D",
+      "to": "F",
+      "dashed": true,
+      "role": "highlight"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "edge_count",
+      "value": 9
+    },
+    {
+      "type": "degree",
+      "point": "A",
+      "value": 1
+    },
+    {
+      "type": "degree",
+      "point": "B",
+      "value": 5
+    },
+    {
+      "type": "degree",
+      "point": "C",
+      "value": 3
+    },
+    {
+      "type": "degree",
+      "point": "D",
+      "value": 3
+    },
+    {
+      "type": "degree",
+      "point": "E",
+      "value": 3
+    },
+    {
+      "type": "degree",
+      "point": "F",
+      "value": 3
+    }
+  ]
+}

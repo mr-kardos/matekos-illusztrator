@@ -1,0 +1,106 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "plane_plane_angle",
+        "planes": [
+          [
+            "A",
+            "B",
+            "C"
+          ],
+          [
+            "A",
+            "B",
+            "G"
+          ]
+        ],
+        "deg": 45
+      },
+      "ok": true,
+      "actual": 45.0,
+      "expected": 45
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "B",
+        "to": "C",
+        "deg": 45
+      },
+      "ok": true,
+      "actual": 45.0,
+      "expected": 45
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "K",
+        "from": "A",
+        "to": "C",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    },
+    {
+      "check": {
+        "type": "distance_point_plane",
+        "point": "C",
+        "plane": [
+          "A",
+          "B",
+          "G"
+        ],
+        "value": 2.8284
+      },
+      "ok": true,
+      "actual": 2.828427,
+      "expected": 2.8284
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "C",
+        "to": "K",
+        "deg": 30
+      },
+      "ok": true,
+      "actual": 30.0,
+      "expected": 30
+    },
+    {
+      "check": {
+        "type": "line_plane_angle",
+        "line": [
+          "A",
+          "C"
+        ],
+        "plane": [
+          "A",
+          "B",
+          "G"
+        ],
+        "deg": 30
+      },
+      "ok": true,
+      "actual": 30.0,
+      "expected": 30
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [
+    "canvas enlarged to 1.5x to fit the labels"
+  ],
+  "rendered": true,
+  "images": [
+    "out3d/11_hajlasszog_kockan.png",
+    "out3d/11_hajlasszog_kockan.svg"
+  ]
+}

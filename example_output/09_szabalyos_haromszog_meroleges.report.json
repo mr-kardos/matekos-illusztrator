@@ -1,0 +1,90 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "P",
+          "A"
+        ],
+        "value": 8
+      },
+      "ok": true,
+      "actual": 8.0,
+      "expected": 8
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "P",
+          "C"
+        ],
+        "value": 8
+      },
+      "ok": true,
+      "actual": 8.0,
+      "expected": 8
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "O",
+          "P"
+        ],
+        "value": 4
+      },
+      "ok": true,
+      "actual": 4.0,
+      "expected": 4
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "O",
+          "A"
+        ],
+        "value": 6.9282
+      },
+      "ok": true,
+      "actual": 6.928203,
+      "expected": 6.9282
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC"
+        ],
+        "value": 62.354
+      },
+      "ok": true,
+      "actual": 62.353829,
+      "expected": 62.354
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "O",
+        "from": "A",
+        "to": "P",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/09_szabalyos_haromszog_meroleges.png",
+    "out3d/09_szabalyos_haromszog_meroleges.svg"
+  ]
+}

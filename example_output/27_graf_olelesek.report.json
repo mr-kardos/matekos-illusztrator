@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "edge_count",
+        "role": "highlight",
+        "value": 10
+      },
+      "ok": true,
+      "actual": 10.0,
+      "expected": 10
+    },
+    {
+      "check": {
+        "type": "edge_count",
+        "role": "highlight_blue",
+        "value": 35
+      },
+      "ok": true,
+      "actual": 35.0,
+      "expected": 35
+    },
+    {
+      "check": {
+        "type": "edge_count",
+        "value": 45
+      },
+      "ok": true,
+      "actual": 45.0,
+      "expected": 45
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "L1",
+        "value": 11
+      },
+      "ok": true,
+      "actual": 11.0,
+      "expected": 11
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/27_graf_olelesek.png",
+    "out/27_graf_olelesek.svg"
+  ]
+}

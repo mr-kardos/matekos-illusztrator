@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "A",
+        "from": "B",
+        "to": "C",
+        "deg": 59.995,
+        "rel_tol": 2e-05
+      },
+      "ok": true,
+      "actual": 59.995079,
+      "expected": 59.995
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "A",
+        "to": "B",
+        "deg": 60.01,
+        "rel_tol": 2e-05
+      },
+      "ok": true,
+      "actual": 60.009842,
+      "expected": 60.01
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/23_egyenlo_szaru_koordinatak.png",
+    "out/23_egyenlo_szaru_koordinatak.svg"
+  ]
+}

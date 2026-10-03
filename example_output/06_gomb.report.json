@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "O",
+          "P"
+        ],
+        "value": 5
+      },
+      "ok": true,
+      "actual": 5.0,
+      "expected": 5
+    },
+    {
+      "check": {
+        "type": "surface",
+        "solid": "G",
+        "value": 314.159
+      },
+      "ok": true,
+      "actual": 314.159265,
+      "expected": 314.159
+    },
+    {
+      "check": {
+        "type": "volume",
+        "solid": "G",
+        "value": 523.6
+      },
+      "ok": true,
+      "actual": 523.598776,
+      "expected": 523.6
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/06_gomb.png",
+    "out3d/06_gomb.svg"
+  ]
+}

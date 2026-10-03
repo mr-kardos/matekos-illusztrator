@@ -1,0 +1,1 @@
+Ábrázolja az f(x) = x² − 4x + 3 függvényt a [−1; 5] intervallumon! Adja meg a függvény zérushelyeit, valamint minimumának helyét és értékét! Mekkora területű síkidomot zár közre a grafikon és az x tengely?

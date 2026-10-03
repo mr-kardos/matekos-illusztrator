@@ -1,0 +1,95 @@
+{
+  "dimension": 3,
+  "task": "Egy a élű kocka egyik élén (nem csúcsponton) ül egy légy. A lehető legrövidebb útvonalat keresi, amely a kocka minden lapján áthaladva visszavezet a kiindulási ponthoz. Mekkora ez a legrövidebb útvonal?",
+  "solution": "Az útvonal mind a hat lapon áthalad. A kocka hálózatán a hat lap egymás mellé teríthető úgy, hogy a zárt útvonal egyetlen egyenes szakasz legyen; ennek hossza 3√2·a, és rövidebb zárt út nem érintheti mind a hat lapot. A térben ez az útvonal a kocka egy testátlójára merőleges síkmetszete: a légy helyén átmenő, a testátlóra merőleges sík hatszögben metszi a kockát, és minden ilyen hatszög kerülete 3√2·a. A legrövidebb útvonal tehát 3√2·a ≈ 4,24a, bárhol ül is a légy az élen.",
+  "color_plan": "the sought path red: the hexagonal section through the fly's point P perpendicular to a space diagonal, its sides on the hidden faces dashed; general edge length: a numeric instance labelled a",
+  "objects": [
+    {
+      "id": "Q",
+      "type": "cube",
+      "a": 4,
+      "edge_labels": {
+        "AB": "a"
+      }
+    },
+    {
+      "id": "P",
+      "type": "point_on_segment3d",
+      "of": [
+        "B",
+        "F"
+      ],
+      "t": 0.4
+    },
+    {
+      "id": "X",
+      "type": "point_on_segment3d",
+      "of": [
+        "B",
+        "C"
+      ],
+      "t": 0.4,
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "Y",
+      "type": "point_on_segment3d",
+      "of": [
+        "E",
+        "F"
+      ],
+      "t": 0.4,
+      "label": null,
+      "marker": false
+    },
+    {
+      "id": "U",
+      "type": "section3d",
+      "solid": "Q",
+      "plane": [
+        "P",
+        "X",
+        "Y"
+      ],
+      "fill": false,
+      "role": "highlight"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "perimeter",
+      "of": [
+        "U"
+      ],
+      "value": 16.9706
+    },
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "P",
+          "X"
+        ],
+        [
+          "A",
+          "G"
+        ]
+      ]
+    },
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "P",
+          "Y"
+        ],
+        [
+          "A",
+          "G"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,309 @@
+{
+  "task": "Az ABCDE konvex ötszögben AB = AE = 20 és BC = CD = DE. A BCDE négyszög egy húrtrapéz, amelynek B-nél fekvő belső szöge 40°-os. Az A csúcs és az EB átló távolsága 10 cm. Mekkorák az ötszög (belső) szögei? Mekkora az ötszög területe?",
+  "solution": "Az ABE egyenlő szárú háromszögben az A-ból húzott magasság 10, a szár 20, így a magasság és a szár szöge 60°: BAE∢ = 120°, ABE∢ = AEB∢ = 30°, EB = 2·20·sin 60° = 20√3 ≈ 34,64. A húrtrapéz szögei B-nél és E-nél 40°, C-nél és D-nél 140°. Az ötszög szögei: α = 120°, β = ε = 30° + 40° = 70°, γ = δ = 140°. A trapéz szára s: EB = s + 2s·cos 40°, s ≈ 13,68, magassága s·sin 40° ≈ 8,79. T(ABE) = 34,64·10/2 ≈ 173,21, T(BCDE) = (34,64 + 13,68)/2·8,79 ≈ 212,47; az ötszög területe ≈ 385,7 cm².",
+  "color_plan": "two questions in two steps: the angles red (α, β, γ; δ and ε are equal by symmetry), then the area blue (parts T_1, T_2); the 30° part of β, the distance 10 and the equal sides are hints",
+  "variables": {
+    "e": 34,
+    "ax": 17,
+    "ay": 10,
+    "cx": 10,
+    "cy": -9,
+    "dx": 24,
+    "dy": -9
+  },
+  "objects": [
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "E",
+      "type": "point",
+      "at": [
+        "e",
+        0
+      ]
+    },
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        "ax",
+        "ay"
+      ]
+    },
+    {
+      "id": "C",
+      "type": "point",
+      "at": [
+        "cx",
+        "cy"
+      ]
+    },
+    {
+      "id": "D",
+      "type": "point",
+      "at": [
+        "dx",
+        "dy"
+      ]
+    },
+    {
+      "id": "ABE",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "E"
+      ],
+      "label": "T_1",
+      "label_role": "highlight_blue"
+    },
+    {
+      "id": "BCDE",
+      "type": "polygon",
+      "vertices": [
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "label": "T_2",
+      "label_role": "highlight_blue"
+    },
+    {
+      "id": "EBline",
+      "type": "segment",
+      "from": "E",
+      "to": "B",
+      "show": false
+    },
+    {
+      "id": "F",
+      "type": "foot",
+      "of": "A",
+      "line": "EBline",
+      "label": null
+    },
+    {
+      "id": "AF",
+      "type": "segment",
+      "from": "A",
+      "to": "F",
+      "role": "auxiliary",
+      "label": "10"
+    },
+    {
+      "type": "angle",
+      "vertex": "F",
+      "from": "E",
+      "to": "A",
+      "role": "hint"
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "label": "20"
+    },
+    {
+      "id": "AE",
+      "type": "segment",
+      "from": "A",
+      "to": "E",
+      "label": "20"
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "ticks": 1
+    },
+    {
+      "id": "CD",
+      "type": "segment",
+      "from": "C",
+      "to": "D",
+      "ticks": 1
+    },
+    {
+      "id": "DE",
+      "type": "segment",
+      "from": "D",
+      "to": "E",
+      "ticks": 1
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "E",
+      "role": "hint",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "E",
+      "to": "C",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "B",
+      "to": "E",
+      "role": "highlight",
+      "label": "\\alpha"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "role": "highlight",
+      "label": "\\beta"
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "D",
+      "role": "highlight",
+      "label": "\\gamma"
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "C",
+      "to": "E",
+      "role": "highlight",
+      "label": "\\delta"
+    },
+    {
+      "type": "angle",
+      "vertex": "E",
+      "from": "D",
+      "to": "A",
+      "role": "highlight",
+      "label": "\\varepsilon"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "B"
+      ],
+      "value": 20
+    },
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "E"
+      ],
+      "value": 20
+    },
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "F"
+      ],
+      "value": 10
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "E",
+      "to": "C",
+      "deg": 40
+    },
+    {
+      "type": "equal_length",
+      "of": [
+        [
+          "B",
+          "C"
+        ],
+        [
+          "C",
+          "D"
+        ]
+      ]
+    },
+    {
+      "type": "equal_length",
+      "of": [
+        [
+          "C",
+          "D"
+        ],
+        [
+          "D",
+          "E"
+        ]
+      ]
+    },
+    {
+      "type": "parallel",
+      "lines": [
+        [
+          "C",
+          "D"
+        ],
+        [
+          "B",
+          "E"
+        ]
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "B",
+      "to": "E",
+      "deg": 120
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "deg": 70
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "D",
+      "deg": 140
+    },
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "C"
+      ],
+      "value": 13.681
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABE",
+        "BCDE"
+      ],
+      "value": 385.67
+    }
+  ]
+}

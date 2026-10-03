@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "Hmin",
+        "value": [
+          -1,
+          0
+        ]
+      },
+      "ok": true,
+      "actual": [
+        -1.0,
+        0.0
+      ],
+      "expected": [
+        -1,
+        0
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "Hmax",
+        "value": [
+          6,
+          0
+        ]
+      },
+      "ok": true,
+      "actual": [
+        6.0,
+        0.0
+      ],
+      "expected": [
+        6,
+        0
+      ]
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/22_skalaris_szorzat.png",
+    "out/22_skalaris_szorzat.svg"
+  ]
+}

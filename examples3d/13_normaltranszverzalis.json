@@ -1,0 +1,157 @@
+{
+  "dimension": 3,
+  "task": "Milyen hosszú a téglatest egy élének és egy hozzá kitérő testátlójának a normáltranszverzálisa?",
+  "solution": "Legyen a téglatest ABCDEFGH, élei AB = a, BC = b, BF = c; az AB él kitérő testátlója CE. AB merőleges a BCGF lapra, így a normáltranszverzális hossza a CE-nek erre a lapra eső merőleges vetülete (a CF lapátló) és a B pont távolsága, vagyis a BCF derékszögű háromszög B-ből induló magassága: d = bc/√(b² + c²). (Az ábra az a = 6, b = 4, c = 3 esetet mutatja: d = 12/5 = 2,4.)",
+  "color_plan": "general task: a numeric instance (a = 6, b = 4, c = 3) labelled with letters; the sought common perpendicular MN red, and its copy moved onto the face BCGF, the height BQ of the right triangle BCF, red as well (MN = BQ); the triangle BCF carries the fill; right angles as hints",
+  "objects": [
+    {
+      "id": "T",
+      "type": "cuboid",
+      "a": 6,
+      "b": 4,
+      "c": 3,
+      "edge_labels": {
+        "AB": "a",
+        "BC": "b",
+        "BF": "c"
+      }
+    },
+    {
+      "id": "CE",
+      "type": "segment3d",
+      "from": "C",
+      "to": "E"
+    },
+    {
+      "id": "M",
+      "type": "point_on_segment3d",
+      "of": [
+        "C",
+        "E"
+      ],
+      "t": 0.64
+    },
+    {
+      "id": "N",
+      "type": "point_on_segment3d",
+      "of": [
+        "A",
+        "B"
+      ],
+      "t": 0.36
+    },
+    {
+      "id": "MN",
+      "type": "segment3d",
+      "from": "M",
+      "to": "N",
+      "role": "highlight",
+      "label": "d"
+    },
+    {
+      "id": "CF",
+      "type": "segment3d",
+      "from": "C",
+      "to": "F",
+      "role": "internal"
+    },
+    {
+      "id": "Q",
+      "type": "point_on_segment3d",
+      "of": [
+        "C",
+        "F"
+      ],
+      "t": 0.64
+    },
+    {
+      "id": "BQ",
+      "type": "segment3d",
+      "from": "B",
+      "to": "Q",
+      "role": "highlight"
+    },
+    {
+      "id": "BCF",
+      "type": "polygon3d",
+      "vertices": [
+        "B",
+        "C",
+        "F"
+      ],
+      "outline": false
+    },
+    {
+      "type": "angle3d",
+      "vertex": "Q",
+      "from": "B",
+      "to": "C",
+      "role": "hint"
+    },
+    {
+      "type": "angle3d",
+      "vertex": "N",
+      "from": "B",
+      "to": "M",
+      "role": "hint"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "M",
+          "N"
+        ],
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "M",
+          "N"
+        ],
+        [
+          "C",
+          "E"
+        ]
+      ]
+    },
+    {
+      "type": "length",
+      "of": [
+        "M",
+        "N"
+      ],
+      "value": 2.4
+    },
+    {
+      "type": "perpendicular",
+      "lines": [
+        [
+          "B",
+          "Q"
+        ],
+        [
+          "C",
+          "F"
+        ]
+      ]
+    },
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "Q"
+      ],
+      "value": 2.4
+    }
+  ]
+}

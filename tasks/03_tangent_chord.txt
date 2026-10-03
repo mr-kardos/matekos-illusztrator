@@ -1,0 +1,1 @@
+Line t touches the circle at A. Chord AB makes a 40° angle with t. C is a point on the major arc AB. Find angle ACB.

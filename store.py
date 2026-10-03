@@ -1,0 +1,188 @@
+"""Where figures are kept.
+
+Every figure is a folder (task, run log, spec, PNG/SVG, versions). The page always works on a
+local copy under results/web/. With Supabase configured (SUPABASE_URL, SUPABASE_SERVICE_KEY),
+every finished run is also uploaded, so the history and the library survive restarts of the
+hosted app; folders are downloaded again when someone opens them.
+
+Supabase holds:
+  - a table "figures": one row per figure (folder, user, category, title, ok, cost, file list),
+    for the history, the library and the credit counter without downloading anything;
+  - a private storage bucket "figures": the folder's files under <folder>/<path>.
+Only the server talks to Supabase, with the service key; nothing is public.
+"""
+import datetime
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RESULTS = os.path.join(HERE, "results", "web")
+NAME = "abra"
+
+MIME = {".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".txt": "text/plain; charset=utf-8"}
+
+
+class StoreUnavailable(Exception):
+    """The remote store cannot be reached (e.g. a paused free Supabase project)."""
+
+
+def _read(folder, fname, as_json=False):
+    path = os.path.join(RESULTS, folder, fname)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f) if as_json else f.read()
+
+
+def folder_row(folder):
+    """The index row of a local folder: who, what, whether a figure exists, what it cost."""
+    task = " ".join((_read(folder, "task.txt") or "").split())
+    run = _read(folder, f"{NAME}.run.json", as_json=True) or {}
+    edits = _read(folder, "edits.json", as_json=True) or []
+    cost = float(run.get("cost_usd", 0) or 0)
+    for fn in os.listdir(os.path.join(RESULTS, folder)):          # every modification, also failed ones
+        if fn.startswith("edit") and fn.endswith(".run.json"):
+            try:
+                with open(os.path.join(RESULTS, folder, fn), encoding="utf-8") as f:
+                    cost += float(json.load(f).get("cost_usd", 0) or 0)
+            except (OSError, ValueError):
+                pass
+    files = []
+    root = os.path.join(RESULTS, folder)
+    for base, _, names in os.walk(root):
+        for n in names:
+            files.append(os.path.relpath(os.path.join(base, n), root).replace(os.sep, "/"))
+    try:
+        created = datetime.datetime.strptime(folder[:15], "%Y%m%d-%H%M%S").isoformat()
+    except ValueError:
+        created = datetime.datetime.now().isoformat(timespec="seconds")
+    return {"folder": folder, "user_name": (_read(folder, "user.txt") or "helyi").strip(),
+            "mode": (_read(folder, "mode.txt") or "geometry").strip(), "title": task[:200],
+            "ok": os.path.exists(os.path.join(root, f"{NAME}.png")), "cost_usd": round(cost, 5),
+            "versions": len(edits) + 1, "demo": os.path.exists(os.path.join(root, "demo.txt")),
+            "files": sorted(files), "created_at": created}
+
+
+# ---------------------------------------------------------------- local files only
+class LocalStore:
+    remote = False
+
+    def list(self, user=None, limit=500):
+        if not os.path.isdir(RESULTS):
+            return []
+        rows = [folder_row(d) for d in sorted(os.listdir(RESULTS), reverse=True)
+                if os.path.isdir(os.path.join(RESULTS, d))]
+        if user is not None:
+            rows = [r for r in rows if r["user_name"] == user]
+        return rows[:limit]
+
+    def ensure_local(self, folder):
+        return os.path.isdir(os.path.join(RESULTS, folder))
+
+    def fetch(self, folder, relpath):
+        return os.path.exists(os.path.join(RESULTS, folder, relpath))
+
+    def save(self, folder):
+        pass
+
+
+# ---------------------------------------------------------------- Supabase
+class SupabaseStore:
+    remote = True
+
+    def __init__(self, url, key, bucket="figures", table="figures", timeout=20):
+        self.url, self.key, self.bucket, self.table, self.timeout = url.rstrip("/"), key, bucket, table, timeout
+
+    def _req(self, method, path, body=None, headers=None, raw=False):
+        h = {"apikey": self.key, "Authorization": f"Bearer {self.key}"}
+        h.update(headers or {})
+        data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
+        if body is not None and not isinstance(body, bytes):
+            h.setdefault("Content-Type", "application/json")
+        req = urllib.request.Request(self.url + path, data=data, method=method, headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                payload = r.read()
+        except urllib.error.HTTPError as e:
+            raise StoreUnavailable(f"Supabase answered {e.code}: {e.read()[:200]!r}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            raise StoreUnavailable(f"Supabase cannot be reached: {e}") from None
+        if raw:
+            return payload
+        return json.loads(payload) if payload else None
+
+    # the index
+    def list(self, user=None, limit=500):
+        q = {"select": "folder,user_name,mode,title,ok,cost_usd,versions,demo,created_at",
+             "order": "folder.desc", "limit": str(limit)}
+        if user is not None:
+            q["user_name"] = f"eq.{user}"
+        return self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
+
+    def _files(self, folder):
+        q = {"select": "files", "folder": f"eq.{folder}"}
+        rows = self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
+        return rows[0]["files"] if rows else []
+
+    # the files
+    def fetch(self, folder, relpath):
+        """One file into the local copy (e.g. a thumbnail for the library)."""
+        local = os.path.join(RESULTS, folder, relpath)
+        if os.path.exists(local):
+            return True
+        data = self._req("GET", f"/storage/v1/object/{self.bucket}/{urllib.parse.quote(folder + '/' + relpath)}",
+                         raw=True)
+        os.makedirs(os.path.dirname(local), exist_ok=True)
+        with open(local, "wb") as f:
+            f.write(data)
+        return True
+
+    def ensure_local(self, folder):
+        """The whole folder into the local copy, if it is not there yet."""
+        files = self._files(folder)
+        for rel in files:
+            self.fetch(folder, rel)
+        return bool(files)
+
+    def save(self, folder):
+        """Upload the folder's files and update its index row."""
+        row = folder_row(folder)
+        root = os.path.join(RESULTS, folder)
+        for rel in row["files"]:
+            with open(os.path.join(root, rel), "rb") as f:
+                data = f.read()
+            ext = os.path.splitext(rel)[1].lower()
+            self._req("POST", f"/storage/v1/object/{self.bucket}/{urllib.parse.quote(folder + '/' + rel)}", data,
+                      headers={"Content-Type": MIME.get(ext, "application/octet-stream"), "x-upsert": "true"})
+        self._req("POST", f"/rest/v1/{self.table}?on_conflict=folder", row,
+                  headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+
+def get_store(setting):
+    """Supabase if configured, otherwise local files. setting(key) reads secrets or the environment."""
+    url, key = setting("SUPABASE_URL"), setting("SUPABASE_SERVICE_KEY")
+    return SupabaseStore(url, key) if url and key else LocalStore()
+
+
+# ---------------------------------------------------------------- spending from the index
+def spent(rows, since=None, user=None):
+    """Cost of the listed figures (demo runs excluded), optionally since a date and for one user."""
+    total = 0.0
+    for r in rows:
+        if r.get("demo"):
+            continue
+        if user is not None and r.get("user_name") != user:
+            continue
+        if since is not None and str(r.get("created_at", ""))[:10] < str(since):
+            continue
+        total += float(r.get("cost_usd", 0) or 0)
+    return total
+
+
+def figures_today(rows, user):
+    today = datetime.date.today().isoformat()
+    return sum(1 for r in rows if r.get("user_name") == user and str(r.get("created_at", ""))[:10] == today
+               and not r.get("demo"))

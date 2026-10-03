@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "E"
+        ],
+        "value": 0.428571
+      },
+      "ok": true,
+      "actual": 0.428571,
+      "expected": 0.428571
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "H"
+        ],
+        "value": 0.571429
+      },
+      "ok": true,
+      "actual": 0.571429,
+      "expected": 0.571429
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "E",
+          "F"
+        ],
+        "value": 0.714286
+      },
+      "ok": true,
+      "actual": 0.714286,
+      "expected": 0.714286
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "H",
+          "D"
+        ],
+        "value": 0.428571
+      },
+      "ok": true,
+      "actual": 0.428571,
+      "expected": 0.428571
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "t": 0.428571429
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "E",
+          "F"
+        ],
+        "value": 0.7142857142857143
+      },
+      "ok": true,
+      "actual": 0.714285714,
+      "target": 0.714285714
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/17_negyzet_a_negyzetben.png",
+    "out/17_negyzet_a_negyzetben.svg"
+  ]
+}

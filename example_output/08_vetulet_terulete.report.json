@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "F"
+        ],
+        "value": 15
+      },
+      "ok": true,
+      "actual": 15.0,
+      "expected": 15
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "C"
+        ],
+        "value": 25
+      },
+      "ok": true,
+      "actual": 25.0,
+      "expected": 25
+    },
+    {
+      "check": {
+        "type": "distance_point_plane",
+        "point": "C",
+        "plane": "S",
+        "value": 7
+      },
+      "ok": true,
+      "actual": 7.0,
+      "expected": 7
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "F",
+          "C1"
+        ],
+        "value": 13.2665
+      },
+      "ok": true,
+      "actual": 13.266499,
+      "expected": 13.2665
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC1"
+        ],
+        "value": 265.33
+      },
+      "ok": true,
+      "actual": 265.329984,
+      "expected": 265.33
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
+  "rendered": true,
+  "images": [
+    "out3d/08_vetulet_terulete.png",
+    "out3d/08_vetulet_terulete.svg"
+  ]
+}

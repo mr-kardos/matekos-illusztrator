@@ -1,0 +1,163 @@
+{
+  "task": "A társasház kertje egy 15 méter hosszú, 10 méter széles téglalap alakú földterület, amely az egyik átlója mentén ketté van osztva: az egyik fele füvesítve van, a másik felén virágágyás található. A füvesített rész derékszögű csúcsában van egy öntöző, amely egy 10 méter sugarú negyedkör alakú területet locsol a kertben. Mekkora az a füvesített terület, amelyet nem ér el az öntöző?",
+  "solution": "Legyen a kert ABCD, A(0; 0), B(15; 0), D(0; 10); a füves rész az ABD háromszög, az öntöző A-ban van. A 10 m sugarú kör átmegy D-n, és a BD átlót még egy P pontban metszi: P = (120/13; 50/13) ≈ (9,23; 3,85). A nem locsolt rész = ABP háromszög − az A középpontú, BAP∢ = α szögű körcikk. tg α = 5/12, α ≈ 22,62°. T(ABP) = 15 · (50/13)/2 ≈ 28,85; a körcikk: 10²·π·α/360° ≈ 19,74. A nem locsolt füves terület ≈ 9,11 m².",
+  "color_plan": "single sought area (red label T, peach fill); the radius AP and the angle α are hints",
+  "objects": [
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        15,
+        0
+      ]
+    },
+    {
+      "id": "C",
+      "type": "point",
+      "at": [
+        15,
+        10
+      ]
+    },
+    {
+      "id": "D",
+      "type": "point",
+      "at": [
+        0,
+        10
+      ]
+    },
+    {
+      "id": "ABCD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "fill": false
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "label": "15"
+    },
+    {
+      "id": "DA",
+      "type": "segment",
+      "from": "D",
+      "to": "A",
+      "label": "10"
+    },
+    {
+      "id": "BD",
+      "type": "segment",
+      "from": "B",
+      "to": "D"
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "A",
+      "radius": 10,
+      "show": false
+    },
+    {
+      "id": "E",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": 0,
+      "show": false
+    },
+    {
+      "id": "P",
+      "type": "intersection",
+      "of": [
+        "BD",
+        "k"
+      ],
+      "which": 0
+    },
+    {
+      "type": "arc",
+      "circle": "k",
+      "from": "E",
+      "to": "D",
+      "role": "given"
+    },
+    {
+      "id": "AP",
+      "type": "segment",
+      "from": "A",
+      "to": "P",
+      "role": "internal",
+      "label": "10"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "B",
+      "to": "P",
+      "role": "hint",
+      "label": "\\alpha"
+    },
+    {
+      "id": "T",
+      "type": "region",
+      "role": "highlight",
+      "label": "T",
+      "boundary": {
+        "start": "E",
+        "path": [
+          {
+            "line_to": "B"
+          },
+          {
+            "line_to": "P"
+          },
+          {
+            "arc_to": "E",
+            "circle": "k",
+            "direction": "cw"
+          }
+        ]
+      }
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "coords",
+      "point": "P",
+      "value": [
+        9.2308,
+        3.8462
+      ]
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "B",
+      "to": "P",
+      "deg": 22.62
+    },
+    {
+      "type": "area",
+      "of": [
+        "T"
+      ],
+      "value": 9.107
+    }
+  ]
+}

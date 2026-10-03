@@ -1,0 +1,112 @@
+{
+  "dimension": 3,
+  "task": "Milyen összefüggés van a gömb R sugara, egy körmetszetének r sugara és a kör síkjának a gömb középpontjától való d távolsága között?",
+  "solution": "A gömb O középpontjából a metszet síkjára bocsátott merőleges talppontja a metszetkör O₁ középpontja, OO₁ = d. A metszetkör egy P pontjára OP = R (a gömb sugara) és O₁P = r. Az OO₁P háromszög O₁-nél derékszögű, így Pitagorasz tétele szerint R² = r² + d². (Az ábra az R = 5, d = 3, r = 4 esetet mutatja.)",
+  "color_plan": "general relation: a numeric instance labelled with the letters R, r, d; the right triangle OO₁P the relation comes from carries the fill; the right angle at O₁ is the key hint",
+  "objects": [
+    {
+      "id": "G",
+      "type": "sphere",
+      "r": 5,
+      "center_name": "O"
+    },
+    {
+      "id": "O1",
+      "type": "point3d",
+      "at": [
+        0,
+        0,
+        8
+      ],
+      "label": "O_1"
+    },
+    {
+      "id": "k",
+      "type": "circle3d",
+      "center": "O1",
+      "radius": 4,
+      "on": "G"
+    },
+    {
+      "id": "P",
+      "type": "point_on_circle3d",
+      "solid": "k",
+      "angle_deg": -30
+    },
+    {
+      "id": "OO1",
+      "type": "segment3d",
+      "from": "O",
+      "to": "O1",
+      "role": "internal",
+      "label": "d"
+    },
+    {
+      "id": "O1P",
+      "type": "segment3d",
+      "from": "O1",
+      "to": "P",
+      "role": "internal",
+      "label": "r"
+    },
+    {
+      "id": "OP",
+      "type": "segment3d",
+      "from": "O",
+      "to": "P",
+      "role": "internal",
+      "label": "R"
+    },
+    {
+      "id": "OO1P",
+      "type": "polygon3d",
+      "vertices": [
+        "O",
+        "O1",
+        "P"
+      ],
+      "outline": false
+    },
+    {
+      "type": "angle3d",
+      "vertex": "O1",
+      "from": "O",
+      "to": "P",
+      "role": "hint"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "P"
+      ],
+      "value": 5
+    },
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "O1"
+      ],
+      "value": 3
+    },
+    {
+      "type": "length",
+      "of": [
+        "O1",
+        "P"
+      ],
+      "value": 4
+    },
+    {
+      "type": "angle",
+      "vertex": "O1",
+      "from": "O",
+      "to": "P",
+      "deg": 90
+    }
+  ]
+}

@@ -1,0 +1,1547 @@
+"""Deterministic renderer implementing the Matekos graphics guide.
+
+All visual decisions come from style.json. The spec only assigns semantic
+roles ("given", "internal", "auxiliary", "highlight", ...). Sizes are defined
+in points, so marks and labels have the same physical size in every output.
+
+Guide rules implemented here (numbers refer to the guide):
+  opaque white canvas, 10% padding (1-3); black primary and thinner internal
+  lines, butt caps, miter joins (8-13); black dashed lines (15-16); red / green /
+  blue highlights at primary weight, whose endpoints and labels share the
+  highlight colour (17-22); opaque peach fill of polygons, or of a circle that contains no
+  polygon (23-27); Bookman-style serif, italic variables, upright numbers,
+  decimal comma, black labels except on highlights (30-39); labels centred on segments, horizontal,
+  never overlapping (41-45); right angle = arc + dot, arcs at primary weight
+  (46-48); dots at points coloured like the elements meeting there (49-52);
+  coordinate axes with arrowheads, ticks and x/y names (58-63); uniform angle-arc radius from 80 deg up, larger arcs for narrower angles (57).
+"""
+import glob
+import logging
+import math
+import os
+import re
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.patheffects as pe
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib import font_manager
+from matplotlib.font_manager import FontProperties
+from matplotlib.patches import Arc, Circle, Polygon
+from matplotlib.path import Path
+from matplotlib.textpath import TextPath
+
+from geometry import angle_of, cross, rot90, unit
+
+try:
+    from shapely.geometry import Point as _ShPoint
+except ImportError:          # only needed for Venn diagrams
+    _ShPoint = None
+
+CM = 1 / 2.54
+# font matching chatter ("findfont: ... now using 300") is not useful to the user
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+# some matplotlib versions take the enlarged root sign from the built-in math font and say so
+logging.getLogger("matplotlib.mathtext").setLevel(logging.ERROR)
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONT_DIRS = [os.path.join(HERE, "fonts"), "/usr/share/texmf/fonts/opentype/public/tex-gyre",
+             "/usr/share/fonts/opentype/tex-gyre"]
+
+
+def _dir(deg):
+    a = math.radians(deg)
+    return np.array([math.cos(a), math.sin(a)])
+
+
+def _clip(p, d, box, ray=False):
+    tmin, tmax = (0.0 if ray else -math.inf), math.inf
+    for i, (lo, hi) in enumerate(((box[0], box[1]), (box[2], box[3]))):
+        if abs(d[i]) < 1e-12:
+            if not lo <= p[i] <= hi:
+                return None
+            continue
+        t1, t2 = sorted(((lo - p[i]) / d[i], (hi - p[i]) / d[i]))
+        tmin, tmax = max(tmin, t1), min(tmax, t2)
+    return None if tmin >= tmax else (p + tmin * d, p + tmax * d)
+
+
+def _closest(ob, x):
+    """Closest point of an obstacle to x (data coordinates)."""
+    kind = ob[0]
+    if kind in ("seg", "frame"):     # "frame": an unlabelled outline (a plane's edge): kept clear of labels,
+        a, b = ob[1], ob[2]           # but never mistaken for the line a label belongs to
+        d = b - a
+        t = min(1.0, max(0.0, float(np.dot(x - a, d) / max(np.dot(d, d), 1e-18))))
+        return a + t * d
+    if kind == "circle":
+        c, r = ob[1], ob[2]
+        v = x - c
+        n = float(np.hypot(*v))
+        return c + r * (v / n if n > 1e-12 else np.array([1.0, 0.0]))
+    if kind == "arc":
+        c, r, t1, sweep = ob[1:]
+        if ((angle_of(x - c) - t1) % 360) <= sweep:
+            return _closest(("circle", c, r), x)
+        e1, e2 = c + r * _dir(t1), c + r * _dir(t1 + sweep)
+        return e1 if np.hypot(*(x - e1)) < np.hypot(*(x - e2)) else e2
+    if kind == "point":
+        return _closest(("circle", ob[1], ob[2]), x)
+    raise ValueError(kind)
+
+
+def setup_fonts(style):
+    """Register bundled / system fonts and return the first available family."""
+    for d in FONT_DIRS:
+        for f in glob.glob(os.path.join(d, "*.[ot]tf")):
+            try:
+                font_manager.fontManager.addfont(f)
+            except Exception:
+                pass
+    for fam in style["font"]["families"]:
+        try:
+            font_manager.findfont(FontProperties(family=fam), fallback_to_default=False)
+            return fam
+        except ValueError:
+            continue
+    return "serif"
+
+
+GREEK = ("alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|"
+         "xi|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega")
+
+
+def tex(label, style):
+    """Normalise a label to the guide's notation: decimal comma, spaced '=', full-size fractions,
+    Greek letters routed to the Greek font (the Bookman clone's Greek italics are unusable)."""
+    s = str(label)
+    s = re.sub(r"(\d),(\d)", r"\1{,}\2", s)         # a decimal comma typed directly: no punctuation space
+    if style["font"].get("greek_family"):
+        s = re.sub(r"\\(" + GREEK + r")(?![A-Za-z])", r"\\mathcal{\\\1}", s)
+        s = re.sub(r"([\u03b1-\u03c9\u0391-\u03a9])", r"\\mathcal{\1}", s)
+    if style["font"]["decimal_separator"] == ",":
+        s = re.sub(r"(\d)\.(\d)", r"\1{,}\2", s)
+    gap = style["labels"].get("coordinate_gap")         # space between a name and its coordinates: P (−2;0)
+    if gap:
+        s = re.sub(r"([A-Za-z'}])\s*\((?=[^()]*;)", lambda m_: m_.group(1) + gap + "(", s)
+    s = re.sub(r"(?<!\\)([;(])\s*-", r"\1{-}", s)  # a minus right after ( or ; is a sign, not a subtraction
+    s = re.sub(r"(?<!\\);\s*", r"{;}\\!", s)       # coordinates: E(-7;5), tight (no math punctuation space)
+    s = re.sub(r"\s*=\s*", r"\\;=\\;", s)          # after the semicolon rule: \; is TeX spacing
+    if style["labels"].get("paren_family"):        # slimmer, taller brackets from a second font (via \mathsf)
+        s = s.replace("(", r"\mathsf{(}").replace(")", r"\mathsf{)}")
+    s = re.sub(r"(\\;=\\;)-", r"\1{-}", s)            # "p = -3": a sign, not a subtraction
+    s = s.replace(r"\frac", r"\dfrac")
+    return s
+
+def is_polygon_angle(sc, o):
+    """True if the angle is an interior angle of a drawn polygon (both arms are sides).
+    Its 'chord' would be a diagonal, which is not added automatically."""
+    for pgid, obj in sc.objects.items():
+        if obj.get("type") == "polygon" and sc.visible(pgid):
+            vs = obj["vertices"]
+            if o["vertex"] in vs:
+                i = vs.index(o["vertex"])
+                if {o["from"], o["to"]} == {vs[i - 1], vs[(i + 1) % len(vs)]}:
+                    return True
+    return False
+
+
+def add_angle_chords(sc):
+    """For every inscribed or central angle, add the chord between the two points
+    where its arms meet the circle, unless that chord is already drawn or the angle
+    is an interior angle of a drawn polygon.
+    An angle can opt out with "chord": false."""
+    def on_circle(P, c, r):
+        return abs(float(np.hypot(*(P - c))) - r) < 1e-6 * max(1.0, r)
+
+    def find_point(X):
+        for pid, P in sc.points.items():
+            if np.hypot(*(P - X)) < 1e-6:
+                return pid
+        pid = f"_auto{len(sc.points)}"
+        sc.points[pid] = X
+        sc.objects[pid] = {"id": pid, "type": "point", "show": False}
+        return pid
+
+    def drawn(a, b):
+        A, B = sc.points[a], sc.points[b]
+        edges = [(L["p"], L["q"]) for lid, L in sc.lines.items()
+                 if L["kind"] == "segment" and sc.visible(lid)]
+        for pgid, poly in sc.polygons.items():
+            if sc.visible(pgid):
+                edges += list(zip(poly, poly[1:] + poly[:1]))
+        return any((np.hypot(*(p - A)) < 1e-6 and np.hypot(*(q - B)) < 1e-6) or
+                   (np.hypot(*(p - B)) < 1e-6 and np.hypot(*(q - A)) < 1e-6) for p, q in edges)
+
+    for o in list(sc.decor):
+        if o["type"] != "angle" or o.get("chord", True) is False:
+            continue
+        if is_polygon_angle(sc, o):
+            continue
+        V = sc.point(o["vertex"])
+        for cid, (c, r) in sc.circles.items():
+            if not sc.visible(cid):
+                continue
+            central = np.hypot(*(V - c)) < 1e-6 * max(1.0, r)
+            if not (central or on_circle(V, c, r)):
+                continue
+            ends = []
+            for key in ("from", "to"):
+                d = unit(sc.point(o[key]) - V)
+                t = r if central else -2 * float(np.dot(V - c, d))
+                if t <= 1e-9:
+                    break
+                ends.append(find_point(V + t * d))
+            if len(ends) == 2 and ends[0] != ends[1] and not drawn(*ends):
+                lid = f"_chord_{ends[0]}_{ends[1]}"
+                sc.lines[lid] = {"kind": "segment", "p": sc.points[ends[0]], "q": sc.points[ends[1]]}
+                sc.objects[lid] = {"id": lid, "type": "segment", "from": ends[0], "to": ends[1],
+                                   "role": o.get("chord_role", "given")}
+
+
+class Renderer:
+    def __init__(self, sc, style, scale=1.0):
+        self.sc, self.st, self.scale = sc, style, scale
+        self.ysc = 1.0
+        self.font = style["font"]["size_pt"]
+        self.obstacles, self.boxes, self.queue, self.warnings = [], [], [], []
+        self.fill_regions = []  # matplotlib Paths of filled shapes
+        self.domain_numbers = set()   # x values of graph ends, numbered on the x axis
+
+    # ------------------------------------------------------------ style helpers
+    def role(self, name):
+        r = self.st["roles"][name]
+        lw = self.st["lines"][r["weight"] + "_pt"]
+        ls = "solid" if r.get("linestyle", "solid") == "solid" else (0, tuple(r["dash_pt"]))
+        return {"color": r["color"], "linewidth": lw, "linestyle": ls,
+                "color_on_fill": r.get("color_on_fill", r["color"])}
+
+    def _plot(self, xs, ys, rs, z):
+        cap = self.st["lines"]["cap"]
+        self.ax.plot(xs, ys, color=rs["color"], linewidth=rs["linewidth"], linestyle=rs["linestyle"],
+                     solid_capstyle=cap, dash_capstyle=cap, solid_joinstyle=self.st["lines"]["join"],
+                     zorder=z)
+
+    def inside_fill(self, x):
+        if any(g.contains(_ShPoint(x[0], x[1])) for g in getattr(self, "fill_shapes", [])):
+            return True
+        return any(p.contains_point(x) for p in self.fill_regions)
+
+    def _line(self, a, b, rs, z=3):
+        """Draw a straight line; dashed lines switch colour where they cross a filled shape."""
+        self.obstacles.append(("seg", a, b))
+        if rs["linestyle"] == "solid" or rs["color_on_fill"] == rs["color"] or not self.fill_regions:
+            self._plot([a[0], b[0]], [a[1], b[1]], rs, z)
+            return
+        ts = np.linspace(0, 1, 801)
+        inside = [self.inside_fill(a + t * (b - a)) for t in ts]
+        start = 0
+        for i in range(1, len(ts) + 1):
+            if i == len(ts) or inside[i] != inside[start]:
+                p, q = a + ts[start] * (b - a), a + ts[i - 1] * (b - a)
+                self._plot([p[0], q[0]], [p[1], q[1]],
+                           dict(rs, color=rs["color_on_fill"] if inside[start] else rs["color"]), z)
+                start = i
+
+    # ------------------------------------------------------------ layout
+    def _layout(self):
+        sc, st = self.sc, self.st
+        pts = [P for pid, P in sc.points.items() if sc.visible(pid)]
+        for cid, (ctr, r) in sc.circles.items():
+            if sc.visible(cid):
+                pts += [ctr - r, ctr + r]
+        for o in sc.decor:                       # an arc of a hidden circle takes only its own room
+            if o["type"] == "arc":
+                ctr, r = sc.circle(o["circle"])
+                a0 = angle_of(sc.point(o["from"]) - ctr)
+                sweep = (angle_of(sc.point(o["to"]) - ctr) - a0) % 360
+                pts += [ctr + r * _dir(a0 + sweep * s) for s in np.linspace(0, 1, 25)]
+        for poly in sc.polygons.values():
+            pts += poly
+        for poly in sc.regions.values():
+            pts += poly[::20]
+        for p in getattr(sc, "paths", []):          # 3D: outlines of round solids, sections, planes, angle arcs
+            if "pts" in p:
+                arr = np.asarray(p["pts"])
+                pts += list(arr) if len(arr) <= 20 else list(arr[::10]) + [arr[-1]]
+        if sc.venns:
+            import venn as _venn
+            for v in sc.venns.values():
+                if v.get("universe"):
+                    x0, y0, x1, y1 = _venn.UNIVERSE
+                    pts += [np.array([x0, y0]), np.array([x1, y1])]
+                centres, rad = _venn.layout(v)
+                for c in centres.values():
+                    pts += [np.array(c) - rad, np.array(c) + rad]
+        for lid, L in sc.lines.items():
+            if L["kind"] in ("segment", "vector") and sc.visible(lid):
+                pts += [L["p"], L["q"]]
+            if L["kind"] == "tangent_line":
+                _, r = sc.circles[L["circle"]]
+                d, ext = unit(L["q"] - L["p"]), st["tangent"]["extent_radius"] * r
+                L["draw"] = (L["p"] - ext * d, L["p"] + ext * d)
+                if sc.visible(lid):
+                    pts += list(L["draw"])
+        self.window = None
+        if sc.axes is not None and "window" in sc.axes:
+            w = [float(v) for v in sc.axes["window"]]
+            w[2], w[3] = w[2] * self.ysc, w[3] * self.ysc
+            self.window = (min(w[0], 0), max(w[1], 0), min(w[2], 0), max(w[3], 0))
+            pts += [np.array([self.window[0], self.window[2]]), np.array([self.window[1], self.window[3]])]
+        self.graph_paths = {gid: self._sample_graph(gid) for gid in sc.graphs}
+        for gid, paths in self.graph_paths.items():
+            if sc.visible(gid) and self.window is None:
+                for p in paths:
+                    pts += list(p[::10]) + [p[-1]]
+        if not pts:
+            raise ValueError("nothing to draw")
+        pts = np.array(pts)
+        if sc.axes is not None:
+            if self.window is not None:   # graphs: the axes span exactly the plotting window
+                self.axes_ext = self.window
+            else:                         # geometry: a bit beyond the figure, always including the origin
+                lo = np.minimum(pts.min(axis=0), 0)
+                hi = np.maximum(pts.max(axis=0), 0)
+                pad = 0.07 * np.max(hi - lo) * np.ones(2)
+                self.axes_ext = (lo[0] - pad[0], hi[0] + 1.6 * pad[0], lo[1] - pad[1], hi[1] + 1.6 * pad[1])
+            pts = np.vstack([pts, [[self.axes_ext[0], self.axes_ext[2]], [self.axes_ext[1], self.axes_ext[3]]]])
+        (xmin, ymin), (xmax, ymax) = pts.min(axis=0), pts.max(axis=0)
+        raw_w, raw_h = max(xmax - xmin, 1e-6), max(ymax - ymin, 1e-6)
+
+        cv = st["canvas"]
+        W = cv["width_cm"] * self.scale * CM
+        m = cv["padding_frac_of_width"] * W * 72          # guide rule 2: 10% of width
+        k = raw_w / (72 * W - 2 * m)                       # data units per point
+        H = (raw_h / k + 2 * m) / 72
+        if H > cv["max_height_cm"] * self.scale * CM:      # too tall: shrink to fit height
+            H = cv["max_height_cm"] * self.scale * CM
+            f = cv["padding_frac_of_width"]
+            # 72H = raw_h/k + 2m, with m = 72fW and k = raw_w / (72W(1 - 2f))
+            W = H / ((raw_h / raw_w) * (1 - 2 * f) + 2 * f)
+            m = f * W * 72
+            k = raw_w / (72 * W - 2 * m)
+        self.k, self.W, self.H = k, W, H
+        x0, y0 = xmin - m * k, ymin - m * k
+        self.box = (x0, x0 + W * 72 * k, y0, y0 + H * 72 * k)
+        inset = 0.5 * m * k
+        self.clipbox = (self.box[0] + inset, self.box[1] - inset,
+                        self.box[2] + inset, self.box[3] - inset)
+        c = np.array([P for pid, P in sc.points.items() if sc.visible(pid)] or [[0, 0]])
+        self.centroid = c.mean(axis=0)
+
+    # ------------------------------------------------------------ function graphs
+    def _apply_y_scale(self):
+        """Function graphs with a large y range: draw one y unit shorter than one x unit
+        (axes "y_scale"). Everything drawn is scaled vertically; checks already ran on true values."""
+        sc = self.sc
+        self.ysc = float(sc.axes.get("y_scale", 1.0)) if sc.axes is not None else 1.0
+        if self.ysc == 1.0:
+            return
+        if any(sc.visible(c) for c in sc.circles) or any(o["type"] == "angle" for o in sc.decor):
+            raise ValueError("y_scale distorts circles and angles; use it only for function graphs")
+        seen = set()
+
+        def scale(a):
+            if id(a) not in seen:
+                seen.add(id(a))
+                a[1] *= self.ysc
+        for P in sc.points.values():
+            scale(P)
+        for L in sc.lines.values():
+            if L.get("builtin_scaled"):
+                continue
+            scale(L["p"]), scale(L["q"])
+        for poly in list(sc.polygons.values()) + list(sc.regions.values()):
+            for v in poly:
+                scale(v)
+        for g in sc.graphs.values():
+            g["f"] = (lambda f, s: (lambda x: s * f(x)))(g["f"], self.ysc)
+
+    def _sample_graph(self, gid):
+        """Polylines of a graph inside the window: split where it is undefined, leaves the window
+        or jumps (poles), so no false vertical lines are drawn."""
+        g = self.sc.graphs[gid]
+        lo, hi = self.sc.x_window() if self.window is None else (self.window[0], self.window[1])
+        if g["domain"]:
+            lo, hi = max(lo, g["domain"][0]), min(hi, g["domain"][1])
+        if hi <= lo:
+            return []
+        xs = np.linspace(lo, hi, 2001)
+        ys = np.asarray(g["f"](xs), dtype=float)
+        if self.window is not None:
+            y0, y1 = self.window[2], self.window[3]
+            jump = 0.25 * (y1 - y0)
+        else:
+            fin = ys[np.isfinite(ys)]
+            y0, y1 = -np.inf, np.inf
+            jump = 0.25 * (np.ptp(fin) if fin.size else 1.0)
+
+        def inside(y):
+            return np.isfinite(y) and y0 <= y <= y1
+
+        def edge_point(xa, ya, xb, yb):
+            """Where the segment from an inside sample to an outside one crosses the window edge."""
+            e = y1 if yb > y1 else y0
+            return (xa + (e - ya) * (xb - xa) / (yb - ya), e)
+
+        paths, cur = [], []
+        for i in range(len(xs)):
+            x, y = xs[i], ys[i]
+            prev_in = i > 0 and inside(ys[i - 1])
+            if inside(y):
+                if cur and abs(y - cur[-1][1]) > jump:          # a pole between two inside samples
+                    paths.append(np.array(cur))
+                    cur = []
+                if not cur and i > 0 and np.isfinite(ys[i - 1]) and not prev_in \
+                        and abs(ys[i - 1] - y) <= jump * 4:       # entering through the edge
+                    cur.append(edge_point(x, y, xs[i - 1], ys[i - 1]))
+                cur.append((x, y))
+            else:
+                if cur and np.isfinite(y) and abs(y - cur[-1][1]) <= jump * 4:   # leaving through the edge
+                    cur.append(edge_point(cur[-1][0], cur[-1][1], x, y))
+                if len(cur) > 1:
+                    paths.append(np.array(cur))
+                cur = []
+        if len(cur) > 1:
+            paths.append(np.array(cur))
+        return paths
+
+    def draw_graphs(self):
+        for gid, paths in self.graph_paths.items():
+            obj = self.sc.objects[gid]
+            if not obj.get("show", True):
+                continue
+            rs = self.role(obj.get("role", "given"))
+            for p in paths:
+                self._plot(p[:, 0], p[:, 1], rs, 3)
+                step = max(1, len(p) // 150)
+                sub = p[::step].tolist() + [p[-1].tolist()]
+                self.obstacles += [("seg", np.array(a), np.array(b)) for a, b in zip(sub, sub[1:])]
+            if obj.get("label") is not None and paths:
+                self.queue.append((3, self._graph_label, (obj, paths, rs["color"])))
+            self._domain_ends(gid)
+
+    def _graph_end_xs(self):
+        out = []
+        if self.window is None:
+            return out
+        for g in self.sc.graphs.values():
+            if g["domain"]:
+                for x in g["domain"]:
+                    y = g["f"](x)
+                    # ends on the x axis get their number too (no dashed line needed there); the origin does not
+                    if self.window[0] < x < self.window[1] and np.isfinite(y) and abs(x) > 1e-12 \
+                            and self.window[2] <= y <= self.window[3]:
+                        v = int(round(x)) if abs(x - round(x)) < 1e-9 else round(float(x), 6)
+                        if v not in out:
+                            out.append(v)
+        return out
+
+    def _domain_ends(self, gid):
+        """Where a graph stops because of its domain (not because it leaves the window), show
+        the end with a dashed vertical line to the x axis and the end's x value on the axis."""
+        g = self.sc.graphs[gid]
+        if not g["domain"] or self.window is None:
+            return
+        rs = self.role("auxiliary")
+        for x in g["domain"]:
+            if not (self.window[0] < x < self.window[1]) or abs(x) < 1e-12:   # x = 0 would repeat the y axis
+                continue
+            y = g["f"](x)
+            if not (np.isfinite(y) and self.window[2] <= y <= self.window[3]):
+                continue
+            key = round(float(x), 9)          # the boundary spans the window, as far as the y axis does
+            if key in self.domain_numbers:
+                continue
+            a, b = np.array([x, self.window[2]]), np.array([x, self.window[3]])
+            self._line(a, b, rs, z=2.5)
+            self.domain_numbers.add(key)
+
+    def _graph_label(self, obj, paths, color):
+        """Name of the graph (f, g, p = 3, ...) next to its curve. Among the spots along the curve,
+        prefer the right part, and never take one that is nearer to another curve than to this one."""
+        gid = obj["id"]
+        gap = self.st["labels"]["segment_gap_pt"] * self.k
+        others = [p for g2, ps in self.graph_paths.items() if g2 != gid and self.sc.visible(g2) for p in ps]
+
+        def dist_to(paths_, x):
+            best = math.inf
+            for p in paths_:
+                q = p[::4]
+                best = min(best, float(np.min(np.hypot(q[:, 0] - x[0], q[:, 1] - x[1]))))
+            return best
+        cands = []
+        longest = max(len(p) for p in paths)
+        for p in paths:
+            if len(p) < 5:
+                continue
+            short = 30 * (1 - len(p) / longest)       # a small stray piece of the curve is a poor place
+            for i, frac in enumerate((0.92, 0.85, 0.78, 0.7, 0.62, 0.55, 0.47, 0.4, 0.32, 0.25, 0.15, 0.08)):
+                j = min(len(p) - 2, max(1, int(frac * (len(p) - 1))))
+                d = unit(p[j + 1] - p[j - 1])
+                for s, pen in ((rot90(d), 0), (-rot90(d), 3)):
+                    def centre(hw, hh, a=p[j], s=s):
+                        return a + s * (gap + self._support(s, hw, hh))
+                    probe = p[j] + s * gap * 3
+                    amb = 60 if others and dist_to(others, probe) < dist_to([p], probe) else 0
+                    cands.append((centre, pen + i * 1.5 + amb + short))
+        self._choose(cands, obj["label"], f"graph {gid}", self.st["labels"]["segment_gap_pt"],
+                     self.label_color(obj.get("role", "given")) if obj.get("role", "given") != "given" else None)
+
+    # ------------------------------------------------------------ 3D: projected angle marks
+    def draw_paths(self):
+        st, k = self.st, self.k
+        for p in getattr(self.sc, "paths", []):
+            color = self.role(p.get("role", "given"))["color"]
+            if "dot" in p:
+                d = p["dot"]
+                self.ax.plot(d[0], d[1], "o", markersize=st["angle"]["right_angle_dot_pt"], color=color,
+                             markeredgewidth=0, zorder=6)
+                self.obstacles.append(("point", d, st["angle"]["right_angle_dot_pt"] / 2 * k))
+                continue
+            pts = np.asarray(p["pts"])
+            kind = "frame" if p.get("frame") else "seg"
+            dash = (0, tuple(st["roles"]["auxiliary"]["dash_pt"])) if p.get("dashed") else "solid"
+            z = 3 if p.get("weight") else 5            # outlines of solids lie under labels and angle marks
+            self.ax.plot(pts[:, 0], pts[:, 1], color=color, lw=st["lines"]["primary_pt"], linestyle=dash,
+                         solid_capstyle="butt", dash_capstyle="butt", zorder=z)
+            step = max(1, len(pts) // 60)
+            sub = pts[::step].tolist() + [pts[-1].tolist()]
+            self.obstacles += [(kind, np.array(a), np.array(b)) for a, b in zip(sub, sub[1:])]
+        for fl in getattr(self.sc, "free_labels", []):
+            self.queue.append((1, self._free_label, (fl,)))
+        for pl in getattr(self.sc, "plane_labels", []):
+            self.queue.append((6, self._plane_label, (pl,)))      # last: it takes the corner left free
+
+    def _plane_label(self, pl):
+        """The plane's name in whichever corner of its parallelogram is free, rotated like its sides."""
+        c = [np.asarray(p) for p in pl["corners"]]
+        cands = []
+        for i in range(4):
+            nxt, prv = c[(i + 1) % 4], c[(i - 1) % 4]
+            for j, (fa, fb) in enumerate(((0.07, 0.16), (0.1, 0.24), (0.14, 0.32))):
+                p = c[i] + fa * (nxt - c[i]) + fb * (prv - c[i])
+                cands.append((lambda hw, hh, p=p: p, j * 2))
+        # sheared like the plane itself: the baseline stays level, the upright strokes lean parallel to the
+        # slanted sides; the italic letter already leans right, so only the rest is added (upright names stay)
+        lean = -pl.get("rotation", 0.0)                       # lean of the sides from the vertical, to the right
+        shear = None
+        if lean:
+            italic = math.tan(math.radians(self.st["font"].get("italic_slant_deg", 0.0)))
+            shear = math.degrees(math.atan(math.tan(math.radians(lean)) - italic))
+        self._choose(cands, pl["label"], "plane", 2, self.label_color(pl.get("role", "given")), shear=shear)
+
+    def _free_label(self, fl):
+        gap = self.st["angle"]["label_gap_pt"] * self.k
+        base, d = np.asarray(fl["anchor"]), np.asarray(fl["dir"])
+        cands = []
+        # inside the angle first; beside its arc when the angle is too narrow in the drawing
+        for i, rot in enumerate((0, 15, -15, 30, -30, 55, -55, 80, -80)):
+            dd = rot90(d) * math.sin(math.radians(rot)) + d * math.cos(math.radians(rot))
+            for j in range(18):         # far enough out to leave a narrow corner for open space
+                cands.append((lambda hw, hh, dd=dd, e=(gap + 2 * j * self.k): base + dd * (e + self._support(dd, hw, hh)),
+                              i * 2 + j * 1.0))
+        self._choose(cands, fl["label"], "3D angle", self.st["angle"]["label_clearance_pt"],
+                     self.label_color(fl.get("role", "given")))
+
+    # ------------------------------------------------------------ set theory (Venn diagrams)
+    def draw_venns(self):
+        import venn as _venn
+        from matplotlib.path import Path as MPath
+        st, k = self.st, self.k
+        for vid, v in self.sc.venns.items():
+            universe, circles, regions = _venn.shapes(v)
+            shade = _venn.shaded(v, regions)
+            if shade is not None and not shade.is_empty:      # the asked set: the one fill colour
+                verts, codes = [], []
+                for poly in getattr(shade, "geoms", [shade]):
+                    for ring in [poly.exterior] + list(poly.interiors):
+                        xy = list(ring.coords)
+                        verts += xy
+                        codes += [MPath.MOVETO] + [MPath.LINETO] * (len(xy) - 2) + [MPath.CLOSEPOLY]
+                path = MPath(verts, codes)
+                from matplotlib.patches import PathPatch
+                self.ax.add_patch(PathPatch(path, facecolor=st["fill"]["color"], edgecolor="none", zorder=0.5))
+                self.fill_shapes = getattr(self, "fill_shapes", []) + [shade]
+            rs = self.role("given")
+            centres, rad = _venn.layout(v)
+            for s, c in centres.items():
+                self.ax.add_patch(Circle(c, rad, fill=False, edgecolor=rs["color"], linewidth=rs["linewidth"], zorder=2))
+                self.obstacles.append(("circle", np.array(c), rad))
+            if v.get("universe"):
+                x0, y0, x1, y1 = _venn.UNIVERSE
+                corners = [np.array(p) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]
+                self._plot([p[0] for p in corners], [p[1] for p in corners], rs, 2)
+                self.obstacles += [("seg", a, b) for a, b in zip(corners, corners[1:])]
+                self.queue.append((0, self._venn_universe_label, (v["universe"],)))
+            for i, s in enumerate(v["sets"]):
+                self.queue.append((0, self._venn_set_label, (v, s, i)))
+            for code in _venn.region_codes(v["sets"]):
+                entry = _venn.region_entry(v, code)
+                if entry and str(entry[0]).strip() and not regions[code].is_empty:
+                    self.queue.append((2, self._venn_region_label, (entry, regions[code])))
+
+    def _venn_set_label(self, v, s, i):
+        import venn as _venn
+        centres, rad = _venn.layout(v)
+        c = np.array(centres[s])
+        base = {1: [135], 2: [135, 45], 3: [135, 45, 270]}[len(v["sets"])][i]
+        gap = self.st["labels"]["point_gap_pt"] * self.k * 2
+        cands = []
+        for j, da in enumerate((0, 12, -12, 24, -24)):
+            d = _dir(base + da)
+            cands.append((lambda hw, hh, d=d: c + d * (rad + gap + self._support(d, hw, hh)), j * 3))
+        self._choose(cands, s, f"set {s}", 2)
+
+    def _venn_universe_label(self, name):
+        import venn as _venn
+        x0, y0, x1, y1 = _venn.UNIVERSE
+        gap = self.st["labels"]["segment_gap_pt"] * self.k
+        corner = np.array([x0, y1])
+        cands = [(lambda hw, hh: corner + np.array([gap + hw, -(gap + hh)]), 0),        # inside the top-left corner
+                 (lambda hw, hh: corner + np.array([gap + hw, gap + hh]), 6)]           # just above it
+        self._choose(cands, name, "universe", 2)
+
+    def _venn_region_label(self, entry, geom):
+        import venn as _venn
+        text, _, role = entry
+        x, y = _venn.label_point(geom)
+        p = np.array([x, y])
+        cands = [(lambda hw, hh, p=p: p, 0)]
+        for ring in range(1, 6):
+            for a in range(0, 360, 45):
+                q = p + ring * 3 * self.k * _dir(a)
+                if geom.contains(__import__("shapely.geometry", fromlist=["Point"]).Point(*q)):
+                    cands.append((lambda hw, hh, q=q: q, ring * 2))
+        color = self.label_color(role) if role else None
+        t = str(text).replace("∅", r"\emptyset").replace(" ", "")
+        self._choose(cands, t, "venn region", 2, color, raw=True)
+
+    # ------------------------------------------------------------ axes (rules 58-63)
+    def draw_axes(self):
+        ax_spec, st, k = self.sc.axes, self.st, self.k
+        if ax_spec is None:
+            return
+        acfg = st["axes"]
+        rs = {"color": acfg["color"], "linewidth": st["lines"][acfg["weight"] + "_pt"], "linestyle": "solid"}
+        x0, x1, y0, y1 = self.axes_ext
+        L, hw = acfg["arrow_length_pt"] * k, acfg["arrow_width_pt"] / 2 * k
+        tick_spec = ax_spec.get("tick", 1)
+        tl = acfg["tick_length_pt"] / 2 * k
+        for axis in ("x", "y"):
+            e = np.array([1.0, 0.0]) if axis == "x" else np.array([0.0, 1.0])
+            tick = tick_spec.get(axis, 1) if isinstance(tick_spec, dict) else tick_spec
+            sa = 1.0 if axis == "x" else self.ysc      # drawn length of one unit on this axis
+            n = rot90(e)
+            lo, hi = (x0, x1) if axis == "x" else (y0, y1)
+            start, tip = lo * e, hi * e
+            self._plot([start[0], (tip - L * e)[0]], [start[1], (tip - L * e)[1]], rs, 1.2)
+            self.ax.add_patch(Polygon([tip, tip - L * e + hw * n, tip - L * e - hw * n], closed=True,
+                                      facecolor=rs["color"], edgecolor="none", zorder=1.2))
+            self.obstacles += [("seg", start, tip)]
+            v = math.ceil(lo / sa / tick) * tick
+            while acfg["ticks"] and v * sa <= hi - 1.5 * L:
+                if abs(v) > 1e-9:
+                    c = v * sa * e
+                    self._plot([(c - tl * n)[0], (c + tl * n)[0]], [(c - tl * n)[1], (c + tl * n)[1]], rs, 1.2)
+                v += tick
+            off = (acfg["tick_length_pt"] / 2 + acfg["number_gap_pt"]) * k
+            d = -n if axis == "x" else n        # numbers below the x axis, left of the y axis
+            # no "labels" in the spec: style decides; "auto" or an explicit list in the spec is always honoured
+            labels = ax_spec.get("labels", "auto" if acfg["numbers"] else [])
+            if isinstance(labels, dict):            # per axis: {"x": [2], "y": [1]}
+                labels = labels.get(axis, [])
+            if axis == "x" and labels != "auto":
+                labels = list(labels) + sorted(v for v in self._graph_end_xs() if v not in labels)
+            if labels == "auto":
+                # label one tick to show the scale: the first free positive tick, on the usual side
+                cand = [m * tick for m in range(1, int((hi - 1.5 * L) / sa / tick) + 1)]
+                cand += [-m * tick for m in range(1, int(-lo / sa / tick) + 1)]   # negatives only if no positive fits
+                self.queue.append((5, self._auto_tick_label, (cand, e, d, off, sa)))   # last: pick a free tick
+            else:
+                for val in labels:
+                    self.queue.append((-1, self._fixed_label, (str(val), val * sa * e, d, off, True,
+                                                                self._axis_value_color(axis, val))))
+            # axis names: x beneath the right arrowhead, y left of the upward arrowhead
+            name_anchor = tip - 0.5 * L * e
+            self.queue.append((-2, self._fixed_label, (axis, name_anchor, -n if axis == "x" else n, off,
+                                                        False, None, False)))
+
+    def _auto_tick_label(self, values, e, d, off, sa=1.0):
+        def fmt(v):
+            return str(int(v)) if abs(v - round(v)) < 1e-9 else f"{v:g}"
+        # best: a free spot outside filled shapes (a number inside the figure reads like a length)
+        def box_gap(x, hw, hh):   # distance to other labels, so a number never reads as part of one
+            return min((max(abs(x[0] - c[0]) - hw - bw, abs(x[1] - c[1]) - hh - bh) for c, bw, bh in self.boxes),
+                       default=math.inf) / self.k
+        far = self.font
+        for need_outside, need_clear, need_far in ((True, 1.5, far), (True, 1.5, 0), (True, 0.5, 0), (False, 0.5, 0)):
+            ok = []
+            for v in values:
+                hw, hh = self._measure(tex(fmt(v), self.st))
+                x = v * sa * e + d * (off + self._support(d, hw, hh))
+                if self._clearance(x, hw, hh) >= need_clear and box_gap(x, hw, hh) >= need_far \
+                        and not (need_outside and self.inside_fill(x)):
+                    if need_far:          # first pass: the smallest free tick wins
+                        self._fixed_label(fmt(v), v * sa * e, d, off)
+                        return
+                    ok.append((box_gap(x, hw, hh), -abs(v), v))
+            if ok:                        # later passes: the tick farthest from other labels
+                v = max(ok)[2]
+                self._fixed_label(fmt(v), v * sa * e, d, off)
+                return
+        if values:
+            self._fixed_label(fmt(values[0]), values[0] * sa * e, d, off, True)
+
+    def _axis_value_color(self, axis, val):
+        """An axis number that is the coordinate of a highlighted point takes that point's colour."""
+        found = set()
+        for pid, P in self.sc.points.items():
+            if not self.sc.visible(pid):
+                continue
+            col = self._point_highlight(pid)
+            coord = P[0] if axis == "x" else P[1] / self.ysc
+            if col and abs(coord - val) < 1e-9 * (1 + abs(val)):
+                found.add(col)
+        return found.pop() if len(found) == 1 else None
+
+    def _fixed_label(self, text, anchor, d, off, flip=False, color=None, number=True):
+        """Number or name at a fixed place next to an axis. With flip, it may also go to the other
+        side of the axis or beside its tick (e.g. next to a zero, where the curve crosses)."""
+        e = np.array([abs(d[1]), abs(d[0])])       # along the axis
+        g = self.st["labels"]["point_gap_pt"] * self.k
+        opts = [(d, 0.0, 0), (-d, 0.0, 6)]
+        if flip:
+            opts += [(d, -1, 10), (d, 1, 10), (-d, -1, 14), (-d, 1, 14)]
+        cands = []
+        for s, side, pen in opts:
+            probe = anchor + s * 2 * off + side * e * 2 * off
+            # a number inside a filled shape reads like a value of that shape: avoid it
+            pen += 25 if self.inside_fill(probe) else 0
+            cands.append((lambda hw, hh, s=s, side=side: anchor + s * (off + self._support(s, hw, hh))
+                          + side * e * (hw + g), pen))
+        if number:     # mark a numbered position with a longer tick across the axis
+            acfg = self.st["axes"]
+            tl = acfg["number_tick_length_pt"] / 2 * self.k
+            rs = {"color": acfg["color"], "linewidth": self.st["lines"][acfg["weight"] + "_pt"], "linestyle": "solid"}
+            self._plot([anchor[0] - tl * d[0], anchor[0] + tl * d[0]], [anchor[1] - tl * d[1], anchor[1] + tl * d[1]],
+                       rs, 1.3)
+            off = off + (acfg["number_tick_length_pt"] - acfg["tick_length_pt"]) / 2 * self.k
+        self._choose(cands if flip else cands[:1], text, f"axis label {text}", 1, color)
+
+    # ------------------------------------------------------------ fills (rules 23-27)
+    def draw_fills(self):
+        sc, color = self.sc, self.st["fill"]["color"]
+        for pid, poly in sc.polygons.items():
+            obj = sc.objects[pid]
+            if obj.get("show", True) and obj.get("fill", True):
+                self.ax.add_patch(Polygon(poly, closed=True, facecolor=color, edgecolor="none", zorder=0.5))
+                self.fill_regions.append(Path(np.array(poly + [poly[0]]), closed=True))
+        for rid, poly in sc.regions.items():
+            obj = sc.objects[rid]
+            if obj.get("show", True):
+                self.ax.add_patch(Polygon(poly, closed=True, facecolor=color, edgecolor="none", zorder=0.5))
+                self.fill_regions.append(Path(np.array(poly + [poly[0]]), closed=True))
+                if obj.get("label") is not None:
+                    self.queue.append((4, self._region_label, (obj, poly)))
+        for cid, (ctr, r) in sc.circles.items():
+            obj = sc.objects[cid]
+            fill = obj.get("fill", "auto")
+            if fill == "auto":
+                # rule 27, extended: fill the circle only if no polygon lies inside it or overlaps it
+                fill = not any(self._touches(poly, ctr, r) for poly in sc.polygons.values())
+            if obj.get("show", True) and fill:
+                self.ax.add_patch(Circle(ctr, r, facecolor=color, edgecolor="none", zorder=0.4))
+                self.fill_regions.append(Path.circle(ctr, r))
+
+    @staticmethod
+    def _touches(poly, ctr, r):
+        """True if the polygon is inside or crosses the circle (tangency does not count)."""
+        if Path(np.array(poly + [poly[0]])).contains_point(ctr):
+            return True
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            d = b - a
+            t = min(1.0, max(0.0, float(np.dot(ctr - a, d) / np.dot(d, d))))
+            if np.hypot(*(a + t * d - ctr)) < r * (1 - 1e-6):
+                return True
+        return False
+
+    # ------------------------------------------------------------ label machinery
+    def _ink(self, t):
+        """Ink box (x0, y0, x1, y1) of rendered math text t, in points, baseline at y = 0."""
+        if not t:
+            return (0.0, 0.0, 0.0, 0.0)
+        bb = TextPath((0, 0), f"${t}$", size=self.font, prop=FontProperties(family=self.family)).get_extents()
+        return (bb.x0, bb.y0, bb.x1, bb.y1)
+
+    def _measure(self, t):
+        x0, y0, x1, y1 = self._ink(t)
+        pad = self.st["labels"]["halo_pt"] / 2
+        return ((x1 - x0) / 2 + pad) * self.k, ((y1 - y0) / 2 + pad) * self.k
+
+    @staticmethod
+    def _box_offset(d, hw, hh, dist):
+        """Distance t along d at which a hw x hh box centred at t*d is exactly `dist` away from the
+        origin (nearest edge or corner). Unlike the support function this does not push a wide
+        label far away when it sits mostly above or below its point."""
+        def gap(t):
+            dx, dy = max(abs(t * d[0]) - hw, 0.0), max(abs(t * d[1]) - hh, 0.0)
+            return math.hypot(dx, dy)
+        lo, hi = 0.0, dist + hw + hh + 1e-9
+        while gap(hi) < dist:
+            hi *= 2
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if gap(mid) < dist else (lo, mid)
+        return hi
+
+    @staticmethod
+    def _support(n, hw, hh):
+        return abs(n[0]) * hw + abs(n[1]) * hh
+
+    def _clearance(self, x, hw, hh):
+        best = math.inf
+        for ob in self.obstacles:
+            y = _closest(ob, x)
+            v = x - y
+            d = float(np.hypot(*v))
+            if d < 1e-12:      # the label centre lies on a line: as bad as possible, but comparable
+                best = min(best, -(hw + hh))
+                continue
+            best = min(best, d - self._support(v / d, hw, hh))
+        for (c, bw, bh) in self.boxes:
+            best = min(best, max(abs(x[0] - c[0]) - hw - bw, abs(x[1] - c[1]) - hh - bh))
+        b = self.box
+        best = min(best, x[0] - hw - b[0], b[1] - x[0] - hw, x[1] - hh - b[2], b[3] - x[1] - hh)
+        return best / self.k
+
+    def _ambiguous(self, x, hw, hh, a, b):
+        """True if some other straight line is clearly nearer to the label than its own segment."""
+        def gap(p, q):
+            y = _closest(("seg", p, q), x)
+            v = x - y
+            d = float(np.hypot(*v))
+            return (d - self._support(v / d, hw, hh)) / self.k if d > 1e-12 else -1.0
+        own = gap(a, b)
+        min_len = 3 * self.st["point"]["diameter_pt"] * self.k      # ignore ticks and tiny marks
+        for ob in self.obstacles:
+            if ob[0] != "seg" or np.hypot(*(ob[2] - ob[1])) < min_len:
+                continue
+            p, q = ob[1], ob[2]
+            same = (np.hypot(*(p - a)) < 1e-6 and np.hypot(*(q - b)) < 1e-6) or \
+                   (np.hypot(*(p - b)) < 1e-6 and np.hypot(*(q - a)) < 1e-6)
+            if not same and gap(p, q) < own - 1.0:
+                return True
+        return False
+
+    def _choose(self, cands, label, what, gap, color=None, own_seg=None, raw=False, rotation=0.0, shear=None):
+        pieces = None
+        if isinstance(label, list):          # several colours in one label, e.g. "H_max = Q(6;0)"
+            pieces = [(str(p[0]), p[1] if len(p) > 1 else None) for p in label]
+            label = "".join(p for p, _ in pieces)
+        # vector names: \underline{a} (guide rule 32). Mathtext cannot underline, so the text is
+        # drawn plain and the underlines are added as lines under the right characters.
+        parts = re.split(r"(\\underline\{[^{}]*\})", str(label))
+        groups = [(p[11:-1], True) if p.startswith("\\underline{") else (p, False) for p in parts if p]
+        has_ul = any(u for _, u in groups)
+        t = "".join(g for g, _ in groups) if raw else tex("".join(g for g, _ in groups), self.st)
+        hw, hh = self._measure(t)
+        if shear:                                    # a sheared letter is wider by its lean
+            hw += hh * abs(math.tan(math.radians(shear)))
+        if has_ul:
+            hh += self.st["labels"]["underline_gap_pt"] * self.k
+        best, best_score, best_clear, best_pen = None, -math.inf, None, 0
+        for centre_fn, penalty in cands:
+            x = centre_fn(hw, hh)
+            clear = self._clearance(x, hw, hh)
+            score = (min(clear, gap) * 6 if clear >= 0 else clear * 40 - 100) - penalty
+            if score > best_score:
+                best, best_score, best_clear, best_pen = x, score, clear, penalty
+        if own_seg is not None and best_clear >= 0 and self._ambiguous(best, hw, hh, *own_seg):
+            self.warnings.append(f"label '{label}' ({what}) is closer to another line than to its own")
+        # under 1 pt the label's halo hides the touch; enlarging the canvas for it only thins the lines
+        if best_clear < -1.0:
+            self.warnings.append(f"label '{label}' ({what}) overlaps the drawing by {-best_clear:.1f} pt")
+        self.boxes.append((best, hw, hh))
+        halo_color = self.st["fill"]["color"] if self.inside_fill(best) else self.st["canvas"]["background"]
+        if pieces:
+            self._draw_pieces(pieces, best, halo_color)
+            return
+        if shear:                                    # drawn as a sheared outline: baseline level, strokes leaned
+            from matplotlib.patches import PathPatch
+            from matplotlib.transforms import Affine2D
+            tp = TextPath((0, 0), f"${t}$", size=self.font, prop=FontProperties(family=self.family))
+            bb = tp.get_extents()
+            tr = (Affine2D().translate(-(bb.x0 + bb.x1) / 2, -(bb.y0 + bb.y1) / 2).scale(self.k)
+                  .skew_deg(shear, 0).translate(best[0], best[1]))
+            patch = PathPatch(tr.transform_path(tp), facecolor=color or self.st["font"]["color"], edgecolor="none",
+                              zorder=8)
+            if self.st["labels"]["halo_pt"]:
+                patch.set_path_effects([pe.withStroke(linewidth=self.st["labels"]["halo_pt"], foreground=halo_color)])
+            self.ax.add_patch(patch)
+            return
+        txt = self.ax.text(best[0], best[1], f"${t}$", ha="center", va="center", fontsize=self.font,
+                           color=color or self.st["font"]["color"], zorder=8, rotation=rotation,
+                           rotation_mode="anchor")
+        if self.st["labels"]["halo_pt"]:
+            txt.set_path_effects([pe.withStroke(linewidth=self.st["labels"]["halo_pt"], foreground=halo_color)])
+        if has_ul:
+            self._underline(groups, best, color or self.st["font"]["color"])
+
+    def _draw_pieces(self, pieces, centre, halo_color):
+        """Draw a label piece by piece, each in its own colour, laid out like one text."""
+        from matplotlib.mathtext import MathTextParser
+        parser = MathTextParser("path")
+        prop = FontProperties(family=self.family, size=self.font)
+
+        def advance(s):
+            return parser.parse(f"${s}$", prop=prop)[0] if s else 0.0
+        texs = [tex(p, self.st) for p, _ in pieces]
+        full = "".join(texs)
+        x0, y0, x1, y1 = self._ink(full)
+        left = centre[0] - (x0 + x1) / 2 * self.k
+        baseline = centre[1] - (y0 + y1) / 2 * self.k
+        pos = 0.0
+        for (p, role), t in zip(pieces, texs):
+            col = self.st["roles"][role]["color"] if role and role.startswith("highlight") else self.st["font"]["color"]
+            txt = self.ax.text(left + pos * self.k, baseline, f"${t}$", ha="left", va="baseline",
+                               fontsize=self.font, color=col, zorder=8)
+            if self.st["labels"]["halo_pt"]:
+                txt.set_path_effects([pe.withStroke(linewidth=self.st["labels"]["halo_pt"], foreground=halo_color)])
+            pos += advance(t)
+
+    def _underline(self, groups, centre, color):
+        k = self.k
+        x0, y0, x1, y1 = self._ink(tex("".join(g for g, _ in groups), self.st))
+        left = centre[0] - (x0 + x1) / 2 * k
+        baseline = centre[1] - (y0 + y1) / 2 * k
+        y_line = baseline + (min(y0, 0) - self.st["labels"]["underline_gap_pt"]) * k
+        prefix = ""
+        for g, ul in groups:
+            if ul:
+                px = self._ink(tex(prefix, self.st))[2] if prefix else 0.0
+                gx0, _, gx1, _ = self._ink(tex(g, self.st))
+                a, b = left + (px + gx0) * k, left + (px + gx1) * k
+                self.ax.plot([a, b], [y_line, y_line], color=color, linewidth=self.st["labels"]["underline_pt"],
+                             solid_capstyle="butt", zorder=8)
+            prefix += g
+
+    def label_color(self, role):
+        """Labels are black, except labels of highlighted elements, which share their colour."""
+        return self.st["roles"][role]["color"] if role.startswith("highlight") else self.st["font"]["color"]
+
+    def _point_highlight(self, pid):
+        """Colour a point itself carries: its own highlight role, or that of the highlighted circle
+        it is the centre of. None if it has none."""
+        sc = self.sc
+        role = sc.objects[pid].get("role", "given")
+        if role.startswith("highlight"):
+            return self.st["roles"][role]["color"]
+        for cid, (ctr, _) in sc.circles.items():
+            crole = sc.objects[cid].get("role", "given")
+            if sc.visible(cid) and crole.startswith("highlight") and np.hypot(*(ctr - sc.points[pid])) < 1e-9:
+                return self.st["roles"][crole]["color"]
+        return None
+
+    def _highlight_endpoint_color(self, pid):
+        """Colour of the highlighted segments/arcs ending at this point: their shared colour,
+        black if they differ, None if there are none."""
+        sc, found = self.sc, set()
+        for lid, L in sc.lines.items():
+            obj = sc.objects[lid]
+            role = obj.get("role", "given")
+            if obj.get("show", True) and role.startswith("highlight") and L["kind"] == "segment" \
+                    and pid in (obj["from"], obj["to"]):
+                found.add(self.st["roles"][role]["color"])
+        for o in sc.decor:
+            role = o.get("role", "highlight")
+            if o["type"] == "arc" and role.startswith("highlight") and pid in (o["from"], o["to"]):
+                found.add(self.st["roles"][role]["color"])
+        if not found:
+            return None
+        return found.pop() if len(found) == 1 else self.st["roles"]["given"]["color"]
+
+    # ------------------------------------------------------------ geometry
+    def draw_circles(self):
+        for cid, (ctr, r) in self.sc.circles.items():
+            obj = self.sc.objects[cid]
+            if obj.get("show", True):
+                rs = self.role(obj.get("role", "given"))
+                self.ax.add_patch(Circle(ctr, r, fill=False, edgecolor=rs["color"],
+                                         linewidth=rs["linewidth"], linestyle=rs["linestyle"], zorder=2))
+                self.obstacles.append(("circle", ctr, r))
+
+    def draw_polygons(self):
+        """Polygons that share sides (a shape split by a diagonal) are outlined together: the outer
+        boundary as one closed line with sharp joins, the shared sides as plain lines ending at the
+        corners. Outlining each part separately would give spiky double joins at the corners."""
+        from collections import defaultdict
+        groups = defaultdict(list)                       # outline role -> polygons
+        for pid, poly in self.sc.polygons.items():
+            obj = self.sc.objects[pid]
+            if not obj.get("show", True):
+                continue
+            if obj.get("outline", True):
+                groups[obj.get("role", "given")].append((pid, obj))
+            if obj.get("label") is not None:
+                self.queue.append((4, self._region_label, (obj, poly)))
+        for role, members in groups.items():
+            rs = self.role(role)
+            count = defaultdict(int)
+            for pid, obj in members:
+                vs = obj["vertices"]
+                for a, b in zip(vs, vs[1:] + vs[:1]):
+                    count[frozenset((a, b))] += 1
+            outer = defaultdict(list)
+            for pid, obj in members:
+                vs = obj["vertices"]
+                for a, b in zip(vs, vs[1:] + vs[:1]):
+                    pa, pb = self.sc.points[a], self.sc.points[b]
+                    self.obstacles.append(("seg", pa, pb))
+                    if count[frozenset((a, b))] > 1:     # shared side: inside the outline
+                        self._plot([pa[0], pb[0]], [pa[1], pb[1]], dict(rs), 3)
+                    else:
+                        outer[a].append(b)
+            seen = set()
+            for start in list(outer):                    # walk the boundary into closed loops
+                if start in seen or not outer[start]:
+                    continue
+                loop, cur = [start], start
+                while True:
+                    seen.add(cur)
+                    nxt = next((b for b in outer[cur] if b not in seen), None)
+                    if nxt is None:
+                        break
+                    loop.append(nxt)
+                    cur = nxt
+                pts = [self.sc.points[v] for v in loop]
+                closed = start in outer[cur] or cur == start
+                if closed:
+                    pts = pts + [pts[0]]
+                self._plot([p[0] for p in pts], [p[1] for p in pts], rs, 3)
+
+    def _region_label(self, obj, poly):
+        """Area label (e.g. T_1) inside the polygon, as close to its centroid as possible."""
+        P = np.array(poly)
+        x, y = P[:, 0], P[:, 1]
+        cr = np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y)
+        A = cr / 2
+        cx = np.sum((x + np.roll(x, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (6 * A)
+        cy = np.sum((y + np.roll(y, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (6 * A)
+        centre = np.array([cx, cy])
+        path = Path(np.vstack([P, P[:1]]))
+        cands = []
+        ohw, ohh = self._measure(tex(obj["label"], self.st))
+
+        def near_labels(p):          # box-to-box gap below one font height
+            return any(max(abs(p[0] - c[0]) - bw - ohw, abs(p[1] - c[1]) - bh - ohh) < self.font * self.k
+                       for c, bw, bh in self.boxes)
+        for ring in range(0, 30):
+            for i in range(max(1, 8 * ring)):
+                p = centre + ring * 4 * self.k * _dir(360 * i / max(1, 8 * ring))
+                if path.contains_point(p):
+                    cands.append((lambda hw, hh, p=p: p, ring * 1.5 + (40 if near_labels(p) else 0)))
+        role = obj.get("label_role", obj.get("role", "given"))
+        self._choose(cands, obj["label"], f"region {obj['id']}", 4, self.label_color(role))
+
+    def draw_lines(self):
+        k, st = self.k, self.st
+        for lid, L in self.sc.lines.items():
+            obj = self.sc.objects[lid]
+            if not obj.get("show", True):
+                continue
+            rs = self.role(obj.get("role", "given"))
+            if obj.get("thin"):          # dense graphs: thinner edges
+                rs["linewidth"] = self.st["lines"]["internal_pt"]
+            if obj.get("dashed"):        # e.g. a game not played, an uncoloured edge: dashed in the role's colour
+                rs["linestyle"] = (0, tuple(self.st["roles"]["auxiliary"]["dash_pt"]))
+            d = unit(L["q"] - L["p"])
+            if L["kind"] == "vector":
+                self._vector(lid, L, rs)
+                if obj.get("label") is not None:
+                    self.queue.append((3, self._segment_label, (obj, "segment", L["p"], L["q"])))
+                continue
+            if L["kind"] == "segment":
+                a, b = L["p"], L["q"]
+            elif L["kind"] == "tangent_line":
+                a, b = L["draw"]
+            else:
+                seg = _clip(L["p"], d, self.clipbox, ray=L["kind"] == "ray")
+                if seg is None:
+                    continue
+                a, b = seg
+            self._line(a, b, rs, z=3.5 if obj.get("role", "given").startswith("highlight") else 3)
+
+            n_div = obj.get("divisions", 0)
+            if n_div and n_div > 1 and L["kind"] == "segment":
+                # division points of the segment (felező-, harmadoló-, negyedelőpontok): a short
+                # tick across the segment at each of them, also where no point is named
+                nrm = rot90(d)
+                tl = st["axes"]["number_tick_length_pt"] * k / 2   # as the ticks marking numbered points on the axes
+                tick_rs = dict(self.role("internal"), color=rs["color"])
+                for j in range(1, n_div):
+                    c = a + (b - a) * j / n_div
+                    self._line(c - tl * nrm, c + tl * nrm, tick_rs, z=4)
+
+            n_ticks = obj.get("ticks", 0)
+            if n_ticks:
+                mid, nrm = (a + b) / 2, rot90(d)
+                tl, sp = st["ticks"]["length_pt"] * k / 2, st["ticks"]["spacing_pt"] * k
+                tick_rs = dict(self.role("internal"), color=rs["color"])
+                for i in range(n_ticks):
+                    c = mid + (i - (n_ticks - 1) / 2) * sp * d
+                    self._line(c - tl * nrm, c + tl * nrm, tick_rs, z=4)
+
+            if obj.get("label") is not None:
+                self.queue.append((3, self._segment_label, (obj, L["kind"], a, b)))
+
+    def _vector(self, lid, L, rs):
+        """Arrow with a filled triangular head (guide rule 53); its start is marked with a short
+        perpendicular tick in the vector's colour (in place of the guide's dot, rule 51)."""
+        vc = self.st["vector"]
+        k = self.k
+        p, q = L["p"], L["q"]
+        d = unit(q - p)
+        hl, hw = vc["head_length_pt"] * k, vc["head_width_pt"] / 2 * k
+        base = q - hl * d
+        self._plot([p[0], base[0]], [p[1], base[1]], rs, 3.6)
+        self.ax.add_patch(Polygon([q, base + hw * rot90(d), base - hw * rot90(d)], closed=True,
+                                  facecolor=rs["color"], edgecolor="none", zorder=3.6))
+        self.obstacles += [("seg", p, q)]
+        # the start is marked with a short perpendicular tick in the vector's colour (not a dot)
+        tl = vc["start_tick_pt"] / 2 * k
+        n = rot90(d)
+        self._plot([p[0] - tl * n[0], p[0] + tl * n[0]], [p[1] - tl * n[1], p[1] + tl * n[1]],
+                   dict(rs, linestyle="solid"), 3.6)
+        self.obstacles.append(("seg", p - tl * n, p + tl * n))
+
+    def _touches_other(self, P, lid):
+        tol = 1e-6 * (1 + float(np.hypot(*P)))
+        if self.sc.axes is not None and (abs(P[0]) < tol or abs(P[1]) < tol):
+            return True
+        for oid, L in self.sc.lines.items():
+            if oid == lid or not self.sc.visible(oid):
+                continue
+            a, b = L.get("draw", (L["p"], L["q"]))
+            d = b - a
+            if abs(cross(unit(d), P - a)) < tol:
+                t = float(np.dot(P - a, d) / np.dot(d, d))
+                if L["kind"] not in ("segment", "vector") or -1e-9 <= t <= 1 + 1e-9:
+                    return True
+        for poly in self.sc.polygons.values():
+            for a, b in zip(poly, poly[1:] + poly[:1]):
+                d = b - a
+                t = float(np.dot(P - a, d) / np.dot(d, d))
+                if abs(cross(unit(d), P - a)) < tol and -1e-9 <= t <= 1 + 1e-9:
+                    return True
+        return any(abs(np.hypot(*(P - c)) - r) < tol for c, r in self.sc.circles.values())
+
+    def _segment_label(self, obj, kind, a, b):
+        d, n = unit(b - a), rot90(unit(b - a))
+        gap_pt = self.st["labels"]["segment_gap_pt"]
+        gap = gap_pt * self.k
+        if kind == "segment":   # rule 41: centred; slide only if the centre is blocked
+            ts = [0.5, 0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.26, 0.74, 0.2, 0.8]
+            side = obj.get("label_side")
+            pref = n if (side == "left" or (side is None and np.dot((a + b) / 2 - self.centroid, n) >= 0)) else -n
+        else:
+            ts = [0.93, 0.87, 0.8, 0.72]
+            pref = n if np.dot(b - self.centroid, n) >= 0 else -n
+        cands = []
+        for i, t in enumerate(ts):
+            for s, pen in ((pref, 0), (-pref, 4)):
+                for j, extra in enumerate((0, 2, 4)):   # stay within the guide's 15-25 px offset
+                    base = a + t * (b - a)
+                    cands.append((lambda hw, hh, base=base, s=s, e=extra * self.k:
+                                  base + s * (gap + e + self._support(s, hw, hh)), pen + i * 4 + j * 2))
+        self._choose(cands, obj["label"], f"segment {obj['id']}", gap_pt,
+                     self.label_color(obj.get("role", "given")), own_seg=(a, b) if kind == "segment" else None)
+
+    def _angle_geometry(self, o):
+        V = self.sc.point(o["vertex"])
+        u, w = unit(self.sc.point(o["from"]) - V), unit(self.sc.point(o["to"]) - V)
+        deg = math.degrees(math.atan2(abs(cross(u, w)), float(np.dot(u, w))))
+        start, sweep = angle_of(u), (angle_of(w) - angle_of(u)) % 360
+        if sweep > 180:
+            start, sweep = angle_of(w), 360 - sweep
+        mark = o.get("mark", "auto")
+        if mark == "auto":
+            mark = "right" if abs(deg - 90) < 1e-3 else "arc"
+        n = 1 if mark == "right" else o.get("arcs", 1)
+        return V, u, w, deg, start, sweep, mark, n
+
+    def _angle_radii(self):
+        """Arc radius per angle mark. Marks sharing a vertex and overlapping in direction are
+        nested: the wider angle goes outside the narrower one by nest_step_pt."""
+        acfg = self.st["angle"]
+        marks = [(i, o) + self._angle_geometry(o) for i, o in enumerate(self.sc.decor) if o["type"] == "angle"]
+        radii = {}
+
+        def overlaps(s1, w1, s2, w2):
+            small, big = ((s1, w1), (s2, w2)) if w1 <= w2 else ((s2, w2), (s1, w1))
+            return any(0 < (small[0] + small[1] * f - big[0]) % 360 < big[1] for f in np.linspace(0.02, 0.98, 25))
+
+        def adjacent(s1, w1, s2, w2):      # side by side, sharing an arm
+            ends1, ends2 = (s1 % 360, (s1 + w1) % 360), (s2 % 360, (s2 + w2) % 360)
+            return any(min(abs(a - b), 360 - abs(a - b)) < 1e-6 for a in ends1 for b in ends2)
+
+        labelled = {}
+        for m in sorted(marks, key=lambda m: (m[7], m[0])):      # narrowest first
+            labelled[m[0]] = m[1].get("label") is not None
+            i, o, V, u_, w_, deg, start, sweep, _, n = m
+            r = self.arc_radius_pt(deg)
+            r = max(r, self._label_fit_radius(o, deg, u_, w_))
+            others = [(radii[j][0], radii[j][1], radii[j][2], labelled[j]) for j in radii]
+            for _ in range(3):             # settle against all earlier marks at this vertex
+                for r_in, n_in, (V2, s2, w2), lab_in in others:
+                    if np.hypot(*(V - V2)) > 1e-9:
+                        continue
+                    outer_in = r_in + (n_in - 1) * acfg["mark_spacing_pt"]
+                    if overlaps(start, sweep, s2, w2):
+                        # an enclosing angle goes outside; if the inner one has a label, far enough
+                        # out that the inner label fits between the two arcs
+                        room = 1.5 * self.font + self.st["angle"]["label_gap_pt"] if lab_in else 0
+                        r = max(r, outer_in + acfg["nest_step_pt"] + room)
+                    elif adjacent(start, sweep, s2, w2) and abs(r - r_in) < acfg["adjacent_step_pt"]:
+                        # processed narrowest first: this one is the wider, so it goes inside
+                        r = max(acfg["min_radius_pt"], r_in - acfg["adjacent_step_pt"])
+            radii[i] = (r, n, (V, start, sweep))
+        return {i: v[0] for i, v in radii.items()}
+
+    def draw_decor(self):
+        sc, st, k = self.sc, self.st, self.k
+        acfg = st["angle"]
+        radii = self._angle_radii()
+        for idx, o in enumerate(sc.decor):
+            rs = self.role(o.get("role", "highlight" if o["type"] == "arc" else "given"))
+            color = rs["color"]
+            if o["type"] == "arc":
+                ctr, r = sc.circle(o["circle"])
+                t1, t2 = angle_of(sc.point(o["from"]) - ctr), angle_of(sc.point(o["to"]) - ctr)
+                sweep = (t2 - t1) % 360
+                self.ax.add_patch(Arc(ctr, 2 * r, 2 * r, theta1=t1, theta2=t2, zorder=4, color=color,
+                                      linewidth=rs["linewidth"] + st["lines"]["overdraw_pt"]))
+                if o.get("label") is not None:
+                    self.queue.append((2, self._arc_label, (o, ctr, r, t1, sweep)))
+                continue
+
+            V, u, w, deg, start, sweep, mark, n = self._angle_geometry(o)
+            lw = st["lines"]["primary_pt"]                  # rule 48
+            base_r = radii[idx]
+            for i in range(n):
+                rr = (base_r + i * acfg["mark_spacing_pt"]) * k
+                self.ax.add_patch(Arc(V, 2 * rr, 2 * rr, theta1=start, theta2=start + sweep,
+                                      color=color, linewidth=lw, capstyle="butt", zorder=5))
+                self.obstacles.append(("arc", V, rr, start, sweep))
+            if mark == "right":                             # rules 46-47: arc + centred dot
+                dot = V + _dir(start + sweep / 2) * base_r * 0.5 * k
+                self.ax.plot(dot[0], dot[1], "o", markersize=acfg["right_angle_dot_pt"], color=color,
+                             markeredgewidth=0, zorder=6)
+                self.obstacles.append(("point", dot, acfg["right_angle_dot_pt"] / 2 * k))
+            r_out = base_r + (n - 1) * acfg["mark_spacing_pt"]
+            if o.get("arrow"):     # turning direction: filled head at the 'to' end of the arc
+                vc = st["vector"]
+                end_ang = angle_of(w)
+                ccw = abs(((end_ang - start) % 360) - sweep) < 1e-6   # 'to' is at the ccw end
+                tip = V + _dir(end_ang) * base_r * k
+                tang = rot90(_dir(end_ang)) * (1 if ccw else -1)
+                hl, hw2 = vc["head_length_pt"] * k, vc["head_width_pt"] / 2 * k
+                bse = tip - hl * tang
+                self.ax.add_patch(Polygon([tip, bse + hw2 * _dir(end_ang), bse - hw2 * _dir(end_ang)], closed=True,
+                                          facecolor=color, edgecolor="none", zorder=5.5))
+
+            label = o.get("label")
+            if label is not None:
+                if label == "value":
+                    v = f"{round(deg)}" if abs(deg - round(deg)) < 0.05 else f"{deg:.1f}"
+                    label = v + r"\degree"
+                self.queue.append((1, self._angle_label, (o, V, start, sweep, r_out, label)))
+
+    def arc_radius_pt(self, deg):
+        """Uniform radius from the threshold up; narrower angles get a proportionally
+        larger arc (linear growth, capped), so the mark and its label stay readable."""
+        a = self.st["angle"]
+        thr, full, cap = a["narrow_threshold_deg"], a["narrow_full_scale_deg"], a["narrow_max_scale"]
+        if deg >= thr:
+            return a["radius_pt"]
+        f = min(1.0, (thr - deg) / (thr - full))
+        return a["radius_pt"] * (1 + (cap - 1) * f)
+
+    def _label_fit_radius(self, o, deg, u, w):
+        """For a labelled narrow angle: the arc radius at which the label, placed just outside the
+        arc, still fits inside the angle. Without this the label ends up far beyond a small arc."""
+        label = o.get("label")
+        if label is None or deg >= 90:
+            return 0.0
+        text = f"{round(deg)}\\degree" if label == "value" else str(label)
+        hw, hh = self._measure(tex(text, self.st))
+        hw, hh = hw / self.k, hh / self.k                       # points
+        half = math.radians(deg / 2)
+        rho = 0.85 * math.hypot(hw, hh)                         # the label's footprint as a circle
+        clear = self.st["angle"]["fit_clearance_pt"]          # arc sizing keeps its own margins,
+        d_fit = (rho + clear) / math.sin(half)                  # so label tweaks never change arcs
+        r_fit = d_fit - rho - self.st["angle"]["fit_gap_pt"]
+        # never longer than about half of the shorter arm
+        V = self.sc.point(o["vertex"])
+        arms = min(np.hypot(*(self.sc.point(o["from"]) - V)), np.hypot(*(self.sc.point(o["to"]) - V))) / self.k
+        return max(0.0, min(r_fit, 0.5 * arms))
+
+    def _angle_label(self, o, V, start, sweep, r_out, label):
+        """Keep the label close to its arc: try many directions inside the angle, and only
+        move outward when nothing near the arc is free."""
+        gap_pt = self.st["angle"]["label_gap_pt"]
+        cands = []
+        for f in np.linspace(0.1, 0.9, 17):
+            dvec = _dir(start + f * sweep)
+            for j in range(int(7 * self.font / 2)):
+                dist = (r_out + gap_pt + 2 * j) * self.k
+                cands.append((lambda hw, hh, dvec=dvec, dist=dist: V + dvec * (dist + self._support(dvec, hw, hh)),
+                              abs(f - 0.5) * 8 + j * 1.5))
+        if sweep < self.st["angle"]["narrow_label_outside_deg"]:
+            # last resort only: if nothing inside the angle is free, the label may sit just outside
+            # the arc, beside one of its ends (the arc radius is normally chosen so it fits inside)
+            for i, off in enumerate((25, 40, 60)):        # degrees beyond either end of the arc
+                for direction in (start - off, start + sweep + off):
+                    dvec = _dir(direction)
+                    for j in range(6):
+                        dist = (r_out * 0.8 + gap_pt + 2 * j) * self.k
+                        cands.append((lambda hw, hh, dvec=dvec, dist=dist:
+                                      V + dvec * (dist + self._support(dvec, hw, hh)), 40 + i * 2 + j * 1.5))
+        self._choose(cands, label, f"angle at {o['vertex']}", self.st["angle"]["label_clearance_pt"],
+                     self.label_color(o.get("role", "given")))
+
+    def _arc_label(self, o, ctr, r, t1, sweep):
+        gap_pt = self.st["labels"]["segment_gap_pt"]
+        cands = []
+        for f in (0.5, 0.4, 0.6, 0.3, 0.7):
+            dvec = _dir(t1 + f * sweep)
+            for j in range(6):
+                dist = r + (gap_pt + 2 * j) * self.k
+                cands.append((lambda hw, hh, dvec=dvec, dist=dist: ctr + dvec * (dist + self._support(dvec, hw, hh)),
+                              abs(f - 0.5) * 12 + j * 0.5))
+        self._choose(cands, o["label"], "arc", gap_pt, self.label_color(o.get("role", "highlight")))
+
+    # ------------------------------------------------------------ points
+    def _incident(self, pid):
+        """Directions used around a point, the colours of elements meeting there, outward normal."""
+        sc = self.sc
+        P = sc.points[pid]
+        occ, colors, outward = [], set(), None
+        tol = 1e-6 * (1 + float(np.hypot(*P)))
+        segs = []
+        for lid, L in sc.lines.items():
+            if sc.visible(lid):
+                segs.append((L["kind"], *L.get("draw", (L["p"], L["q"])), sc.objects[lid].get("role", "given")))
+        for pgid, poly in sc.polygons.items():
+            if sc.visible(pgid):
+                closed = poly + [poly[0]]
+                segs += [("segment", a, b, sc.objects[pgid].get("role", "given")) for a, b in zip(closed, closed[1:])]
+        for kind, p, q, role in segs:
+            length = float(np.hypot(*(q - p)))
+            dd = (q - p) / length
+            if abs(cross(dd, P - p)) > tol:
+                continue
+            t = float(np.dot(P - p, dd))
+            seglike = kind in ("segment", "vector")
+            if (seglike and not -tol <= t <= length + tol) or (kind == "ray" and t < -tol):
+                continue
+            colors.add(self.st["roles"][role]["color"])
+            if not seglike or t > tol:
+                occ.append(-dd)
+            if not seglike or t < length - tol:
+                occ.append(dd)
+        for gid, paths in getattr(self, "graph_paths", {}).items():
+            if not sc.visible(gid):
+                continue
+            f = sc.graphs[gid]["f"]
+            y = f(P[0])
+            if np.isfinite(y) and abs(y - P[1]) < 1e-6 * (1 + abs(y)):
+                from geometry import derivative
+                m = derivative(f, P[0])
+                if np.isfinite(m):
+                    d = unit(np.array([1.0, m]))
+                    occ += [d, -d]
+                colors.add(self.st["roles"][sc.objects[gid].get("role", "given")]["color"])
+        for cid, (ctr, r) in sc.circles.items():
+            v = P - ctr
+            dv = float(np.hypot(*v))
+            if dv > 1e-9 and abs(dv - r) < 1e-6 * max(1.0, r):
+                occ += [rot90(v / dv), -rot90(v / dv)]
+                outward = v / dv
+                if sc.visible(cid):
+                    colors.add(self.st["roles"][sc.objects[cid].get("role", "given")]["color"])
+        for pgid, obj in sc.objects.items():
+            if obj.get("type") == "polygon" and pid in obj["vertices"] and outward is None:
+                cen = np.mean(sc.polygons[pgid], axis=0)
+                if np.hypot(*(P - cen)) > 1e-9:
+                    outward = unit(P - cen)
+        for o in sc.decor:
+            if o["type"] == "angle" and o["vertex"] == pid:
+                b = unit(sc.point(o["from"]) - P) + unit(sc.point(o["to"]) - P)
+                if np.hypot(*b) > 1e-9:
+                    occ.append(unit(b))
+        return occ, colors, outward
+
+    def _point_label(self, pid, label, color=None):
+        P = self.sc.points[pid]
+        obj = self.sc.objects[pid]
+        occ, _, outward = self._incident(pid)
+        gap_pt = self.st["labels"]["point_gap_pt"]
+        base = (self.st["point"]["diameter_pt"] / 2 + gap_pt) * self.k
+        dirs = [_dir(obj["label_dir_deg"])] if "label_dir_deg" in obj else [_dir(10 * i) for i in range(36)]
+        ohw, ohh = self._measure(tex(label if isinstance(label, str) else "".join(p[0] for p in label), self.st))
+
+        def crowded(c):    # right next to another label (e.g. an axis number), it would read as one label
+            return any(max(abs(c[0] - b[0]) - bw - ohw, abs(c[1] - b[1]) - bh - ohh) < 0.5 * self.font * self.k
+                       for b, bw, bh in self.boxes)
+        cands = []
+        for d in dirs:
+            ang = min((math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(d, o)))))) for o in occ),
+                      default=90.0)
+            bonus = ang + (20 * float(np.dot(d, outward)) if outward is not None else 0)
+            bonus += 1e-3 * float(np.dot(d, [0.7071, 0.7071]))
+            for j, extra in enumerate((0, 5, 10)):
+                centre = P + d * self._box_offset(d, ohw, ohh, base + extra * self.k)
+                cands.append((lambda hw, hh, d=d, e=extra * self.k: P + d * self._box_offset(d, hw, hh, base + e),
+                              -bonus * 0.3 + j * 8 + (25 if crowded(centre) else 0)))
+        self._choose(cands, label, f"point {pid}", gap_pt, color)
+
+    def _wants_dot(self, pid):
+        """Dots mark points that matter as points. A polygon vertex that is only a corner of its
+        own polygon gets none; it gets one if it lies on another line, circle or graph, if the
+        figure has coordinate axes, or if the point itself is sought (highlight role)."""
+        obj = self.sc.objects[pid]
+        if "marker" in obj:
+            return obj["marker"] is not False
+        P = self.sc.points[pid]
+        for lid, L in self.sc.lines.items():     # a vector's start has its tick instead of a dot
+            if L["kind"] == "vector" and self.sc.visible(lid) and np.hypot(*(L["p"] - P)) < 1e-9:
+                return False
+        corners = [pg for pgid, pg in self.sc.objects.items()
+                   if pg.get("type") == "polygon" and self.sc.visible(pgid) and pid in pg["vertices"]]
+        if not corners or self.sc.axes is not None or obj.get("role", "given").startswith("highlight"):
+            return True
+        return self._on_other_element(pid)
+
+    def _on_other_element(self, pid):
+        sc = self.sc
+        P = sc.points[pid]
+        tol = 1e-6 * (1 + float(np.hypot(*P)))
+        for lid, L in sc.lines.items():
+            if not sc.visible(lid):
+                continue
+            a, b = L.get("draw", (L["p"], L["q"]))
+            d = b - a
+            if abs(cross(unit(d), P - a)) > tol:
+                continue
+            t = float(np.dot(P - a, d) / np.dot(d, d))
+            if L["kind"] in ("segment", "vector"):
+                if 1e-9 < t < 1 - 1e-9:          # passes through it (an end at the vertex does not count)
+                    return True
+            elif L["kind"] == "ray":
+                if t > 1e-9:
+                    return True
+            elif L["kind"] != "tangent_line" or abs(t) > 1e-9:
+                return True
+        for pgid, pg in sc.objects.items():      # inside a side of another polygon
+            if pg.get("type") != "polygon" or not sc.visible(pgid) or pid in pg["vertices"]:
+                continue
+            poly = sc.polygons[pgid]
+            for a, b in zip(poly, poly[1:] + poly[:1]):
+                d = b - a
+                t = float(np.dot(P - a, d) / np.dot(d, d))
+                if abs(cross(unit(d), P - a)) < tol and 1e-9 < t < 1 - 1e-9:
+                    return True
+        for cid, (c, rr) in sc.circles.items():
+            if abs(np.hypot(*(P - c)) - rr) > tol * max(1.0, rr):
+                continue
+            if sc.visible(cid):                  # a full circle through the vertex (cyclic polygon)
+                return True
+            for o in sc.decor:                   # an arc counts only if it passes through, not if it ends there
+                if o["type"] == "arc" and o["circle"] == cid:
+                    a0 = angle_of(sc.point(o["from"]) - c)
+                    sweep = (angle_of(sc.point(o["to"]) - c) - a0) % 360
+                    s = (angle_of(P - c) - a0) % 360
+                    if 1e-6 < s < sweep - 1e-6:
+                        return True
+        for gid, g in sc.graphs.items():
+            if sc.visible(gid):
+                y = g["f"](P[0])
+                if np.isfinite(y) and abs(y - P[1]) < tol * (1 + abs(y)):
+                    return True
+        return False
+
+    def draw_points(self):
+        st = self.st
+        black = st["roles"]["given"]["color"]
+        for pid, P in self.sc.points.items():
+            obj = self.sc.objects[pid]
+            if not obj.get("show", True):
+                continue
+            if self._wants_dot(pid):
+                # endpoints of a highlighted segment/arc take its colour; otherwise rule 52:
+                # the colour of the elements meeting here, black if mixed
+                _, colors, _ = self._incident(pid)
+                color = self._point_highlight(pid) or self._highlight_endpoint_color(pid) \
+                    or (colors.pop() if len(colors) == 1 else black)
+                if obj.get("marker") == "open":   # hollow dot: an excluded endpoint or a hole
+                    self.ax.plot(P[0], P[1], "o", markersize=st["point"]["diameter_pt"] + 1,
+                                 markerfacecolor=st["canvas"]["background"], markeredgecolor=color,
+                                 markeredgewidth=st["lines"]["internal_pt"], zorder=6.5)
+                else:
+                    self.ax.plot(P[0], P[1], "o", markersize=st["point"]["diameter_pt"], color=color,
+                                 markeredgewidth=0, zorder=6)
+                self.obstacles.append(("point", P, st["point"]["diameter_pt"] / 2 * self.k))
+            label = obj.get("label", pid)
+            if label is not None:
+                self.queue.append((0, self._point_label, (pid, label, self._point_highlight(pid))))
+
+    # ------------------------------------------------------------ main
+    def render(self, out_base, formats=("svg", "png")):
+        st = self.st
+        self.family = setup_fonts(st)
+        plt.rcParams.update({
+            "mathtext.fontset": "custom",
+            "mathtext.rm": self.family,
+            "mathtext.it": f"{self.family}:italic",
+            "mathtext.bf": f"{self.family}:bold",
+            "mathtext.sf": st["labels"].get("paren_family") or self.family,
+            "mathtext.tt": self.family,
+            "mathtext.cal": f"{st['font'].get('greek_family') or self.family}:italic",
+            "font.family": self.family,
+            "lines.scale_dashes": False,
+            "svg.fonttype": "path",
+        })
+        add_angle_chords(self.sc)
+        self._apply_y_scale()
+        self._layout()
+        fig = plt.figure(figsize=(self.W, self.H))
+        fig.patch.set_facecolor(st["canvas"]["background"])
+        fig.patch.set_alpha(1.0)
+        self.ax = fig.add_axes([0, 0, 1, 1])
+        self.ax.set_xlim(self.box[0], self.box[1])
+        self.ax.set_ylim(self.box[2], self.box[3])
+        self.ax.axis("off")
+        self.draw_fills()
+        self.draw_venns()
+        self.draw_axes()
+        self.draw_circles()
+        self.draw_polygons()
+        self.draw_graphs()
+        self.draw_lines()
+        self.draw_decor()
+        self.draw_paths()
+        self.draw_points()
+        for _, fn, args in sorted(self.queue, key=lambda q: q[0]):
+            fn(*args)
+        for fmt in formats:
+            fig.savefig(f"{out_base}.{fmt}", dpi=st["canvas"]["dpi"], facecolor=st["canvas"]["background"],
+                        transparent=False)
+        plt.close(fig)
+        if self.family not in st["font"]["families"][:1]:
+            self.warnings.append(f"font '{st['font']['families'][0]}' not installed, used '{self.family}'")
+        return self.warnings
+
+
+def render(sc, style, out_base, formats=("svg", "png"), scale=1.0):
+    return Renderer(sc, style, scale).render(out_base, formats)

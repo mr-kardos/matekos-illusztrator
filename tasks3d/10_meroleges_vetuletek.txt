@@ -1,0 +1,1 @@
+Bizonyítsuk be, hogy egymásra merőleges egyeneseknek az egyikkel párhuzamos síkra való merőleges vetületei is merőlegesek egymásra (esetleg az egyik szár merőleges vetülete pont) és megfordítva, ha két egyenes közül az egyik párhuzamos egy síkkal, és a síkon való merőleges vetületeik merőlegesek, akkor a két egyenes merőleges.

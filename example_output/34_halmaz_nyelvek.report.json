@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "A",
+        "value": 20
+      },
+      "ok": true,
+      "actual": 20.0,
+      "expected": 20
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "N",
+        "value": 15
+      },
+      "ok": true,
+      "actual": 15.0,
+      "expected": 15
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "A∩N",
+        "value": 6
+      },
+      "ok": true,
+      "actual": 6.0,
+      "expected": 6
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "H",
+        "value": 32
+      },
+      "ok": true,
+      "actual": 32.0,
+      "expected": 32
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "(A∪N)'",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/34_halmaz_nyelvek.png",
+    "out/34_halmaz_nyelvek.svg"
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "F",
+        "value": 20
+      },
+      "ok": true,
+      "actual": 20.0,
+      "expected": 20
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "K",
+        "value": 16
+      },
+      "ok": true,
+      "actual": 16.0,
+      "expected": 16
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "U",
+        "value": 21
+      },
+      "ok": true,
+      "actual": 21.0,
+      "expected": 21
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "F∩K",
+        "value": 8
+      },
+      "ok": true,
+      "actual": 8.0,
+      "expected": 8
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "F∩U",
+        "value": 9
+      },
+      "ok": true,
+      "actual": 9.0,
+      "expected": 9
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "K∩U",
+        "value": 7
+      },
+      "ok": true,
+      "actual": 7.0,
+      "expected": 7
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "F∩K∩U",
+        "value": 5
+      },
+      "ok": true,
+      "actual": 5.0,
+      "expected": 5
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "H",
+        "value": 50
+      },
+      "ok": true,
+      "actual": 50.0,
+      "expected": 50
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "(F∪K∪U)'",
+        "value": 12
+      },
+      "ok": true,
+      "actual": 12.0,
+      "expected": 12
+    },
+    {
+      "check": {
+        "type": "set_count",
+        "venn": "V",
+        "expr": "(F\\(K∪U))∪(K\\(F∪U))∪(U\\(F∪K))",
+        "value": 24
+      },
+      "ok": true,
+      "actual": 24.0,
+      "expected": 24
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
+  "rendered": true,
+  "images": [
+    "out/35_halmaz_harom_sport.png",
+    "out/35_halmaz_harom_sport.svg"
+  ]
+}

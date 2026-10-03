@@ -1,0 +1,1 @@
+Egy kör középpontja egy derékszögű háromszög b hosszúságú befogójára illeszkedik. A kör érinti a c hosszúságú átfogót és az a hosszúságú befogó egyenesét is. Andrea szerint a kör sugara R_A = ab/(a + c), Petra szerint R_P = (ac − a²)/b. Bizonyítsa be, hogy Andrea képlete helyes!

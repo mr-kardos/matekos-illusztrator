@@ -1,0 +1,119 @@
+{
+  "dimension": 3,
+  "task": "Egy szabályos háromszög alapú egyenes hasáb alapéle 18 dm. Az egyik alapélen és a vele nem közös lapon fekvő szemközti csúcsponton átmenő síkmetszet az alaplappal 62,7°-os szöget zár be. Mekkora a térfogata?",
+  "solution": "Legyen az alaplap ABC, a fedőlap DEF (D az A, E a B, F a C fölött); a sík az AB élen és F-en megy át. AB felezőpontja T; CT ⊥ AB, és a három merőleges tétele szerint FT ⊥ AB is, így a metszet és az alaplap hajlásszöge az FTC szög: 62,7°. CT = 18·√3/2 = 9√3 ≈ 15,59 dm. Az FTC derékszögű háromszögben (C-nél derékszög) a hasáb magassága m = CF = 9√3·tg 62,7° ≈ 30,20 dm. Tₐ = 18²·√3/4 = 81√3 ≈ 140,30 dm², V = Tₐ·m ≈ 4237 dm³.",
+  "color_plan": "two steps: the base height CT (green), then the sought prism height m = CF (red), from which V follows; the section ABF and the angle 62,7° are given data; the right triangle FTC the solution works in carries the fill",
+  "objects": [
+    {
+      "id": "H",
+      "type": "regular_prism",
+      "n": 3,
+      "a": 18,
+      "height": 30.2021,
+      "edge_labels": {
+        "AB": "18",
+        "CF": "m"
+      },
+      "edge_roles": {
+        "CF": "highlight"
+      }
+    },
+    {
+      "id": "S",
+      "type": "section3d",
+      "solid": "H",
+      "plane": [
+        "A",
+        "B",
+        "F"
+      ],
+      "fill": false
+    },
+    {
+      "id": "T",
+      "type": "midpoint3d",
+      "of": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "CT",
+      "type": "segment3d",
+      "from": "C",
+      "to": "T",
+      "role": "highlight_green"
+    },
+    {
+      "id": "FT",
+      "type": "segment3d",
+      "from": "F",
+      "to": "T",
+      "role": "internal"
+    },
+    {
+      "id": "FTC",
+      "type": "polygon3d",
+      "vertices": [
+        "F",
+        "T",
+        "C"
+      ],
+      "outline": false
+    },
+    {
+      "type": "angle3d",
+      "vertex": "T",
+      "from": "C",
+      "to": "F",
+      "label": "62,7°"
+    },
+    {
+      "type": "angle3d",
+      "vertex": "C",
+      "from": "T",
+      "to": "F",
+      "role": "hint"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "plane_plane_angle",
+      "planes": [
+        [
+          "A",
+          "B",
+          "F"
+        ],
+        [
+          "A",
+          "B",
+          "C"
+        ]
+      ],
+      "deg": 62.7
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "T"
+      ],
+      "value": 15.588
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "F"
+      ],
+      "value": 30.202
+    },
+    {
+      "type": "volume",
+      "solid": "H",
+      "value": 4237.2
+    }
+  ]
+}

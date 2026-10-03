@@ -1,0 +1,1 @@
+Legyen p valós paraméter. Tekintsük a valós számok halmazán értelmezett f függvényt, amelynek hozzárendelési szabálya: f(x) = −3x³ + (p − 3)x² + p²x − 6.

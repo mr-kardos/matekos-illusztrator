@@ -1,0 +1,1 @@
+Adott az x² + 2y = 16 egyenletű parabola és az x² + (y − 3)² = 9 egyenletű kör. Határozza meg a parabola és az x tengely által közrezárt korlátos síkidom területét!

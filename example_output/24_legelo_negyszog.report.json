@@ -1,0 +1,109 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "C"
+        ],
+        "value": 170.006
+      },
+      "ok": true,
+      "actual": 170.005787,
+      "expected": 170.006
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "A",
+          "D"
+        ],
+        "value": 150.007
+      },
+      "ok": true,
+      "actual": 150.006558,
+      "expected": 150.007
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC",
+          "ACD"
+        ],
+        "value": 9453.95
+      },
+      "ok": true,
+      "actual": 9453.950309,
+      "expected": 9453.95
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "cx": 160.924474543,
+    "cy": 54.820443978,
+    "dx": 102.527387115,
+    "dy": 109.499326373
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 65
+      },
+      "ok": true,
+      "actual": 65.0,
+      "target": 65
+    },
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "C",
+        "to": "A",
+        "deg": 122.5
+      },
+      "ok": true,
+      "actual": 122.5,
+      "target": 122.5
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "C",
+          "D"
+        ],
+        "value": 80
+      },
+      "ok": true,
+      "actual": 80.0,
+      "target": 80
+    },
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "D",
+        "from": "A",
+        "to": "C",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "target": 90
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/24_legelo_negyszog.png",
+    "out/24_legelo_negyszog.svg"
+  ]
+}

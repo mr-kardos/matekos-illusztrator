@@ -1,0 +1,17 @@
+{
+  "dimension": 3,
+  "task": "Egy gömb felszíne 100π cm². Mekkora a gömb sugara és térfogata?",
+  "solution": "A = 4r²π = 100π, így r² = 25, r = 5 cm. V = 4r³π/3 = 500π/3 ≈ 523,60 cm³.",
+  "color_plan": "the sought radius r red, drawn from the centre O to the equator",
+  "objects": [
+    { "id": "G", "type": "sphere", "r": 5, "center_name": "O" },
+    { "id": "P", "type": "point_on_circle3d", "solid": "G", "circle": "equator", "angle_deg": -20, "label": null },
+    { "id": "OP", "type": "segment3d", "from": "O", "to": "P", "role": "highlight", "label": "r" }
+  ],
+  "constraints": [],
+  "checks": [
+    { "type": "length", "of": ["O", "P"], "value": 5 },
+    { "type": "surface", "solid": "G", "value": 314.159 },
+    { "type": "volume", "solid": "G", "value": 523.60 }
+  ]
+}

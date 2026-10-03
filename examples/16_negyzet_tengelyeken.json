@@ -1,0 +1,218 @@
+{
+  "task": "Egy ABCD négyzet A csúcsa a koordinátarendszer y tengelyére, szomszédos B csúcsa pedig a koordinátarendszer x tengelyére illeszkedik. Egy ilyen négyzet középpontja a (7; 7) pont. A négyzet oldala 10 egység hosszú. Számítsa ki a négyzet koordinátatengelyekre illeszkedő két csúcsának koordinátáit!",
+  "solution": "Legyen A(0; a), B(b; 0). Az AB vektor (b; −a), az AD vektor ennek +90°-os elforgatottja: (a; b). A középpont M = A + (AB + AD)/2 = ((a + b)/2; (a + b)/2) = (7; 7), így a + b = 14. Az oldal: a² + b² = 100. Ebből ab = 48, a és b a t² − 14t + 48 = 0 gyökei: 6 és 8. Két megoldás: A(0; 6), B(8; 0) vagy A(0; 8), B(6; 0) (egymás tükörképei az y = x egyenesre).",
+  "color_plan": "the two sought vertices of one square are red; the second solution (mirror image) is dashed with its vertices also red",
+  "variables": {
+    "a": 5.5,
+    "b": 8.5,
+    "a2": 8.5,
+    "b2": 5.5
+  },
+  "objects": [
+    {
+      "type": "axes",
+      "tick": 1,
+      "labels": {
+        "x": [
+          6,
+          8
+        ],
+        "y": [
+          6,
+          8
+        ]
+      }
+    },
+    {
+      "id": "M",
+      "type": "point",
+      "at": [
+        7,
+        7
+      ],
+      "label": "M(7;7)"
+    },
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        0,
+        "a"
+      ],
+      "role": "highlight"
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        "b",
+        0
+      ],
+      "role": "highlight"
+    },
+    {
+      "id": "C",
+      "type": "reflect_point",
+      "of": "A",
+      "center": "M"
+    },
+    {
+      "id": "D",
+      "type": "reflect_point",
+      "of": "B",
+      "center": "M"
+    },
+    {
+      "id": "ABCD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "label": "10"
+    },
+    {
+      "id": "AC",
+      "type": "segment",
+      "from": "A",
+      "to": "C",
+      "role": "auxiliary"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "role": "hint"
+    },
+    {
+      "id": "A2",
+      "type": "point",
+      "at": [
+        0,
+        "a2"
+      ],
+      "role": "highlight",
+      "label": "A'"
+    },
+    {
+      "id": "B2",
+      "type": "point",
+      "at": [
+        "b2",
+        0
+      ],
+      "role": "highlight",
+      "label": "B'"
+    },
+    {
+      "id": "C2",
+      "type": "reflect_point",
+      "of": "A2",
+      "center": "M",
+      "label": "C'"
+    },
+    {
+      "id": "D2",
+      "type": "reflect_point",
+      "of": "B2",
+      "center": "M",
+      "label": "D'"
+    },
+    {
+      "id": "Q2",
+      "type": "polygon",
+      "vertices": [
+        "A2",
+        "B2",
+        "C2",
+        "D2"
+      ],
+      "role": "auxiliary",
+      "fill": false
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "B"
+      ],
+      "value": 10
+    },
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "C"
+      ],
+      "value": 10
+    },
+    {
+      "type": "length",
+      "of": [
+        "A2",
+        "B2"
+      ],
+      "value": 10
+    },
+    {
+      "type": "length",
+      "of": [
+        "B2",
+        "C2"
+      ],
+      "value": 10
+    }
+  ],
+  "checks": [
+    {
+      "type": "coords",
+      "point": "A",
+      "value": [
+        0,
+        6
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "B",
+      "value": [
+        8,
+        0
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "A2",
+      "value": [
+        0,
+        8
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "B2",
+      "value": [
+        6,
+        0
+      ]
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "deg": 90
+    }
+  ]
+}

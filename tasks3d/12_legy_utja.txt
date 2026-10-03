@@ -1,0 +1,1 @@
+Egy a élű kocka egyik élén (nem csúcsponton) ül egy légy. A lehető legrövidebb útvonalat keresi, amely a kocka minden lapján áthaladva visszavezet a kiindulási ponthoz. Mekkora ez a legrövidebb útvonal?

@@ -1,0 +1,83 @@
+{
+  "task": "Legyen p valós paraméter. Tekintsük a valós számok halmazán értelmezett f függvényt, amelynek hozzárendelési szabálya: f(x) = −3x³ + (p − 3)x² + p²x − 6.",
+  "solution": "A szöveg kérdést nem tartalmaz, ezért a leírt helyzetet ábrázoljuk: a harmadfokú függvénycsalád grafikonját néhány paraméterértékre (p = −3, 0, 3). Minden p-re f(0) = −6, tehát minden grafikon átmegy a (0; −6) ponton. p = 3 esetén f(x) = −3x³ + 9x − 6 = −3(x − 1)²(x + 2): az x = 1 kettős gyök (érintési pont), x = −2 egyszeres gyök.",
+  "color_plan": "three graphs of the family: red, blue, green with matching labels; the common point is a black hint",
+  "objects": [
+    {
+      "type": "axes",
+      "tick": {
+        "x": 1,
+        "y": 5
+      },
+      "y_scale": 0.16,
+      "window": [
+        -2.7,
+        2.3,
+        -19,
+        14
+      ]
+    },
+    {
+      "id": "fa",
+      "type": "graph",
+      "expr": "-3*x**3 + (-3 - 3)*x**2 + 9*x - 6",
+      "label": "p = -3",
+      "role": "highlight"
+    },
+    {
+      "id": "fb",
+      "type": "graph",
+      "expr": "-3*x**3 - 3*x**2 - 6",
+      "label": "p = 0",
+      "role": "highlight_blue"
+    },
+    {
+      "id": "fc",
+      "type": "graph",
+      "expr": "-3*x**3 + 9*x - 6",
+      "label": "p = 3",
+      "role": "highlight_green"
+    },
+    {
+      "id": "K",
+      "type": "point_on_graph",
+      "graph": "fb",
+      "x": 0,
+      "role": "hint",
+      "label": "(0;-6)"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "function_value",
+      "graph": "fa",
+      "x": 0,
+      "value": -6
+    },
+    {
+      "type": "function_value",
+      "graph": "fb",
+      "x": 0,
+      "value": -6
+    },
+    {
+      "type": "function_value",
+      "graph": "fc",
+      "x": 0,
+      "value": -6
+    },
+    {
+      "type": "function_value",
+      "graph": "fc",
+      "x": 1,
+      "value": 0
+    },
+    {
+      "type": "function_value",
+      "graph": "fc",
+      "x": -2,
+      "value": 0
+    }
+  ]
+}

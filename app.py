@@ -1,0 +1,680 @@
+"""Matekos Illusztrátor - web interface.
+
+    python start_app.py        (or double-click start_app.bat)
+
+Layout: a header band (title, available credits), a category selector, the task box with an
+optional own solution, the "Generál!" button, and the result as a thread: the figure with its
+actions, then every modification and its new figure. The sidebar lists the user's own figures;
+"Könyvtár" opens all figures of all users. Interface texts are Hungarian; code and logs English.
+
+Settings for hosting (environment variables or Streamlit secrets):
+  ANTHROPIC_API_KEY    the API key (required)
+  APP_PASSWORD         if set, the page asks for a name and this password first
+  ANTHROPIC_ADMIN_KEY  optional: the credit counter then uses the organization's billed costs
+"""
+import datetime
+import glob
+import json
+import os
+import re
+import shutil
+import uuid
+from types import SimpleNamespace
+
+import streamlit as st
+
+import store as _store
+from billing import balance
+from fields import FIELD_HELP, FIELDS
+from pipeline_core import edit_figure, illustrate_task, load_config
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RESULTS = os.path.join(HERE, "results", "web")
+NAME = "abra"
+RED = "#DA291C"
+FIELD_ORDER = ["geometry", "3d", "functions", "graphs", "sets"]
+FIELD_ICON = {"geometry": ":material/change_history:", "3d": ":material/deployed_code:",
+              "functions": ":material/show_chart:", "graphs": ":material/hub:", "sets": ":material/join_inner:"}
+
+st.set_page_config(page_title="Matekos Illusztrátor", page_icon=":material/functions:", layout="wide")
+
+CSS = f"""
+<style>
+/* header band */
+.st-key-topband {{ border-bottom: 3px solid {RED}; padding: .2rem 0 .6rem 0; margin-bottom: 1rem; }}
+.mi-title {{ text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 2.4rem;
+            font-weight: 700; color: {RED}; margin: .2rem 0 0 0; letter-spacing: .02em; }}
+.mi-deco {{ display: flex; align-items: center; height: 100%; }}
+.mi-credit {{ text-align: right; line-height: 1.15; }}
+.mi-credit .num {{ font-size: 1.7rem; font-weight: 700; color: {RED}; }}
+.mi-credit .lbl {{ font-size: .82rem; color: #555; }}
+/* category selector: one light pill, the chosen tab a red pill with white text */
+.st-key-catbar {{ background: #F1F1F1; border-radius: 999px; padding: 5px 8px; }}
+.st-key-catbar [data-testid="stHorizontalBlock"] {{ gap: .3rem; }}
+.st-key-catbar button {{ border-radius: 999px !important; border: none !important; box-shadow: none !important;
+                        min-height: 2.4rem; font-weight: 600; }}
+.st-key-catbar button[kind="secondary"], .st-key-catbar [data-testid="stBaseButton-secondary"] {{
+    background: transparent !important; color: #333 !important; }}
+.st-key-catbar button[kind="secondary"]:hover, .st-key-catbar [data-testid="stBaseButton-secondary"]:hover {{
+    background: #E4E4E4 !important; }}
+.st-key-catbar button[kind="primary"], .st-key-catbar [data-testid="stBaseButton-primary"] {{
+    background: {RED} !important; color: #FFFFFF !important; }}
+.mi-subfields {{ text-align: center; color: #555; font-size: .95rem; margin: .5rem 0 1rem 0; }}
+/* no "Ctrl+Enter to apply" hint: generating starts only with the button */
+[data-testid="InputInstructions"] {{ display: none; }}
+/* the generate button */
+.st-key-genbtn button, .st-key-modgen button {{ min-width: 12rem; font-size: 1.05rem; font-weight: 700; }}
+/* a modification request in the thread */
+.mi-request {{ background: #F6F6F6; border-left: 4px solid {RED}; border-radius: 6px; padding: .5rem .8rem;
+              margin: 1rem 0 .4rem 0; }}
+.mi-cost {{ text-align: right; color: #555; font-size: .9rem; padding-top: .45rem; }}
+/* sidebar: the library button stays at the bottom */
+.st-key-history {{ height: calc(100vh - 15.5rem); overflow-y: auto; padding-right: .2rem; }}
+.st-key-libbar {{ background: inherit; padding: .6rem 0 .2rem 0; border-top: 1px solid #E2E2E2; margin-top: .4rem; }}
+.st-key-history button {{ text-align: left; justify-content: flex-start; font-weight: 400; }}
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+DECO_SVG = f"""<div class="mi-deco"><svg width="190" height="58" viewBox="0 0 190 58" fill="none"
+ stroke="{RED}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M6 50 L30 10 L52 50 Z"/><path d="M30 10 L30 50" stroke-dasharray="3 3"/>
+ <circle cx="80" cy="30" r="18"/><path d="M62 30 Q80 38 98 30" stroke-dasharray="3 3"/><path d="M62 30 Q80 22 98 30"/>
+ <path d="M112 50 L112 8 M108 46 L150 46"/><path d="M116 12 Q131 74 146 12"/>
+ <path d="M158 22 L176 22 L176 46 L158 46 Z"/><path d="M158 22 L166 14 L184 14 L176 22 M184 14 L184 38 L176 46"/>
+ <path d="M158 46 L166 38 L184 38 M166 38 L166 14" stroke-dasharray="3 3"/></svg></div>"""
+
+
+# ---------------------------------------------------------------- settings, access, user
+def setting(key):
+    if os.environ.get(key):
+        return os.environ[key]
+    try:
+        return st.secrets[key]
+    except Exception:            # no secrets file
+        return None
+
+
+def current_user():
+    """The name figures are filed under. With a password, people give their name at login; locally
+    (no password) everything belongs to one user."""
+    if st.session_state.get("user"):
+        return st.session_state["user"]
+    qp = st.query_params.get("u")
+    if qp and not setting("APP_PASSWORD"):
+        return qp
+    return "helyi" if not setting("APP_PASSWORD") else None
+
+
+@st.cache_resource
+def _failed_logins():
+    return []                                 # shared by all sessions: times of wrong passwords
+
+
+def personal_passwords():
+    """Optional personal passwords: a [users] table in the secrets (name = "password"), or APP_USERS
+    as JSON in the environment."""
+    try:
+        users = dict(st.secrets["users"])
+    except Exception:
+        users = {}
+    if not users and os.environ.get("APP_USERS"):
+        try:
+            users = json.loads(os.environ["APP_USERS"])
+        except ValueError:
+            users = {}
+    return users
+
+
+def login_ok():
+    pw = setting("APP_PASSWORD")
+    users = personal_passwords()
+    if (not pw and not users) or st.session_state.get("authed"):
+        return True
+    import time as _time
+    fails = _failed_logins()
+    now = _time.time()
+    fails[:] = [t for t in fails if now - t < 600]
+    if len(fails) >= 8:                       # 8 wrong passwords in 10 minutes: logins pause
+        st.markdown('<p class="mi-title">Matekos Illusztrátor</p>', unsafe_allow_html=True)
+        st.error("Túl sok sikertelen belépési kísérlet. Kérjük, próbálja újra néhány perc múlva.")
+        return False
+    st.markdown('<p class="mi-title">Matekos Illusztrátor</p>', unsafe_allow_html=True)
+    with st.form("login"):
+        name = st.text_input("Név", key="login_name")
+        entered = st.text_input("Jelszó", type="password", key="pw")
+        ok = st.form_submit_button("Belépés", type="primary")
+    if ok:
+        name_ = name.strip()
+        good = bool(name_) and ((name_ in users and entered == users[name_]) or (pw and entered == pw))
+        if good:
+            st.session_state.update(authed=True, user=name_)
+            st.rerun()
+        fails.append(now)
+        st.error("Adja meg a nevét és a helyes jelszót.")
+    return False
+
+
+def make_client():
+    """The real Claude client; or, for tests and demos, a stand-in replaying stored replies
+    (MATH_ILLUSTRATOR_FAKE_SPEC, MATH_ILLUSTRATOR_FAKE_EDIT), so the page can be tried without cost."""
+    fake = os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC")
+    if not fake:
+        return None
+    with open(fake, encoding="utf-8") as f:
+        text = f.read()
+
+    class Fake:
+        def __init__(self):
+            self.messages = self
+
+        def create(self, **kw):
+            reply = text
+            if "You modify an existing" in kw["system"][0]["text"]:
+                edit = os.environ.get("MATH_ILLUSTRATOR_FAKE_EDIT")
+                reply = open(edit, encoding="utf-8").read() if edit else '{"edits": []}'
+            usage = SimpleNamespace(input_tokens=300, output_tokens=400 if reply is not text else 4000,
+                                    cache_creation_input_tokens=0, cache_read_input_tokens=6000)
+            return SimpleNamespace(content=[SimpleNamespace(type="text", text=reply)], usage=usage,
+                                   stop_reason="end_turn")
+    return Fake()
+
+
+# ---------------------------------------------------------------- stored figures
+def get_store():
+    if "store" not in st.session_state:
+        st.session_state["store"] = _store.get_store(setting)
+    return st.session_state["store"]
+
+
+def store_rows(user=None, limit=500):
+    """Index rows of the stored figures; if the remote store is unreachable, the local copies,
+    with a notice (a free Supabase project pauses after a week without use)."""
+    try:
+        rows = get_store().list(user=user, limit=limit)
+    except _store.StoreUnavailable as e:
+        st.session_state["store_problem"] = str(e)
+        rows = _store.LocalStore().list(user=user, limit=limit)
+    meta = st.session_state.setdefault("meta", {})
+    for r in rows:
+        meta[r["folder"]] = r
+    return rows
+
+
+def runs(user=None):
+    return [r["folder"] for r in store_rows(user)]
+
+
+def save_folder(folder):
+    try:
+        get_store().save(folder)
+    except _store.StoreUnavailable as e:
+        st.warning("Az ábra elkészült, de a közös tárolóba most nem sikerült menteni; ebben a munkamenetben "
+                   f"elérhető, újraindítás után elveszhet. ({e})")
+
+
+def ensure_local(folder):
+    try:
+        get_store().ensure_local(folder)
+    except _store.StoreUnavailable as e:
+        st.session_state["store_problem"] = str(e)
+
+
+def read(folder, fname, as_json=False):
+    path = os.path.join(RESULTS, folder, fname)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f) if as_json else f.read()
+
+
+def title_of(folder, n=60):
+    row = st.session_state.get("meta", {}).get(folder)
+    task = row["title"] if row and not read(folder, "task.txt") else (read(folder, "task.txt") or "").strip().replace("\n", " ")
+    task = re.sub(r"\s+", " ", task)
+    return (task[:n] + "…") if len(task) > n else (task or folder)
+
+
+def when_of(folder):
+    try:
+        return datetime.datetime.strptime(folder[:15], "%Y%m%d-%H%M%S").strftime("%Y.%m.%d. %H:%M")
+    except ValueError:
+        return ""
+
+
+def field_of(folder):
+    row = st.session_state.get("meta", {}).get(folder)
+    f = (read(folder, "mode.txt") or (row or {}).get("mode") or "geometry").strip()
+    return "geometry" if f == "2d" else f
+
+
+def money(v):
+    return f"${v:,.2f}".replace(",", " ").replace(".", ",")
+
+
+def money4(v):
+    return f"${v:.4f}".replace(".", ",")
+
+
+def friendly(line):
+    m = re.search(r"attempt (\d+): asking", line)
+    if m:
+        return f"{m.group(1)}. próbálkozás: a modell megoldja a feladatot és megtervezi az ábrát…"
+    if "temporarily unavailable" in line:
+        return "A szolgáltatás most túlterhelt, rövid várakozás után újrapróbálom…"
+    if re.search(r"\]\s+OK", line):
+        return "Ellenőrzés: a megoldás és az ábra egyezik."
+    if "FAILED" in line:
+        return "Az ellenőrzés hibát talált, a modell javítja…"
+    if "layout warning" in line:
+        return "Az ábra helyes, de zsúfolt; a modell rendezi…"
+    return None
+
+
+# ---------------------------------------------------------------- credits
+@st.cache_data(ttl=600, show_spinner=False)
+def credit_status(n_runs, remote_spent=None):
+    """Recomputed when the number of stored runs changes (after a figure), at most every 10 minutes
+    otherwise; n_runs is only the cache key."""
+    return balance(load_config(), admin_key=setting("ANTHROPIC_ADMIN_KEY"), spent_override=remote_spent)
+
+
+def average_cost():
+    costs = []
+    for path in glob.glob(os.path.join(RESULTS, "*", f"{NAME}.run.json")):
+        if os.path.exists(os.path.join(os.path.dirname(path), "demo.txt")):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                c = float(json.load(f).get("cost_usd", 0))
+            if c > 0:
+                costs.append(c)
+        except (OSError, ValueError):
+            pass
+    return sum(costs) / len(costs) if costs else None
+
+
+# ---------------------------------------------------------------- header and category selector
+def header():
+    with st.container(key="topband"):
+        left, mid, right = st.columns([1.2, 2, 1.2], vertical_alignment="center")
+        with left:
+            st.markdown(DECO_SVG, unsafe_allow_html=True)
+        with mid:
+            st.markdown('<p class="mi-title">Matekos Illusztrátor</p>', unsafe_allow_html=True)
+        with right:
+            rows = store_rows(limit=5000)
+            cfg = load_config()
+            remote_spent = (_store.spent(rows, since=(cfg.get("credit") or {}).get("since"))
+                            if get_store().remote else None)
+            info = credit_status(len(rows), remote_spent)
+            num_col, help_col = st.columns([4, 1], vertical_alignment="center")
+            with num_col:
+                value = money(info["balance"]) if info else "–"
+                st.markdown(f'<div class="mi-credit"><div class="num">{value}</div>'
+                            f'<div class="lbl">elérhető kreditek</div></div>', unsafe_allow_html=True)
+            with help_col:
+                with st.popover("?", help="Mit jelent ez a szám?"):
+                    avg = average_cost()
+                    since = info["since"] if info else "–"
+                    src = ("a szervezet számlázott költségei alapján" if info and info["source"] == "admin"
+                           else "az ábrakészítő saját naplói alapján (becslés)")
+                    st.markdown(
+                        f"**Ez a teljes szervezet számára elérhető kreditösszeg**, {src}.\n\n"
+                        f"Utolsó kreditfeltöltés: **{since.replace('-', '.')}.**\n\n"
+                        f"Egy ábra elkészítése átlagosan kb. **{money4(avg) if avg else '$0,10'}**; "
+                        "egy módosítás ennél jóval kevesebb.\n\n"
+                        "A pontos egyenleg a Claude Console Billing oldalán látható.")
+
+
+def category_bar():
+    if "mode" not in st.session_state:
+        st.session_state["mode"] = "geometry"
+
+    def choose(f):
+        st.session_state["mode"] = f
+    with st.container(key="catbar"):
+        cols = st.columns(len(FIELD_ORDER))
+        for col, f in zip(cols, FIELD_ORDER):
+            with col:
+                st.button(FIELDS[f], key=f"cat_{f}", icon=FIELD_ICON[f], width="stretch",
+                          type="primary" if st.session_state["mode"] == f else "secondary",
+                          on_click=choose, args=(f,))
+    mode = st.session_state["mode"]
+    st.markdown(f'<div class="mi-subfields">{FIELD_HELP[mode][0].upper() + FIELD_HELP[mode][1:]}</div>',
+                unsafe_allow_html=True)
+    return mode
+
+
+# ---------------------------------------------------------------- limits that protect the credits
+def within_limits(kind="figure"):
+    """A daily spending cap for the whole app and a daily figure limit per person (config: limits)."""
+    lim = load_config().get("limits") or {}
+    rows = store_rows(limit=5000)
+    today = datetime.date.today().isoformat()
+    spent_today = _store.spent(rows, since=today)
+    if lim.get("daily_budget_usd") and spent_today >= float(lim["daily_budget_usd"]):
+        st.error(f"Az alkalmazás mai keretét ({money(float(lim['daily_budget_usd']))}) már elhasználtuk; "
+                 "holnap újra lehet ábrát készíteni.")
+        return False
+    if kind == "figure" and lim.get("daily_figures_per_user"):
+        if _store.figures_today(rows, current_user() or "helyi") >= int(lim["daily_figures_per_user"]):
+            st.error(f"Ma már elkészült {lim['daily_figures_per_user']} ábra ezzel a névvel, ez a napi keret; "
+                     "holnap újra lehet.")
+            return False
+    return True
+
+
+# ---------------------------------------------------------------- making a figure
+def run_task(task, own, mode, folder=None):
+    """Make a figure in the given category; folder=None starts a new entry in the history."""
+    if not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC"):
+        st.error("Nincs beállítva az ANTHROPIC_API_KEY (lásd SETUP.md).")
+        st.stop()
+    if not within_limits("figure"):
+        return
+    # time plus a short random code: two users clicking in the same second get separate folders
+    folder = folder or (datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4])
+    out = os.path.join(RESULTS, folder)
+    os.makedirs(out, exist_ok=True)
+    for fname, content in (("task.txt", task.strip()), ("mode.txt", mode), ("user.txt", current_user() or "helyi")):
+        with open(os.path.join(out, fname), "w", encoding="utf-8") as f:
+            f.write(content + "\n")
+    if os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC"):
+        with open(os.path.join(out, "demo.txt"), "w", encoding="utf-8") as f:
+            f.write("demo run, not counted in the balance\n")
+    if own.strip():
+        with open(os.path.join(out, "solution.txt"), "w", encoding="utf-8") as f:
+            f.write(own.strip() + "\n")
+    with st.status("Az ábra készül… (általában fél–két perc)", expanded=True) as status:
+        def log(line):
+            text = friendly(line)
+            if text:
+                status.write(text)
+        res = illustrate_task(task, out, name=NAME, config=load_config(), client=make_client(), log=log,
+                              solution_text=own, mode=mode)
+        status.update(label="Kész az ábra." if res.ok else "Nem készült ábra.",
+                      state="complete" if res.ok else "error", expanded=False)
+    if res.wrong_field:                       # remembered for the "run it in the right category" button
+        path = os.path.join(out, f"{NAME}.run.json")
+        with open(path, encoding="utf-8") as f:
+            run = json.load(f)
+        run["wrong_field"] = res.wrong_field
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(run, f, ensure_ascii=False, indent=2)
+    save_folder(folder)
+    st.session_state["view"] = folder
+    st.session_state["page"] = "main"
+    st.rerun()
+
+
+def run_edit(folder, request):
+    """A modification: cheap (the model edits the finished figure), every success a new version."""
+    if not within_limits("edit"):
+        return
+    out = os.path.join(RESULTS, folder)
+    spec = read(folder, f"{NAME}.spec.json", as_json=True)
+    log_ = read(folder, "edits.json", as_json=True) or []
+    version = len(log_) + 2                                  # the original figure is version 1
+    keep = os.path.join(out, "versions", f"v{version - 1}")  # the current figure, kept as it is
+    os.makedirs(keep, exist_ok=True)
+    for ext in (".png", ".svg", ".spec.json", ".report.json"):
+        src = os.path.join(out, NAME + ext)
+        if os.path.exists(src):
+            shutil.copyfile(src, os.path.join(keep, NAME + ext))
+    with st.status("A módosítás készül…", expanded=False) as status:
+        field = field_of(folder)
+        res = edit_figure(spec, request, out, name=NAME, config=load_config(), client=make_client(),
+                          log=lambda m: None, field=field if field in FIELDS else "2d")
+        status.update(label="Kész." if res.ok else "Nem sikerült.", state="complete" if res.ok else "error")
+    with open(os.path.join(out, f"edit{version}.run.json"), "w", encoding="utf-8") as f:   # counted in the balance
+        json.dump({"cost_usd": res.cost_usd, "request": request, "ok": res.ok, "attempts": res.attempts,
+                   "message": res.message}, f, ensure_ascii=False, indent=2)
+    if res.ok:
+        log_.append({"version": version, "request": request.strip(), "cost_usd": res.cost_usd,
+                     "time": datetime.datetime.now().isoformat(timespec="seconds")})
+        with open(os.path.join(out, "edits.json"), "w", encoding="utf-8") as f:
+            json.dump(log_, f, ensure_ascii=False, indent=2)
+        st.session_state[f"modopen_{folder}"] = False
+        save_folder(folder)
+        st.rerun()
+    shutil.rmtree(keep, ignore_errors=True)
+    save_folder(folder)                                      # the failed attempt's cost is kept too
+    msg = res.message[len("no change: "):] if res.message.startswith("no change: ") else res.message
+    st.warning("A módosítás nem készült el, az ábra változatlan. " + msg)
+
+
+# ---------------------------------------------------------------- when no figure was made
+def folder_zip(folder):
+    """The run's folder as a zip in memory: everything needed to find out what went wrong."""
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    root = os.path.join(RESULTS, folder)
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for base, _, files in os.walk(root):
+            for fn in files:
+                path = os.path.join(base, fn)
+                z.write(path, os.path.join(folder, os.path.relpath(path, root)))
+    return buf.getvalue()
+
+
+def failure_details(folder, run):
+    """What each attempt got wrong, in the program's words, and the whole run as a zip for a report."""
+    attempts = run.get("attempts", [])
+    with st.expander("Mi volt a hiba?", expanded=False):
+        if not attempts:
+            st.write(run.get("message", "") or "Nincs részletes napló.")
+        for a_ in attempts:
+            probs = a_.get("problems", []) + a_.get("layout_warnings", [])
+            st.markdown(f"**{a_.get('attempt', '?')}. próbálkozás** ({a_.get('model', '')}, "
+                        f"{'kész' if not probs else str(len(probs)) + ' probléma'})")
+            for p in probs[:8]:
+                st.markdown(f"- `{p[:300]}`")
+            if len(probs) > 8:
+                st.caption(f"… és még {len(probs) - 8}")
+        st.download_button("Hibajelentés letöltése", folder_zip(folder), file_name=f"hibajelentes_{folder}.zip",
+                           mime="application/zip", icon=":material/bug_report:", key=f"bug_{folder}")
+        st.caption("A zip a futás teljes naplóját tartalmazza (feladat, a modell válaszai, az ellenőrzés eredménye); "
+                   "ezt érdemes továbbítani, ha egy feladatnál nem készül ábra.")
+
+
+# ---------------------------------------------------------------- the result thread
+@st.dialog("Teljes képernyő", width="large")
+def full_screen(png, svg, stem):
+    st.image(png, width="stretch")
+    if svg and os.path.exists(svg):
+        with open(svg, "rb") as f:
+            st.download_button("Letöltés SVG-ként (nyomtatáshoz)", f, file_name=f"{stem}.svg", mime="image/svg+xml",
+                               icon=":material/download:", type="primary")
+
+
+def actions(folder, k, png, svg, cost_text, last):
+    stem = f"abra_{folder}_v{k}"
+    c1, c2, c3, gap, cost = st.columns([1.15, 1.25, 1.15, 1.4, 2.0], vertical_alignment="center")
+    with c1:
+        with open(png, "rb") as f:
+            st.download_button("Letöltés", f, file_name=f"{stem}.png", mime="image/png", key=f"dl_{folder}_{k}",
+                               icon=":material/download:", type="primary", width="stretch")
+    with c2:
+        if st.button("Teljes képernyő", key=f"fs_{folder}_{k}", icon=":material/fullscreen:", type="primary",
+                     width="stretch"):
+            full_screen(png, svg, stem)
+    with c3:
+        if last and st.button("Módosítás", key=f"mod_{folder}", icon=":material/edit:", type="primary",
+                              width="stretch"):
+            st.session_state[f"modopen_{folder}"] = True
+    with cost:
+        st.markdown(f'<div class="mi-cost">{cost_text}</div>', unsafe_allow_html=True)
+
+
+def show_thread(folder):
+    ensure_local(folder)
+    run = read(folder, f"{NAME}.run.json", as_json=True) or {}
+    spec = read(folder, f"{NAME}.spec.json", as_json=True)
+    log_ = read(folder, "edits.json", as_json=True) or []
+    out = os.path.join(RESULTS, folder)
+
+    with st.expander("Feladat", expanded=False):
+        st.write(read(folder, "task.txt") or "")
+        given = read(folder, "solution.txt")
+        if given:
+            st.markdown("**Megadott megoldás** (az ábra ennek jelöléseit és menetét követi):")
+            st.write(given)
+    if spec and spec.get("remarks"):
+        st.warning("Eltérés a megadott megoldástól: " + spec["remarks"])
+
+    if not os.path.exists(os.path.join(out, f"{NAME}.png")):
+        msg = run.get("message", "")
+        other = run.get("wrong_field")
+        if other in FIELDS:
+            st.info(f"Ez a feladat inkább a(z) **{FIELDS[other]}** kategóriába tartozik, ezért itt nem készült ábra.")
+            if st.button(f"Futtatás a(z) {FIELDS[other]} kategóriában", key=f"rerun_{folder}", type="primary"):
+                st.session_state["mode"] = other
+                run_task(read(folder, "task.txt") or "", read(folder, "solution.txt") or "", other, folder)
+            return
+        if msg.startswith("no figure: ") and "unavailable" not in msg and "API error" not in msg and not other:
+            st.warning("Ehhez a szöveghez nem készült ábra. Indoklás: " + msg[len("no figure: "):])
+        elif "unavailable" in msg:
+            st.warning("A szolgáltatás most túlterhelt volt, nem készült ábra. Próbálja újra néhány perc múlva.")
+        elif msg.startswith("program error"):
+            st.error("Programhiba miatt nem készült ábra: ez nem a feladat vagy a modell hibája. "
+                     "Kérjük, töltse le a hibajelentést (lent) és továbbítsa; a feladat a hiba javítása után működni fog.")
+        elif "API error" in msg:
+            st.error("A modell elérése nem sikerült (" + msg + "). Ellenőrizze az API-kulcsot.")
+        else:
+            st.error("Három próbálkozás után sem készült ellenőrzött ábra; a feladat emberi átnézést igényel.")
+        failure_details(folder, run)
+        return
+
+    n = len(log_) + 1
+    total = 0.0
+    for k in range(1, n + 1):
+        if k > 1:
+            st.markdown(f'<div class="mi-request"><b>Módosítás:</b> {log_[k - 2]["request"]}</div>',
+                        unsafe_allow_html=True)
+        base = os.path.join(out, "versions", f"v{k}") if k < n else out
+        png, svg = os.path.join(base, f"{NAME}.png"), os.path.join(base, f"{NAME}.svg")
+        cost_k = float(run.get("cost_usd", 0)) if k == 1 else float(log_[k - 2].get("cost_usd", 0))
+        total += cost_k
+        st.image(png, width="stretch")
+        text = (f"Felhasznált kredit: <b>{money4(cost_k)}</b>" if k == 1 else
+                f"Ez a módosítás: {money4(cost_k)} · összesen: <b>{money4(total)}</b>")
+        actions(folder, k, png, svg, text, last=(k == n))
+
+    if st.session_state.get(f"modopen_{folder}"):
+        st.caption("Írja le, mit változtasson az ábrán (pl. színek, feliratok, segédvonalak). "
+                   "Egy módosítás jóval kevesebb kreditbe kerül, mint egy új ábra.")
+        req = st.text_area("Módosítás kérése", key=f"req_{folder}", height=90,
+                           placeholder="Pl.: az AB szakasz legyen kék; ne legyen kitöltés; a C-nél lévő szög neve legyen γ")
+        with st.container(key="modgen"):
+            if st.button("Generál!", key=f"modgo_{folder}", type="primary") and req.strip():
+                run_edit(folder, req)
+
+    if spec and spec.get("solution"):
+        label = "Megoldás (a megadott megoldás szerint)" if read(folder, "solution.txt") else "Megoldás"
+        with st.expander(label, expanded=False):
+            st.write(spec["solution"])
+    with st.expander("Ellenőrzés"):
+        report = read(folder, f"{NAME}.report.json", as_json=True) or {}
+        for c in report.get("checks", []):
+            chk = c["check"]
+            what = chk.get("of", chk.get("point", chk.get("vertex", chk.get("graph", chk.get("solid", "")))))
+            st.write(f"{'✅' if c['ok'] else '❌'} {chk['type']} {what}: várt {c['expected']}, az ábrán {c['actual']}")
+        attempts = run.get("attempts", [])
+        models = sorted({a.get("model", "") for a in attempts if a.get("model")})
+        st.caption(f"Próbálkozások: {len(attempts)} · modell: {', '.join(models) or '–'} · idő: {run.get('seconds', 0)} s")
+
+
+# ---------------------------------------------------------------- the library (all users)
+def library():
+    top_l, top_r = st.columns([4, 1], vertical_alignment="center")
+    with top_l:
+        st.subheader("Könyvtár: minden elkészült ábra")
+    with top_r:
+        if st.button("Vissza", icon=":material/arrow_back:", width="stretch"):
+            st.session_state["page"] = "main"
+            st.rerun()
+    items = [r["folder"] for r in store_rows(limit=5000) if r.get("ok")]
+    if not items:
+        st.info("Még nincs elkészült ábra.")
+        return
+    shown = st.session_state.setdefault("lib_shown", 12)
+    cols = st.columns(3)
+    for i, folder in enumerate(items[:shown]):
+        with cols[i % 3]:
+            with st.container(border=True):
+                try:
+                    get_store().fetch(folder, f"{NAME}.png")
+                except _store.StoreUnavailable:
+                    pass
+                png = os.path.join(RESULTS, folder, f"{NAME}.png")
+                if os.path.exists(png):
+                    st.image(png, width="stretch")
+                user = (st.session_state.get("meta", {}).get(folder) or {}).get("user_name", "helyi")
+                st.caption(f"{FIELDS.get(field_of(folder), '')} · {user} · {when_of(folder)}")
+                st.write(title_of(folder, 90))
+                if st.button("Megnyitás", key=f"libopen_{folder}", icon=":material/open_in_new:", width="stretch"):
+                    st.session_state.update(view=folder, page="main")
+                    st.rerun()
+    if len(items) > shown:
+        if st.button(f"Továbbiak betöltése ({len(items) - shown} még)", icon=":material/expand_more:"):
+            st.session_state["lib_shown"] = shown + 12
+            st.rerun()
+
+
+# ---------------------------------------------------------------- page
+if not login_ok():
+    st.stop()
+key = setting("ANTHROPIC_API_KEY")
+if key:
+    os.environ["ANTHROPIC_API_KEY"] = key
+
+with st.sidebar:
+    def new_figure():
+        st.session_state.update(view=None, page="main", task="", own_solution="")
+    st.button("Új ábra", icon=":material/add:", width="stretch", on_click=new_figure, type="primary")
+    st.markdown("**Korábbi ábráim**")
+    mine = runs(current_user())
+    with st.container(key="history"):
+        if not mine:
+            st.caption("Még nincs elkészült ábra.")
+        for folder in mine[:60]:
+            ok = (st.session_state.get("meta", {}).get(folder) or {}).get("ok", False)
+            label = title_of(folder, 48) + ("" if ok else "  (nem készült ábra)")
+            if st.button(label, key=f"open_{folder}", width="stretch",
+                         help=f"{FIELDS.get(field_of(folder), '')} · {when_of(folder)}"):
+                st.session_state.update(view=folder, page="main")
+                st.session_state["mode"] = field_of(folder)
+    with st.container(key="libbar"):
+        if st.button("Könyvtár", icon=":material/photo_library:", width="stretch"):
+            st.session_state["page"] = "library"
+
+header()
+if st.session_state.get("store_problem"):
+    st.warning("A közös ábratároló most nem érhető el, ezért csak az ebben a munkamenetben készült ábrák "
+               "látszanak. (Az ingyenes Supabase-projekt egy hét használaton kívüli idő után szünetel; a "
+               "Supabase felületén egy kattintással újraindítható.)")
+    st.session_state.pop("store_problem", None)
+if st.session_state.get("page") == "library":
+    library()
+    st.stop()
+
+mode = category_bar()
+task = st.text_area("Feladat szövege", height=200, key="task",
+                    placeholder="Illessze be a feladat szövegét. Az ábrára vonatkozó kéréseket „Utasítás:” kezdetű "
+                                "sorba írhatja, pl. „Utasítás: ne mutasd a megoldást”.")
+with st.expander("Adj hozzá saját megoldásmenetet itt!", icon=":material/add:"):
+    own = st.text_area("Saját megoldás", key="own_solution", height=160, label_visibility="collapsed",
+                       placeholder="Ha megadja, az ábra az Ön jelöléseit és megoldási menetét követi.")
+with st.container(key="genbtn"):
+    # never disabled: clicking it takes whatever is typed in the box (no Ctrl+Enter needed)
+    go = st.button("Generál!", type="primary")
+if go:
+    if task.strip():
+        run_task(task, st.session_state.get("own_solution", ""), mode)
+    else:
+        st.info("Írja be vagy illessze be a feladat szövegét, majd kattintson a Generál! gombra.")
+if st.session_state.get("view"):
+    st.divider()
+    show_thread(st.session_state["view"])

@@ -1,0 +1,45 @@
+"""A stand-in for the Supabase endpoints the app uses: the PostgREST table and Storage objects."""
+import json, threading, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+ROWS, FILES, LOG = {}, {}, []
+KEY = "service-test-key"
+
+class H(BaseHTTPRequestHandler):
+    def _auth(self):
+        return self.headers.get("apikey") == KEY and self.headers.get("Authorization") == f"Bearer {KEY}"
+    def _send(self, code, body=b"", ctype="application/json"):
+        self.send_response(code); self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def do_GET(self):
+        LOG.append(("GET", self.path))
+        if not self._auth(): return self._send(401, b'{"message":"no key"}')
+        u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path == "/rest/v1/figures":
+            rows = sorted(ROWS.values(), key=lambda r: r["folder"], reverse=True)
+            for k in ("user_name", "folder"):
+                if k in q: rows = [r for r in rows if r[k] == q[k][3:]]
+            cols = q.get("select", "*").split(",")
+            rows = [{c: r.get(c) for c in cols} if cols != ["*"] else r for r in rows][: int(q.get("limit", 1000))]
+            return self._send(200, json.dumps(rows).encode())
+        if u.path.startswith("/storage/v1/object/figures/"):
+            key = urllib.parse.unquote(u.path[len("/storage/v1/object/figures/"):])
+            return self._send(200, FILES[key], "application/octet-stream") if key in FILES else self._send(404, b"{}")
+        self._send(404, b"{}")
+    def do_POST(self):
+        LOG.append(("POST", self.path))
+        if not self._auth(): return self._send(401, b'{"message":"no key"}')
+        data = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        u = urllib.parse.urlparse(self.path)
+        if u.path == "/rest/v1/figures":
+            row = json.loads(data); ROWS[row["folder"]] = {**ROWS.get(row["folder"], {}), **row}
+            return self._send(201)
+        if u.path.startswith("/storage/v1/object/figures/"):
+            FILES[urllib.parse.unquote(u.path[len("/storage/v1/object/figures/"):])] = data
+            return self._send(200, b'{"Key":"ok"}')
+        self._send(404, b"{}")
+    def log_message(self, *a): pass
+
+def start(port=8790):
+    srv = ThreadingHTTPServer(("127.0.0.1", port), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv

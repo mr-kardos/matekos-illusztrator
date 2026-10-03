@@ -1,0 +1,1 @@
+Egy baráti összejövetelen 7 fiú és 5 lány vett részt, találkozáskor mindenki üdvözölte a többieket. A fiúk kézfogással köszöntek egymásnak, két lány, illetve egy fiú és egy lány pedig öleléssel köszöntötte egymást. Hány olyan találkozás volt, ahol öleléssel köszöntötték egymást?

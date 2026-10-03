@@ -1,0 +1,82 @@
+{
+  "task": "Adott az x² + 2y = 16 egyenletű parabola és az x² + (y − 3)² = 9 egyenletű kör. Határozza meg a parabola és az x tengely által közrezárt korlátos síkidom területét!",
+  "solution": "A parabola: y = 8 − x²/2. Zérushelyek: x² = 16, x = ±4, azaz A(−4; 0) és B(4; 0). T = ∫₋₄⁴ (8 − x²/2) dx = [8x − x³/6]₋₄⁴ = 128/3 ≈ 42,67. (A kör ehhez a kérdéshez nem kell.)",
+  "color_plan": "the area is the question: T red; the graph blue; the zeros are hints",
+  "objects": [
+    {
+      "type": "axes",
+      "tick": 1,
+      "window": [
+        -5.5,
+        5.5,
+        -1.5,
+        9.5
+      ]
+    },
+    {
+      "id": "p",
+      "type": "graph",
+      "expr": "8 - x**2/2",
+      "label": "p",
+      "role": "highlight_blue"
+    },
+    {
+      "id": "A",
+      "type": "intersection",
+      "of": [
+        "p",
+        "xaxis"
+      ],
+      "which": 0,
+      "label": "A(-4;0)"
+    },
+    {
+      "id": "B",
+      "type": "intersection",
+      "of": [
+        "p",
+        "xaxis"
+      ],
+      "which": 1,
+      "label": "B(4;0)"
+    },
+    {
+      "id": "T",
+      "type": "region",
+      "between": [
+        "p",
+        "xaxis"
+      ],
+      "from_x": -4,
+      "to_x": 4,
+      "role": "highlight",
+      "label": "T"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "coords",
+      "point": "A",
+      "value": [
+        -4,
+        0
+      ]
+    },
+    {
+      "type": "coords",
+      "point": "B",
+      "value": [
+        4,
+        0
+      ]
+    },
+    {
+      "type": "area",
+      "of": [
+        "T"
+      ],
+      "value": 42.667
+    }
+  ]
+}

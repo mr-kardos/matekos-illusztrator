@@ -1,0 +1,32 @@
+{
+  "dimension": 3,
+  "task": "Egy szabályos háromszög középpontjában a háromszög síkjára merőlegesen áll egy b hosszúságú szakasz. Felső végpontjának távolsága a háromszög csúcspontjaitól c. Mekkora a háromszög területe?",
+  "solution": "Legyen a háromszög ABC, középpontja O, a szakasz OP = b. Mivel OP merőleges a háromszög síkjára, az OPA háromszög O-nál derékszögű, így OA = √(c² − b²); ez a köré írt kör sugara, R. A szabályos háromszög oldala a = R√3, területe T = a²√3/4 = 3√3(c² − b²)/4. (Az ábra a b = 4, c = 8 esetet mutatja: R = 4√3, a = 12, T = 36√3 ≈ 62,35.)",
+  "color_plan": "general task: a numeric instance (b = 4, c = 8) with the letters b, c, R as labels; the sought area T is the filled triangle with its name in red; the radius R and the right angle at O are hints",
+  "objects": [
+    { "id": "A", "type": "point3d", "at": [-6, -3.4641016, 0] },
+    { "id": "B", "type": "point3d", "at": [6, -3.4641016, 0] },
+    { "id": "C", "type": "point3d", "at": [0, 6.9282032, 0] },
+    { "id": "O", "type": "centroid3d", "of": ["A", "B", "C"] },
+    { "id": "P", "type": "point3d", "at": [0, 0, 4] },
+    { "id": "AB", "type": "segment3d", "from": "A", "to": "B" },
+    { "id": "BC", "type": "segment3d", "from": "B", "to": "C" },
+    { "id": "CA", "type": "segment3d", "from": "C", "to": "A" },
+    { "id": "OP", "type": "segment3d", "from": "O", "to": "P", "label": "b" },
+    { "id": "PA", "type": "segment3d", "from": "P", "to": "A", "label": "c" },
+    { "id": "PB", "type": "segment3d", "from": "P", "to": "B", "label": "c" },
+    { "id": "PC", "type": "segment3d", "from": "P", "to": "C", "label": "c" },
+    { "id": "OA", "type": "segment3d", "from": "O", "to": "A", "role": "internal", "label": "R" },
+    { "id": "ABC", "type": "polygon3d", "vertices": ["A", "B", "C"], "outline": false, "label": "T", "label_role": "highlight" },
+    { "type": "angle3d", "vertex": "O", "from": "A", "to": "P", "role": "hint" }
+  ],
+  "constraints": [],
+  "checks": [
+    { "type": "length", "of": ["P", "A"], "value": 8 },
+    { "type": "length", "of": ["P", "C"], "value": 8 },
+    { "type": "length", "of": ["O", "P"], "value": 4 },
+    { "type": "length", "of": ["O", "A"], "value": 6.9282 },
+    { "type": "area", "of": ["ABC"], "value": 62.354 },
+    { "type": "angle", "vertex": "O", "from": "A", "to": "P", "deg": 90 }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "K",
+          "R"
+        ],
+        "value": 9
+      },
+      "ok": true,
+      "actual": 9.0,
+      "expected": 9
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABCD"
+        ],
+        "value": 1440
+      },
+      "ok": true,
+      "actual": 1440.0,
+      "expected": 1440
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/11_koord_park.png",
+    "out/11_koord_park.svg"
+  ]
+}

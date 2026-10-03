@@ -1,0 +1,119 @@
+{
+  "task": "A park négy csúcsa A(0; 0), B(30; 0), C(30; 48), D(0; 48). A dísztér körének egyenlete x² + y² − 36x − 48y + 819 = 0. Számítsa ki, hány százaléka a dísztér területe a park területének!",
+  "solution": "(x − 18)² + (y − 24)² = 81: centre K(18; 24), r = 9. The circle lies inside the park (9 ≤ x ≤ 27, 15 ≤ y ≤ 33). Park: 30·48 = 1440, circle: 81π ≈ 254,47; ratio 81π/1440 ≈ 17,67 %. (The 10 m scale cancels.)",
+  "color_plan": "the circle (its area is sought) is red, with its centre K; the radius stays black for contrast",
+  "objects": [
+    {
+      "type": "axes",
+      "tick": 2
+    },
+    {
+      "id": "A",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "label": "A(0;0)"
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        30,
+        0
+      ],
+      "label": "B(30;0)"
+    },
+    {
+      "id": "C",
+      "type": "point",
+      "at": [
+        30,
+        48
+      ],
+      "label": "C(30;48)"
+    },
+    {
+      "id": "D",
+      "type": "point",
+      "at": [
+        0,
+        48
+      ],
+      "label": "D(0;48)"
+    },
+    {
+      "id": "ABCD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B"
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "48"
+    },
+    {
+      "id": "K",
+      "type": "point",
+      "at": [
+        18,
+        24
+      ],
+      "label": "K(18;24)"
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "K",
+      "radius": 9,
+      "role": "highlight"
+    },
+    {
+      "id": "R",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": -45,
+      "show": false
+    },
+    {
+      "id": "KR",
+      "type": "segment",
+      "from": "K",
+      "to": "R",
+      "role": "internal",
+      "label": "9"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "K",
+        "R"
+      ],
+      "value": 9
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABCD"
+      ],
+      "value": 1440
+    }
+  ]
+}

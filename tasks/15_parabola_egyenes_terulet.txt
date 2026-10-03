@@ -1,0 +1,1 @@
+A valós számok halmazán értelmezett f másodfokú függvény zérushelyei −3 és 4. Az f grafikonja egy olyan parabola, amely az y tengelyt a (0; 6) pontban metszi. Számítsa ki az y = −2x + 2 egyenletű egyenes és az y = 0,5x² − 2x − 6 egyenletű parabola által határolt korlátos síkidom területét!

@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "O",
+          "C"
+        ],
+        "value": 1.5
+      },
+      "ok": true,
+      "actual": 1.5,
+      "expected": 1.5
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "O",
+          "T"
+        ],
+        "value": 1.5
+      },
+      "ok": true,
+      "actual": 1.5,
+      "expected": 1.5
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "B",
+        "to": "A",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "r": 1.5
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "tangent",
+        "line": "AB",
+        "circle": "k"
+      },
+      "ok": true,
+      "actual": 1.5,
+      "target": 1.5
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/08_erinto_kor_haromszog.png",
+    "out/08_erinto_kor_haromszog.svg"
+  ]
+}

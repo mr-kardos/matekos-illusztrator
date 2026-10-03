@@ -1,0 +1,94 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "coords",
+        "point": "X1",
+        "value": [
+          1,
+          0
+        ]
+      },
+      "ok": true,
+      "actual": [
+        1.0,
+        0.0
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "X2",
+        "value": [
+          3,
+          0
+        ]
+      },
+      "ok": true,
+      "actual": [
+        3.0,
+        0.0
+      ],
+      "expected": [
+        3,
+        0
+      ]
+    },
+    {
+      "check": {
+        "type": "coords",
+        "point": "M",
+        "value": [
+          2,
+          -1
+        ]
+      },
+      "ok": true,
+      "actual": [
+        2.0,
+        -1.0
+      ],
+      "expected": [
+        2,
+        -1
+      ]
+    },
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "f",
+        "x": 2,
+        "value": -1
+      },
+      "ok": true,
+      "actual": -1.0,
+      "expected": -1
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "T"
+        ],
+        "value": 1.3333
+      },
+      "ok": true,
+      "actual": 1.333325,
+      "expected": 1.3333
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/14_fuggveny_parabola.png",
+    "out/14_fuggveny_parabola.svg"
+  ]
+}

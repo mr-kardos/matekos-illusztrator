@@ -1,0 +1,132 @@
+{
+  "_note": "Matekos graphics guide. Pixel values in the guide are relative to a 1000 px wide image; on the 12 cm (340 pt) canvas 1 px = 0.34 pt.",
+  "canvas": {
+    "width_cm": 12,
+    "max_height_cm": 11,
+    "padding_frac_of_width": 0.1,
+    "background": "#FFFFFF",
+    "dpi": 300,
+    "scale_steps": [
+      1.0,
+      1.25,
+      1.5,
+      1.75
+    ]
+  },
+  "font": {
+    "families": [
+      "TeX Gyre Bonum",
+      "Bookman Old Style"
+    ],
+    "size_pt": 14,
+    "color": "#000000",
+    "decimal_separator": ",",
+    "greek_family": "DejaVu Serif",
+    "italic_slant_deg": 10.3,
+    "_italic_note": "the italic letters lean right by this angle (TeX Gyre Bonum Italic: post.italicAngle = -10.3); rotated labels correct for it"
+  },
+  "lines": {
+    "primary_pt": 1.4,
+    "internal_pt": 0.875,
+    "cap": "butt",
+    "join": "miter",
+    "overdraw_pt": 0.15
+  },
+  "roles": {
+    "given": {
+      "color": "#000000",
+      "weight": "primary"
+    },
+    "internal": {
+      "color": "#000000",
+      "weight": "internal"
+    },
+    "auxiliary": {
+      "color": "#000000",
+      "weight": "internal",
+      "linestyle": "dashed",
+      "dash_pt": [
+        4.5,
+        2.5
+      ]
+    },
+    "highlight": {
+      "color": "#DA291C",
+      "weight": "primary"
+    },
+    "highlight_green": {
+      "color": "#2D8A2D",
+      "weight": "primary"
+    },
+    "highlight_blue": {
+      "color": "#2A5DB0",
+      "weight": "primary"
+    },
+    "hint": {
+      "color": "#000000",
+      "weight": "primary"
+    }
+  },
+  "fill": {
+    "color": "#F8CECC"
+  },
+  "point": {
+    "diameter_pt": 5
+  },
+  "labels": {
+    "point_gap_pt": 1.5,
+    "segment_gap_pt": 5,
+    "halo_pt": 2.5,
+    "underline_gap_pt": 1.6,
+    "underline_pt": 0.9,
+    "coordinate_gap": "\\:",
+    "paren_family": "DejaVu Serif"
+  },
+  "ticks": {
+    "length_pt": 8,
+    "spacing_pt": 3.5
+  },
+  "tangent": {
+    "extent_radius": 1.1
+  },
+  "angle": {
+    "radius_pt": 17,
+    "mark_spacing_pt": 4,
+    "right_angle_dot_pt": 2.8,
+    "label_gap_pt": 2,
+    "narrow_threshold_deg": 80,
+    "narrow_full_scale_deg": 20,
+    "narrow_max_scale": 1.8,
+    "nest_step_pt": 8,
+    "label_clearance_pt": 1.5,
+    "adjacent_step_pt": 7,
+    "min_radius_pt": 12,
+    "narrow_label_outside_deg": 40,
+    "fit_clearance_pt": 3.5,
+    "fit_gap_pt": 4
+  },
+  "checks": {
+    "min_point_separation_frac": 0.04,
+    "min_angle_deg": 8,
+    "tolerance_deg": 0.001,
+    "tolerance_len": 1e-06,
+    "answer_rel_tol": 0.002
+  },
+  "axes": {
+    "color": "#000000",
+    "weight": "internal",
+    "arrow_length_pt": 7,
+    "arrow_width_pt": 5,
+    "tick_length_pt": 3,
+    "ticks": true,
+    "numbers": false,
+    "number_gap_pt": 3,
+    "number_tick_length_pt": 6
+  },
+  "vector": {
+    "head_length_pt": 9,
+    "head_width_pt": 6.5,
+    "start_tick_pt": 7
+  },
+  "_note_labels": "coordinate_gap: space between a point's name and its coordinates (\\: = 2/9 of the font size); paren_family: brackets in labels come from this font (DejaVu Serif ships with matplotlib)"
+}

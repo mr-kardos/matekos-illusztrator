@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "D"
+        ],
+        "value": 8.4853
+      },
+      "ok": true,
+      "actual": 8.485281,
+      "expected": 8.4853
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "H"
+        ],
+        "value": 10.3923
+      },
+      "ok": true,
+      "actual": 10.392305,
+      "expected": 10.3923
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "D",
+        "to": "H",
+        "deg": 35.26
+      },
+      "ok": true,
+      "actual": 35.26439,
+      "expected": 35.26
+    },
+    {
+      "check": {
+        "type": "line_plane_angle",
+        "line": [
+          "B",
+          "H"
+        ],
+        "plane": [
+          "A",
+          "B",
+          "C"
+        ],
+        "deg": 35.26
+      },
+      "ok": true,
+      "actual": 35.26439,
+      "expected": 35.26
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "D",
+        "from": "B",
+        "to": "H",
+        "deg": 90
+      },
+      "ok": true,
+      "actual": 90.0,
+      "expected": 90
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out3d/01_kocka_testatlo.png",
+    "out3d/01_kocka_testatlo.svg"
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "task": "A következő két állításról döntse el, hogy igaz vagy hamis. Válaszait indokolja! Van olyan ötpontú egyszerű gráf, amelynek 11 éle van. Ha egy ötpontú egyszerű gráf minden csúcsa legalább harmadfokú, akkor biztosan van negyedfokú csúcsa is.",
+  "solution": "1. Hamis: ötpontú egyszerű gráfnak legfeljebb C(5; 2) = 10 éle lehet (a teljes gráf). 2. Igaz: ha minden fokszám legalább 3, a fokszámösszeg legalább 15, de páros, így legalább 16; öt darab 3-as csak 15 lenne, tehát valamelyik csúcs foka 4. Példa: a teljes gráfból két független élt elhagyva a fokszámok 4, 3, 3, 3, 3.",
+  "color_plan": "the complete graph shows the 10-edge maximum; the two dashed edges are left out, the remaining degrees are written at the vertices; the vertex that must have degree 4 is red",
+  "objects": [
+    {
+      "id": "k",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "show": false
+    },
+    {
+      "id": "kc",
+      "type": "circle",
+      "center": "k",
+      "radius": 3,
+      "show": false
+    },
+    {
+      "id": "V0",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 90,
+      "label": "(4)",
+      "role": "highlight"
+    },
+    {
+      "id": "V1",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 162,
+      "label": "(3)"
+    },
+    {
+      "id": "V2",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 234,
+      "label": "(3)"
+    },
+    {
+      "id": "V3",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 306,
+      "label": "(3)"
+    },
+    {
+      "id": "V4",
+      "type": "point_on_circle",
+      "circle": "kc",
+      "angle_deg": 378,
+      "label": "(3)"
+    },
+    {
+      "id": "V0V1",
+      "type": "segment",
+      "from": "V0",
+      "to": "V1"
+    },
+    {
+      "id": "V0V2",
+      "type": "segment",
+      "from": "V0",
+      "to": "V2"
+    },
+    {
+      "id": "V0V3",
+      "type": "segment",
+      "from": "V0",
+      "to": "V3"
+    },
+    {
+      "id": "V0V4",
+      "type": "segment",
+      "from": "V0",
+      "to": "V4"
+    },
+    {
+      "id": "V1V2",
+      "type": "segment",
+      "from": "V1",
+      "to": "V2"
+    },
+    {
+      "id": "V1V3",
+      "type": "segment",
+      "from": "V1",
+      "to": "V3",
+      "dashed": true
+    },
+    {
+      "id": "V1V4",
+      "type": "segment",
+      "from": "V1",
+      "to": "V4"
+    },
+    {
+      "id": "V2V3",
+      "type": "segment",
+      "from": "V2",
+      "to": "V3"
+    },
+    {
+      "id": "V2V4",
+      "type": "segment",
+      "from": "V2",
+      "to": "V4",
+      "dashed": true
+    },
+    {
+      "id": "V3V4",
+      "type": "segment",
+      "from": "V3",
+      "to": "V4"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "edge_count",
+      "value": 10,
+      "include_dashed": true
+    },
+    {
+      "type": "edge_count",
+      "value": 8
+    },
+    {
+      "type": "degree",
+      "point": "V0",
+      "value": 4
+    },
+    {
+      "type": "degree",
+      "point": "V1",
+      "value": 3
+    },
+    {
+      "type": "degree",
+      "point": "V2",
+      "value": 3
+    },
+    {
+      "type": "degree",
+      "point": "V3",
+      "value": 3
+    },
+    {
+      "type": "degree",
+      "point": "V4",
+      "value": 3
+    }
+  ]
+}

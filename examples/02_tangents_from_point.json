@@ -1,0 +1,133 @@
+{
+  "task": "From a point P, 10 cm from the centre O of a circle with radius 6 cm, two tangents PA and PB are drawn. How long is PA?",
+  "solution": "OA ⟂ PA (radius to the touching point), so triangle OAP is right-angled at A: PA = √(OP² − OA²) = √(100 − 36) = 8.",
+  "color_plan": "single unknown: the tangent segment PA (red); right angles at A and B and equal tangent ticks are hints",
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c",
+      "type": "circle",
+      "center": "O",
+      "radius": 6
+    },
+    {
+      "id": "P",
+      "type": "point",
+      "at": [
+        10,
+        0
+      ]
+    },
+    {
+      "id": "A",
+      "type": "tangent_point",
+      "circle": "c",
+      "from": "P",
+      "side": "right"
+    },
+    {
+      "id": "B",
+      "type": "tangent_point",
+      "circle": "c",
+      "from": "P",
+      "side": "left"
+    },
+    {
+      "id": "OP",
+      "type": "segment",
+      "from": "O",
+      "to": "P",
+      "label": "10",
+      "role": "internal"
+    },
+    {
+      "id": "OA",
+      "type": "segment",
+      "from": "O",
+      "to": "A",
+      "label": "6",
+      "role": "internal"
+    },
+    {
+      "id": "OB",
+      "type": "segment",
+      "from": "O",
+      "to": "B",
+      "role": "auxiliary"
+    },
+    {
+      "id": "PA",
+      "type": "segment",
+      "from": "P",
+      "to": "A",
+      "role": "highlight",
+      "ticks": 1
+    },
+    {
+      "id": "PB",
+      "type": "segment",
+      "from": "P",
+      "to": "B",
+      "ticks": 1
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "O",
+      "to": "P",
+      "role": "hint"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "O",
+      "to": "P",
+      "role": "hint"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "P"
+      ],
+      "value": 10
+    },
+    {
+      "type": "length",
+      "of": [
+        "O",
+        "A"
+      ],
+      "value": 6
+    },
+    {
+      "type": "tangent",
+      "line": "PA",
+      "circle": "c"
+    },
+    {
+      "type": "tangent",
+      "line": "PB",
+      "circle": "c"
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "P",
+        "A"
+      ],
+      "value": 8
+    }
+  ]
+}

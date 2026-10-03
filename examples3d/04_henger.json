@@ -1,0 +1,53 @@
+{
+  "dimension": 3,
+  "task": "Egy egyenes körhenger alapkörének sugara 5 cm, magassága 12 cm. Mekkora a henger térfogata és felszíne?",
+  "solution": "V = r²·π·m = 25π·12 = 300π ≈ 942,48 cm³. A palást egy 2rπ × m méretű téglalap: Tₚ = 2·5·π·12 = 120π. A = 2r²π + Tₚ = 50π + 120π = 170π ≈ 534,07 cm².",
+  "color_plan": "the given radius and height as numbers on their measuring lines; the answers (V, A) are not lines of the figure",
+  "objects": [
+    {
+      "id": "H",
+      "type": "cylinder",
+      "r": 5,
+      "height": 12,
+      "base_center": "O",
+      "top_center": "P"
+    },
+    {
+      "id": "Q",
+      "type": "point_on_circle3d",
+      "solid": "H",
+      "circle": "base",
+      "angle_deg": -30,
+      "label": null
+    },
+    {
+      "id": "OQ",
+      "type": "segment3d",
+      "from": "O",
+      "to": "Q",
+      "role": "internal",
+      "label": "5"
+    },
+    {
+      "id": "OP",
+      "type": "segment3d",
+      "from": "O",
+      "to": "P",
+      "role": "internal",
+      "label": "12"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "volume",
+      "solid": "H",
+      "value": 942.48
+    },
+    {
+      "type": "surface",
+      "solid": "H",
+      "value": 534.07
+    }
+  ]
+}

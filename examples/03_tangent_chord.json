@@ -1,0 +1,113 @@
+{
+  "task": "Line t touches the circle at A. Chord AB makes a 40° angle with t. C is a point on the major arc AB. Find angle ACB.",
+  "solution": "Tangent-chord angle: the angle between t and chord AB equals the inscribed angle on arc AB, so ACB = 40°.",
+  "color_plan": "single unknown: the angle ACB (red); the arc AB is highlighted as the hint",
+  "variables": {
+    "b": 330
+  },
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c",
+      "type": "circle",
+      "center": "O",
+      "radius": 3
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": 270
+    },
+    {
+      "id": "t",
+      "type": "tangent_line",
+      "circle": "c",
+      "at": "A",
+      "label": "t"
+    },
+    {
+      "id": "T",
+      "type": "point_on_line",
+      "line": "t",
+      "t": 2.5,
+      "show": false
+    },
+    {
+      "id": "B",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": "b"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "c",
+      "angle_deg": 135
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B"
+    },
+    {
+      "id": "CA",
+      "type": "segment",
+      "from": "C",
+      "to": "A"
+    },
+    {
+      "id": "CB",
+      "type": "segment",
+      "from": "C",
+      "to": "B"
+    },
+    {
+      "type": "arc",
+      "circle": "c",
+      "from": "A",
+      "to": "B",
+      "role": "highlight"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "T",
+      "to": "B",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "A",
+      "to": "B",
+      "role": "highlight"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "T",
+      "to": "B",
+      "deg": 40
+    }
+  ],
+  "checks": [
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "A",
+      "to": "B",
+      "deg": 40
+    }
+  ]
+}

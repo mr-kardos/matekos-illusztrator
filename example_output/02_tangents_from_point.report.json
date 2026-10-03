@@ -1,0 +1,74 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "P",
+          "A"
+        ],
+        "value": 8
+      },
+      "ok": true,
+      "actual": 8.0,
+      "expected": 8
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "O",
+          "P"
+        ],
+        "value": 10
+      },
+      "ok": true,
+      "actual": 10.0,
+      "target": 10
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "O",
+          "A"
+        ],
+        "value": 6
+      },
+      "ok": true,
+      "actual": 6.0,
+      "target": 6
+    },
+    {
+      "constraint": {
+        "type": "tangent",
+        "line": "PA",
+        "circle": "c"
+      },
+      "ok": true,
+      "actual": 6.0,
+      "target": 6.0
+    },
+    {
+      "constraint": {
+        "type": "tangent",
+        "line": "PB",
+        "circle": "c"
+      },
+      "ok": true,
+      "actual": 6.0,
+      "target": 6.0
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/02_tangents_from_point.png",
+    "out/02_tangents_from_point.svg"
+  ]
+}

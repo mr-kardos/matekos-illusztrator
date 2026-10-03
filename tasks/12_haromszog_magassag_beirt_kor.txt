@@ -1,0 +1,1 @@
+Egy háromszög oldalainak hossza a = 7 cm, b = 8 cm és c = 9 cm. Számítsa ki a c oldalhoz tartozó magasság hosszát és a háromszög beírt körének sugarát!

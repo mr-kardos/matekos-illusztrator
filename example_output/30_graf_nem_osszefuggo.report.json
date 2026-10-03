@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "edge_count",
+        "role": "highlight",
+        "value": 6
+      },
+      "ok": true,
+      "actual": 6.0,
+      "expected": 6
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "E",
+        "value": 0
+      },
+      "ok": true,
+      "actual": 0.0,
+      "expected": 0
+    },
+    {
+      "check": {
+        "type": "degree",
+        "point": "A",
+        "value": 3
+      },
+      "ok": true,
+      "actual": 3.0,
+      "expected": 3
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/30_graf_nem_osszefuggo.png",
+    "out/30_graf_nem_osszefuggo.svg"
+  ]
+}

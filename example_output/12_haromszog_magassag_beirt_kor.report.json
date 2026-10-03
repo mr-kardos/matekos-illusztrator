@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "C",
+          "T"
+        ],
+        "value": 5.963
+      },
+      "ok": true,
+      "actual": 5.962848,
+      "expected": 5.963
+    },
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "K",
+          "E"
+        ],
+        "value": 2.236
+      },
+      "ok": true,
+      "actual": 2.236068,
+      "expected": 2.236
+    },
+    {
+      "check": {
+        "type": "area",
+        "of": [
+          "ABC"
+        ],
+        "value": 26.833
+      },
+      "ok": true,
+      "actual": 26.832816,
+      "expected": 26.833
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "cx": 5.333333333,
+    "cy": 5.96284794
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 7
+      },
+      "ok": true,
+      "actual": 7.0,
+      "target": 7
+    },
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "C",
+          "A"
+        ],
+        "value": 8
+      },
+      "ok": true,
+      "actual": 8.0,
+      "target": 8
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/12_haromszog_magassag_beirt_kor.png",
+    "out/12_haromszog_magassag_beirt_kor.svg"
+  ]
+}

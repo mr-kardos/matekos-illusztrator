@@ -1,0 +1,205 @@
+{
+  "task": "Az ABCD húrnégyszög AB oldala a négyszög körülírt körének egyik átmérője. A négyszög BC oldala 3 cm, a CD oldala 5 cm hosszú, továbbá BCD∢ = 120°. Számítsa ki a négyszög BD átlójának, AB oldalának és AD oldalának hosszát, valamint a négyszög többi szögét!",
+  "solution": "Triangle BCD, law of cosines: BD² = 9 + 25 − 2·3·5·cos 120° = 49, BD = 7. Opposite angles: α = 180° − 120° = 60°. AB is a diameter, so ADB = 90° (Thales). Triangle ABD: AB = BD/sin 60° = 14/√3 ≈ 8,083, AD = AB/2 ≈ 4,041. Triangle BCD, law of sines: CBD ≈ 38,21°, CDB ≈ 21,79°; ABD = 30°, so β = 30° + 38,21° = 68,21° and δ = 90° + 21,79° = 111,79°.",
+  "color_plan": "step 1 (red): BD from triangle BCD, alpha = 180 - gamma; step 2 (blue): AB, AD from right triangle ABD; step 3 (green): beta, delta",
+  "variables": {
+    "R": 4,
+    "c": 45,
+    "d": 120
+  },
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "O",
+      "radius": "R"
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": 180
+    },
+    {
+      "id": "B",
+      "type": "antipode",
+      "circle": "k",
+      "of": "A"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "c"
+    },
+    {
+      "id": "D",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "d"
+    },
+    {
+      "id": "ABCD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "3"
+    },
+    {
+      "id": "CD",
+      "type": "segment",
+      "from": "C",
+      "to": "D",
+      "label": "5"
+    },
+    {
+      "id": "BD",
+      "type": "segment",
+      "from": "B",
+      "to": "D",
+      "role": "highlight"
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "role": "highlight_blue"
+    },
+    {
+      "id": "AD",
+      "type": "segment",
+      "from": "A",
+      "to": "D",
+      "role": "highlight_blue"
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "B",
+      "role": "hint"
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "D",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "D",
+      "to": "B",
+      "label": "\\alpha",
+      "role": "highlight"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "label": "\\beta",
+      "role": "highlight_green"
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "C",
+      "label": "\\delta",
+      "role": "highlight_green"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "C"
+      ],
+      "value": 3
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "D"
+      ],
+      "value": 5
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "D",
+      "deg": 120
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "D"
+      ],
+      "value": 7
+    },
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "B"
+      ],
+      "value": 8.083
+    },
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "D"
+      ],
+      "value": 4.041
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "D",
+      "to": "B",
+      "deg": 60
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "deg": 68.21
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "C",
+      "deg": 111.79
+    }
+  ]
+}

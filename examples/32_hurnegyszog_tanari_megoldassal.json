@@ -1,0 +1,228 @@
+{
+  "task": "Az ABCD húrnégyszögben AB = 20, BC = 18, ABC∢ = 70°, CAD∢ = 50°. Milyen hosszú a CD oldal, és mekkora a húrnégyszög területe?",
+  "teacher_solution": "Az ABC háromszögben koszinusztétellel: e² = 20² + 18² − 2·20·18·cos 70°, így e = AC ≈ 21,86. A húrnégyszög szemközti szögeinek összege 180°, ezért δ = 180° − 70° = 110°. Az ACD háromszög harmadik szöge 180° − 50° − 110° = 20°. Szinusztétellel: CD = e·sin 50°/sin 110° ≈ 17,82. A terület két részből áll: t₁ = 20·18·sin 70°/2 ≈ 169,14 és t₂ = e·CD·sin 20°/2 ≈ 66,60, tehát t = t₁ + t₂ ≈ 235,75.",
+  "solution": "A tanári megoldás jelöléseivel: az AC átló e ≈ 21,86 (koszinusztétel az ABC háromszögben); δ = 180° − 70° = 110° (szemközti szögek); az ACD háromszögben a C-nél lévő szög 20°; CD = e·sin 50°/sin 110° ≈ 17,82 (szinusztétel); t = t₁ + t₂ ≈ 169,14 + 66,60 = 235,75.",
+  "color_plan": "following the teacher's steps: the sought side CD red; the area parts t_1, t_2 with red names; the teacher's auxiliary quantities as hints: the diagonal e, the angle δ at D, the 20° angle at C used for t_2",
+  "variables": {
+    "R": 11.6,
+    "a": 211,
+    "b": 329,
+    "c": 71,
+    "d": 171
+  },
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ],
+      "show": false
+    },
+    {
+      "id": "k",
+      "type": "circle",
+      "center": "O",
+      "radius": "R"
+    },
+    {
+      "id": "A",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "a"
+    },
+    {
+      "id": "B",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "b"
+    },
+    {
+      "id": "C",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "c"
+    },
+    {
+      "id": "D",
+      "type": "point_on_circle",
+      "circle": "k",
+      "angle_deg": "d"
+    },
+    {
+      "id": "ABC",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "label": "t_1",
+      "label_role": "highlight"
+    },
+    {
+      "id": "ACD",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "C",
+        "D"
+      ],
+      "label": "t_2",
+      "label_role": "highlight"
+    },
+    {
+      "id": "AB",
+      "type": "segment",
+      "from": "A",
+      "to": "B",
+      "label": "20"
+    },
+    {
+      "id": "BC",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "18"
+    },
+    {
+      "id": "CD",
+      "type": "segment",
+      "from": "C",
+      "to": "D",
+      "role": "highlight"
+    },
+    {
+      "id": "AC",
+      "type": "segment",
+      "from": "A",
+      "to": "C",
+      "role": "internal",
+      "label": "e"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "C",
+      "to": "D",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "C",
+      "label": "\\delta",
+      "role": "hint"
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "D",
+      "to": "A",
+      "role": "hint",
+      "label": "value"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "B"
+      ],
+      "value": 20
+    },
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "C"
+      ],
+      "value": 18
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "A",
+      "to": "C",
+      "deg": 70
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "C",
+      "to": "D",
+      "deg": 50
+    },
+    {
+      "type": "horizontal",
+      "points": [
+        "A",
+        "B"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "A",
+        "C"
+      ],
+      "value": 21.857
+    },
+    {
+      "type": "length",
+      "of": [
+        "C",
+        "D"
+      ],
+      "value": 17.82
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "C",
+      "deg": 110
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABC"
+      ],
+      "value": 169.14
+    },
+    {
+      "type": "area",
+      "of": [
+        "ACD"
+      ],
+      "value": 66.6
+    },
+    {
+      "type": "area",
+      "of": [
+        "ABC",
+        "ACD"
+      ],
+      "value": 235.75
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "D",
+      "to": "A",
+      "deg": 20
+    }
+  ]
+}
