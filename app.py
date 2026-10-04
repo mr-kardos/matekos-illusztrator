@@ -41,9 +41,15 @@ st.set_page_config(page_title="Matekos Illusztrátor", page_icon=":material/func
 CSS = f"""
 <style>
 /* header band */
-.st-key-topband {{ border-bottom: 3px solid {RED}; padding: .2rem 0 .6rem 0; margin-bottom: 1rem; }}
-.mi-title {{ text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 2.4rem;
-            font-weight: 700; color: {RED}; margin: .2rem 0 0 0; letter-spacing: .02em; }}
+/* less empty space above the header (Streamlit's own top bar, with the sidebar toggle, stays) */
+[data-testid="stMainBlockContainer"], .block-container {{ padding-top: 2.4rem !important; }}
+[data-testid="stHeader"] {{ background: transparent; }}
+[data-testid="stDecoration"] {{ display: none; }}
+.st-key-topband {{ border-bottom: 3px solid {RED}; padding: 0 0 .5rem 0; margin-bottom: 1rem; }}
+.mi-title {{ text-align: center; font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            font-size: 3.1rem; font-weight: 800; color: {RED}; margin: 0; letter-spacing: -.01em; line-height: 1.1; }}
+.mi-task {{ background: #F6F6F6; border-left: 4px solid {RED}; border-radius: 6px; padding: .7rem .9rem;
+           margin: 0 0 .8rem 0; white-space: pre-wrap; }}
 .mi-deco {{ display: flex; align-items: center; height: 100%; }}
 .mi-credit {{ text-align: right; line-height: 1.15; }}
 .mi-credit .num {{ font-size: 1.7rem; font-weight: 700; color: {RED}; }}
@@ -72,6 +78,27 @@ CSS = f"""
 .st-key-history {{ height: calc(100vh - 15.5rem); overflow-y: auto; padding-right: .2rem; }}
 .st-key-libbar {{ background: inherit; padding: .6rem 0 .2rem 0; border-top: 1px solid #E2E2E2; margin-top: .4rem; }}
 .st-key-history button {{ text-align: left; justify-content: flex-start; font-weight: 400; }}
+
+/* phones: header and category selector stay on one line instead of stacking */
+@media (max-width: 640px) {{
+  [data-testid="stMainBlockContainer"], .block-container {{ padding-top: 3.2rem !important;
+      padding-left: .8rem !important; padding-right: .8rem !important; }}
+  .st-key-topband [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: .4rem !important;
+      align-items: center !important; }}
+  .st-key-topband [data-testid="stColumn"] {{ min-width: 0 !important; width: auto !important; flex: 1 1 auto !important; }}
+  .st-key-topband > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{ display: none !important; }}
+  .st-key-topband [data-testid="stColumn"]:last-child {{ flex: 0 0 auto !important; }}
+  .mi-title {{ font-size: 1.55rem; text-align: left; }}
+  .mi-credit .num {{ font-size: 1.05rem; }}
+  .mi-credit .lbl {{ font-size: .62rem; }}
+  .st-key-catbar {{ border-radius: 1.4rem; padding: 4px; }}
+  .st-key-catbar [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; overflow-x: auto;
+      scrollbar-width: none; gap: .15rem !important; }}
+  .st-key-catbar [data-testid="stHorizontalBlock"]::-webkit-scrollbar {{ display: none; }}
+  .st-key-catbar [data-testid="stColumn"] {{ min-width: 0 !important; width: auto !important; flex: 0 0 auto !important; }}
+  .st-key-catbar button {{ min-height: 2.1rem; padding: .25rem .7rem !important; font-size: .82rem; white-space: nowrap; }}
+  .mi-subfields {{ font-size: .85rem; }}
+}}
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -96,14 +123,31 @@ def setting(key):
 
 
 def current_user():
-    """The name figures are filed under. With a password, people give their name at login; locally
-    (no password) everything belongs to one user."""
+    """Whose figures the history shows: this browser (the id in its login token); locally, without a
+    password, everything belongs to one user."""
     if st.session_state.get("user"):
         return st.session_state["user"]
-    qp = st.query_params.get("u")
-    if qp and not setting("APP_PASSWORD"):
-        return qp
     return "helyi" if not setting("APP_PASSWORD") else None
+
+
+def _sign(browser_id, pw):
+    import hashlib
+    import hmac
+    return hmac.new(pw.encode(), f"matekos-illusztrator:{browser_id}".encode(), hashlib.sha256).hexdigest()[:24]
+
+
+def token_ok(pw):
+    """A refresh keeps you logged in: the page's address carries a token signed with the password.
+    Changing the password invalidates every token."""
+    tok = st.query_params.get("t", "")
+    if "." not in tok:
+        return False
+    bid, sig = tok.split(".", 1)
+    import hmac
+    if bid and hmac.compare_digest(sig, _sign(bid, pw)):
+        st.session_state.update(authed=True, user=f"b-{bid}")
+        return True
+    return False
 
 
 @st.cache_resource
@@ -111,25 +155,9 @@ def _failed_logins():
     return []                                 # shared by all sessions: times of wrong passwords
 
 
-def personal_passwords():
-    """Optional personal passwords: a [users] table in the secrets (name = "password"), or APP_USERS
-    as JSON in the environment."""
-    try:
-        users = dict(st.secrets["users"])
-    except Exception:
-        users = {}
-    if not users and os.environ.get("APP_USERS"):
-        try:
-            users = json.loads(os.environ["APP_USERS"])
-        except ValueError:
-            users = {}
-    return users
-
-
 def login_ok():
     pw = setting("APP_PASSWORD")
-    users = personal_passwords()
-    if (not pw and not users) or st.session_state.get("authed"):
+    if not pw or st.session_state.get("authed") or token_ok(pw):
         return True
     import time as _time
     fails = _failed_logins()
@@ -141,17 +169,19 @@ def login_ok():
         return False
     st.markdown('<p class="mi-title">Matekos Illusztrátor</p>', unsafe_allow_html=True)
     with st.form("login"):
-        name = st.text_input("Név", key="login_name")
         entered = st.text_input("Jelszó", type="password", key="pw")
         ok = st.form_submit_button("Belépés", type="primary")
     if ok:
-        name_ = name.strip()
-        good = bool(name_) and ((name_ in users and entered == users[name_]) or (pw and entered == pw))
-        if good:
-            st.session_state.update(authed=True, user=name_)
+        import hmac
+        if hmac.compare_digest(entered.encode(), pw.encode()):
+            # keep this browser's id if it had one (its history stays), sign it with the current password
+            old = st.query_params.get("t", "")
+            bid = old.split(".", 1)[0] if "." in old and old.split(".", 1)[0].isalnum() else uuid.uuid4().hex[:16]
+            st.query_params["t"] = f"{bid}.{_sign(bid, pw)}"
+            st.session_state.update(authed=True, user=f"b-{bid}")
             st.rerun()
         fails.append(now)
-        st.error("Adja meg a nevét és a helyes jelszót.")
+        st.error("Hibás jelszó.")
     return False
 
 
@@ -187,14 +217,29 @@ def get_store():
     return st.session_state["store"]
 
 
+@st.cache_resource
+def _store_version():
+    return {"n": 0}                           # bumped after every save: the cached listing is refreshed
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def _all_rows(version, remote):
+    """All index rows in one request, shared by every part of the page and every visitor for two
+    minutes, or until the next save."""
+    return _store.get_store(setting).list(limit=5000)
+
+
 def store_rows(user=None, limit=500):
     """Index rows of the stored figures; if the remote store is unreachable, the local copies,
     with a notice (a free Supabase project pauses after a week without use)."""
     try:
-        rows = get_store().list(user=user, limit=limit)
+        rows = _all_rows(_store_version()["n"], get_store().remote)
     except _store.StoreUnavailable as e:
         st.session_state["store_problem"] = str(e)
-        rows = _store.LocalStore().list(user=user, limit=limit)
+        rows = _store.LocalStore().list(limit=5000)
+    if user is not None:
+        rows = [r for r in rows if r.get("user_name") == user]
+    rows = rows[:limit]
     meta = st.session_state.setdefault("meta", {})
     for r in rows:
         meta[r["folder"]] = r
@@ -206,6 +251,7 @@ def runs(user=None):
 
 
 def save_folder(folder):
+    _store_version()["n"] += 1                # the next listing shows this figure
     try:
         get_store().save(folder)
     except _store.StoreUnavailable as e:
@@ -327,12 +373,17 @@ def header():
                         "A pontos egyenleg a Claude Console Billing oldalán látható.")
 
 
+@st.fragment
 def category_bar():
+    """Its own fragment: switching categories reruns only the selector and its description. Choosing
+    a category while an earlier figure is open starts a new one (the whole page then reruns)."""
     if "mode" not in st.session_state:
         st.session_state["mode"] = "geometry"
 
     def choose(f):
         st.session_state["mode"] = f
+        if st.session_state.get("view"):
+            st.session_state.update(view=None, _full_rerun=True)
     with st.container(key="catbar"):
         cols = st.columns(len(FIELD_ORDER))
         for col, f in zip(cols, FIELD_ORDER):
@@ -343,7 +394,8 @@ def category_bar():
     mode = st.session_state["mode"]
     st.markdown(f'<div class="mi-subfields">{FIELD_HELP[mode][0].upper() + FIELD_HELP[mode][1:]}</div>',
                 unsafe_allow_html=True)
-    return mode
+    if st.session_state.pop("_full_rerun", False):
+        st.rerun()
 
 
 # ---------------------------------------------------------------- limits that protect the credits
@@ -515,11 +567,12 @@ def show_thread(folder):
     log_ = read(folder, "edits.json", as_json=True) or []
     out = os.path.join(RESULTS, folder)
 
-    with st.expander("Feladat", expanded=False):
-        st.write(read(folder, "task.txt") or "")
-        given = read(folder, "solution.txt")
-        if given:
-            st.markdown("**Megadott megoldás** (az ábra ennek jelöléseit és menetét követi):")
+    import html as _html
+    st.markdown(f'<div class="mi-task">{_html.escape((read(folder, "task.txt") or "").strip())}</div>',
+                unsafe_allow_html=True)
+    given = read(folder, "solution.txt")
+    if given:
+        with st.expander("Megadott megoldás (az ábra ennek jelöléseit és menetét követi)"):
             st.write(given)
     if spec and spec.get("remarks"):
         st.warning("Eltérés a megadott megoldástól: " + spec["remarks"])
@@ -611,8 +664,8 @@ def library():
                 png = os.path.join(RESULTS, folder, f"{NAME}.png")
                 if os.path.exists(png):
                     st.image(png, width="stretch")
-                user = (st.session_state.get("meta", {}).get(folder) or {}).get("user_name", "helyi")
-                st.caption(f"{FIELDS.get(field_of(folder), '')} · {user} · {when_of(folder)}")
+                own = (st.session_state.get("meta", {}).get(folder) or {}).get("user_name") == current_user()
+                st.caption(f"{FIELDS.get(field_of(folder), '')} · {when_of(folder)}" + (" · saját" if own else ""))
                 st.write(title_of(folder, 90))
                 if st.button("Megnyitás", key=f"libopen_{folder}", icon=":material/open_in_new:", width="stretch"):
                     st.session_state.update(view=folder, page="main")
@@ -660,7 +713,11 @@ if st.session_state.get("page") == "library":
     library()
     st.stop()
 
-mode = category_bar()
+category_bar()
+mode = st.session_state.get("mode", "geometry")
+if st.session_state.get("view"):                 # an earlier figure is open: only its thread
+    show_thread(st.session_state["view"])
+    st.stop()
 task = st.text_area("Feladat szövege", height=200, key="task",
                     placeholder="Illessze be a feladat szövegét. Az ábrára vonatkozó kéréseket „Utasítás:” kezdetű "
                                 "sorba írhatja, pl. „Utasítás: ne mutasd a megoldást”.")
@@ -675,6 +732,3 @@ if go:
         run_task(task, st.session_state.get("own_solution", ""), mode)
     else:
         st.info("Írja be vagy illessze be a feladat szövegét, majd kattintson a Generál! gombra.")
-if st.session_state.get("view"):
-    st.divider()
-    show_thread(st.session_state["view"])

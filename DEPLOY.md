@@ -45,9 +45,6 @@ The `.gitignore` file makes sure results, local secrets and caches are never upl
    APP_PASSWORD = "a shared password for colleagues"
    SUPABASE_URL = "https://xxxxxxxx.supabase.co"
    SUPABASE_SERVICE_KEY = "sb_secret_..."
-
-   [users]
-   "Kovács Anna" = "her own password"
    ```
 
 3. **Deploy**. The first start installs the packages (a few minutes).
@@ -61,9 +58,10 @@ The `.gitignore` file makes sure results, local secrets and caches are never upl
 Anyone with the address can reach a public app, so the credits are protected in layers:
 
 1. **Private app** (step 3.4): only invited e-mail addresses get in.
-2. **The app's login**: a name and a password. Use the shared `APP_PASSWORD`, personal passwords
-   under `[users]` (each can be removed on its own), or both. After 8 wrong passwords within 10
-   minutes, logins pause.
+2. **The app's login**: one shared password (`APP_PASSWORD`). After logging in, the page's address
+   carries a signed token, so a refresh or a bookmark keeps you logged in. Changing the password
+   (Settings → Secrets) logs everyone out. After 8 wrong passwords within 10 minutes, logins pause.
+   "Korábbi ábráim" shows the figures made in that browser; the Könyvtár shows everyone's.
 3. **Daily limits** in `config.json` → `limits`: `daily_budget_usd` (the whole app, default $5 a
    day) and `daily_figures_per_user` (default 30). When reached, the page says so until the next day.
 4. **The Console's spending limit** (Claude Console → Settings → Limits): the last safety net.
