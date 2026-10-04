@@ -68,7 +68,17 @@
     }
   },
   "fill": {
-    "color": "#F8CECC"
+    "color": "#F8CECC",
+    "colors": {
+      "red": "#F8CECC",
+      "green": "#BFF2BF",
+      "blue": "#B3D0EF"
+    },
+    "gray": {
+      "primary": "#E5E5E5",
+      "secondary": "#BFBFBF"
+    },
+    "_note": "colour mode: the red (light peach) fill is the default; green and blue only when one fill is not enough or on request. An area's label always has its fill's colour. Grayscale: lines and labels black, fills primary (for red) and secondary (for green and blue)."
   },
   "point": {
     "diameter_pt": 5

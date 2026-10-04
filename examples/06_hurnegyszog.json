@@ -1,7 +1,7 @@
 {
   "task": "Az ABCD húrnégyszög AB oldala a négyszög körülírt körének egyik átmérője. A négyszög BC oldala 3 cm, a CD oldala 5 cm hosszú, továbbá BCD∢ = 120°. Számítsa ki a négyszög BD átlójának, AB oldalának és AD oldalának hosszát, valamint a négyszög többi szögét!",
   "solution": "Triangle BCD, law of cosines: BD² = 9 + 25 − 2·3·5·cos 120° = 49, BD = 7. Opposite angles: α = 180° − 120° = 60°. AB is a diameter, so ADB = 90° (Thales). Triangle ABD: AB = BD/sin 60° = 14/√3 ≈ 8,083, AD = AB/2 ≈ 4,041. Triangle BCD, law of sines: CBD ≈ 38,21°, CDB ≈ 21,79°; ABD = 30°, so β = 30° + 38,21° = 68,21° and δ = 90° + 21,79° = 111,79°.",
-  "color_plan": "step 1 (red): BD from triangle BCD, alpha = 180 - gamma; step 2 (blue): AB, AD from right triangle ABD; step 3 (green): beta, delta",
+  "color_plan": "step 1 (red): BD from triangle BCD, alpha = 180 - gamma; step 2 (green): AB, AD from right triangle ABD; step 3 (blue): beta, delta",
   "variables": {
     "R": 4,
     "c": 45,
@@ -82,14 +82,14 @@
       "type": "segment",
       "from": "A",
       "to": "B",
-      "role": "highlight_blue"
+      "role": "highlight_green"
     },
     {
       "id": "AD",
       "type": "segment",
       "from": "A",
       "to": "D",
-      "role": "highlight_blue"
+      "role": "highlight_green"
     },
     {
       "type": "angle",
@@ -119,7 +119,7 @@
       "from": "A",
       "to": "C",
       "label": "\\beta",
-      "role": "highlight_green"
+      "role": "highlight_blue"
     },
     {
       "type": "angle",
@@ -127,7 +127,7 @@
       "from": "A",
       "to": "C",
       "label": "\\delta",
-      "role": "highlight_green"
+      "role": "highlight_blue"
     }
   ],
   "constraints": [

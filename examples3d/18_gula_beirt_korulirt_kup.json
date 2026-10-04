@@ -2,7 +2,7 @@
   "dimension": 3,
   "task": "Háromoldalú gúla alapélei 16 cm, 30 cm és 34 cm, a magassága 36 cm. Mekkora a beleírható és a köréje írható kúp térfogata?",
   "solution": "Az alaplap derékszögű háromszög, mert 16² + 30² = 34². A beírható kúp alapköre az alaplap beírt köre, sugara r = (16 + 30 − 34)/2 = 6 cm; a köré írható kúp alapköre a köré írt kör, sugara az átfogó fele, R = 17 cm. Mindkét kúp magassága a gúla magassága, m = 36 cm. V₁ = r²π·m/3 = 432π ≈ 1357,2 cm³, V₂ = R²π·m/3 = 3468π ≈ 10 895,0 cm³.",
-  "color_plan": "two sought volumes: the inscribed cone's base circle and radius r red, the circumscribed cone's base circle and radius R blue; the height (given) as a number; the circles' parts behind or under the pyramid are dashed",
+  "color_plan": "two sought volumes: the inscribed cone's base circle and radius r red, the circumscribed cone's base circle and radius R green; the height (given) as a number; the circles' parts behind or under the pyramid are dashed",
   "objects": [
     {
       "id": "P",
@@ -80,7 +80,7 @@
       "type": "circle3d",
       "center": "O",
       "through": "A",
-      "role": "highlight_blue"
+      "role": "highlight_green"
     },
     {
       "id": "TE",
@@ -95,7 +95,7 @@
       "type": "segment3d",
       "from": "O",
       "to": "A",
-      "role": "highlight_blue",
+      "role": "highlight_green",
       "label": "R"
     },
     {

@@ -448,6 +448,9 @@ try:
     shutil.rmtree(store.RESULTS)                              # the hosted app restarts: local copies gone
     rows = st_.list(user="Kovács Anna")
     st_.ensure_local(folder)
+    fake_supabase.ROWS[folder]["user_name"] = "b-ujgazda"         # reassigned in Supabase (SQL update)
+    st_.save(folder)                                               # a later modification saves it again
+    kept_owner = fake_supabase.ROWS[folder]["user_name"] == "b-ujgazda"
     new_key_rows = store.SupabaseStore("http://127.0.0.1:8791", fake_supabase.NEW_KEY).list()   # sb_secret_ key
     bad = store.SupabaseStore("http://127.0.0.1:8791", "wrong-key")
     try:
@@ -455,11 +458,11 @@ try:
     except store.StoreUnavailable:
         refused = True
     ok = (r.ok and len(rows) == 1 and rows[0]["ok"] and rows[0]["mode"] == "3d"
-          and os.path.exists(os.path.join(store.RESULTS, folder, "abra.png")) and refused and len(new_key_rows) == 1)
+          and os.path.exists(os.path.join(store.RESULTS, folder, "abra.png")) and refused and len(new_key_rows) == 1 and kept_owner)
 finally:
     srv.shutdown(); srv.server_close()
     shutil.rmtree(store.RESULTS, ignore_errors=True)
-print(f"{'PASS' if ok else 'FAIL'}  persistent storage: upload, list, restore after restart; new and legacy keys; wrong key refused")
+print(f"{'PASS' if ok else 'FAIL'}  persistent storage: upload, list, restore after restart; new and legacy keys; owner kept on re-save; wrong key refused")
 all_ok = all_ok and bool(ok)
 
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")

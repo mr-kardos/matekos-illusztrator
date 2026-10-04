@@ -860,7 +860,8 @@ def to_scene2d(sc):
             if s.type == "sphere" and s.obj.get("fill"):  # the sphere itself is what the task asks about
                 s2.polygons[sid] = [np.asarray(p, float) for p in drawn[0][0][:-1]]
                 s2.objects[sid] = {"id": sid, "type": "polygon", "vertices": [], "outline": False,
-                                   "label": s.obj.get("label"), "label_role": s.obj.get("label_role", "given")}
+                                   "label": s.obj.get("label"), "label_role": s.obj.get("label_role", "given"),
+                                   "fill_color": s.obj.get("fill_color")}
             for pts, dashed in drawn:
                 s2.paths.append({"pts": pts, "role": role, "dashed": dashed, "weight": "primary"})
             continue
@@ -925,7 +926,8 @@ def to_scene2d(sc):
         if o.get("fill", True):                           # the cut surface carries the fill
             s2.polygons[xid] = pts2
             s2.objects[xid] = {"id": xid, "type": "polygon", "vertices": [], "outline": False,
-                               "label": o.get("label"), "label_role": o.get("label_role", o.get("role", "given"))}
+                               "label": o.get("label"), "label_role": o.get("label_role", o.get("role", "given")),
+                               "fill_color": o.get("fill_color")}
         elif o.get("label"):                              # an outline-only section names a plane: name in a free corner
             s2.plane_labels.append({"corners": pts2, "label": o["label"], "rotation": _side_rotation(corners),
                                     "role": o.get("label_role", "given")})

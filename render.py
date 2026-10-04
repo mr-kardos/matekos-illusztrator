@@ -66,6 +66,11 @@ def _clip(p, d, box, ray=False):
     return None if tmin >= tmax else (p + tmin * d, p + tmax * d)
 
 
+def _unit(v):
+    n = float(np.hypot(*v))
+    return v / n if n > 1e-15 else v
+
+
 def _closest(ob, x):
     """Closest point of an obstacle to x (data coordinates)."""
     kind = ob[0]
@@ -201,7 +206,18 @@ def add_angle_chords(sc):
 
 class Renderer:
     def __init__(self, sc, style, scale=1.0):
+        if style["canvas"].get("grayscale"):           # black lines and labels, gray fills
+            import copy as _copy
+            style = _copy.deepcopy(style)
+            for rl in style["roles"].values():
+                rl["color"] = "#000000"
+                if "color_on_fill" in rl:
+                    rl["color_on_fill"] = "#000000"
+            style["font"]["color"] = "#000000"
         self.sc, self.st, self.scale = sc, style, scale
+        self.gray = bool(style["canvas"].get("grayscale"))
+        self.join_lines = []    # straight solid lines, for sharp corners where they meet
+        self.fill_colors = []   # (matplotlib Path, colour) of every fill, for the labels' halo
         self.ysc = 1.0
         self.font = style["font"]["size_pt"]
         self.obstacles, self.boxes, self.queue, self.warnings = [], [], [], []
@@ -216,22 +232,128 @@ class Renderer:
         return {"color": r["color"], "linewidth": lw, "linestyle": ls,
                 "color_on_fill": r.get("color_on_fill", r["color"])}
 
-    def _plot(self, xs, ys, rs, z):
+    def _plot(self, xs, ys, rs, z, join=True):
         cap = self.st["lines"]["cap"]
+        if len(xs) > 2 and abs(xs[0] - xs[-1]) < 1e-12 and abs(ys[0] - ys[-1]) < 1e-12:
+            # a closed outline: one closed shape, so the start corner is joined like the others
+            self.ax.add_patch(Polygon(np.column_stack([xs[:-1], ys[:-1]]), closed=True, fill=False,
+                                      edgecolor=rs["color"], linewidth=rs["linewidth"], linestyle=rs["linestyle"],
+                                      joinstyle=self.st["lines"]["join"], capstyle=cap, zorder=z))
+            return
         self.ax.plot(xs, ys, color=rs["color"], linewidth=rs["linewidth"], linestyle=rs["linestyle"],
                      solid_capstyle=cap, dash_capstyle=cap, solid_joinstyle=self.st["lines"]["join"],
                      zorder=z)
+        if join and len(xs) == 2 and rs["linestyle"] == "solid":
+            self.join_lines.append((np.array([xs[0], ys[0]]), np.array([xs[1], ys[1]]), rs["color"],
+                                    rs["linewidth"], z))
+
+    def join_corners(self):
+        """Sharp corners where separately drawn straight lines meet. At each point where lines end,
+        the largest open gap between them decides: if it is wider than 180 degrees, the point is an outer
+        corner, and the two lines bordering the gap get a mitred tip there (lines arriving inside the
+        corner, like a diagonal, get none, so no spikes). Very sharp corners get a blunt tip."""
+        from collections import defaultdict
+        if not self.join_lines:
+            return
+        allp = np.array([p for a, b, *_ in self.join_lines for p in (a, b)])
+        tol = 1e-6 * (float(max(np.ptp(allp, axis=0))) or 1.0)
+        ends = defaultdict(list)
+        for a, b, color, lw, z in self.join_lines:
+            if np.hypot(*(b - a)) < tol:
+                continue
+            for p, q in ((a, b), (b, a)):
+                ends[(round(p[0] / tol), round(p[1] / tol))].append((p, _unit(q - p), color, lw, z))
+        limit = self.st["lines"].get("miter_limit", 8.0)
+        for items in ends.values():
+            if len(items) < 2:
+                continue
+            V = items[0][0]
+            uniq = {}                                       # a line drawn twice (segment over a polygon side): once
+            for it in items:
+                key = round(math.degrees(math.atan2(it[1][1], it[1][0])), 4)
+                if key not in uniq or it[4] > uniq[key][4]:
+                    uniq[key] = it
+            items = list(uniq.values())
+            if len(items) < 2:
+                continue
+            items.sort(key=lambda it: math.atan2(it[1][1], it[1][0]))
+            angs = [math.degrees(math.atan2(it[1][1], it[1][0])) for it in items]
+            gaps = [((angs[(i + 1) % len(angs)] - angs[i]) % 360) or 360 for i in range(len(angs))]
+            gi = int(np.argmax(gaps))
+            if gaps[gi] <= 180 + 1e-6 or gaps[gi] >= 360 - 1e-6:
+                continue                                    # a straight join or a point inside lines
+            (_, da, ca, lwa, za), (_, db, cb, lwb, zb) = items[gi], items[(gi + 1) % len(items)]
+            ha, hb = lwa / 2 * self.k, lwb / 2 * self.k
+            na = rot90(da)                                  # into the gap (the gap is counter-clockwise of a)
+            nb = -rot90(db)
+            P, Q = V + ha * na, V + hb * nb
+            den = cross(da, db)
+            if abs(den) < 1e-12:
+                continue
+            t = cross(Q - P, db) / den
+            M = P + t * da
+            corner = [V, P, M, Q] if np.hypot(*(M - V)) <= limit * max(ha, hb) else [V, P, Q]
+            color, z = (ca, max(za, zb)) if za >= zb else (cb, max(za, zb))
+            self.ax.add_patch(Polygon(corner, closed=True, facecolor=color, edgecolor="none", zorder=z))
+
+    # ------------------------------------------------------------ fills
+    FILL_OF_ROLE = {"highlight_green": "green", "highlight_blue": "blue"}
+    ROLE_OF_FILL = {"red": "highlight", "green": "highlight_green", "blue": "highlight_blue"}
+
+    def fill_name(self, obj):
+        """red by default; green or blue only when chosen (when one red fill is not enough, or on request).
+        The area's label then takes the fill's colour."""
+        name = obj.get("fill_color")
+        return name if name in ("red", "green", "blue") else "red"
+
+    def fill_hex(self, name):
+        f = self.st["fill"]
+        if self.gray:
+            return f["gray"]["primary"] if name == "red" else f["gray"]["secondary"]
+        return f.get("colors", {}).get(name, f["color"])
+
+    def keep_fill_gray(self, obj, shape, kind):
+        """Grayscale: a lone shape that is simply the figure is not filled; a fill stays when the shape is
+        emphasized: an area label, a fill-only shape (outline off), an area between graphs, or a shape
+        lying inside another drawn shape."""
+        if not self.gray or kind == "region" or obj.get("label") is not None or obj.get("outline") is False:
+            return True
+        pts = shape
+        for oid, other in self.sc.polygons.items():
+            o = self.sc.objects.get(oid, {})
+            if other is shape or not o.get("show", True) or o.get("outline", True) is False:
+                continue
+            path = Path(np.array(list(other) + [other[0]]), closed=True)
+            if all(path.contains_point(p, radius=-1e-9) or path.contains_point(p, radius=1e-9) for p in pts) \
+                    and len(other) and not np.allclose(np.array(other).mean(axis=0), np.array(pts).mean(axis=0)):
+                return True
+        for cid, (ctr, rad) in self.sc.circles.items():
+            o = self.sc.objects.get(cid, {})
+            if not o.get("show", True):
+                continue
+            if all(np.hypot(*(np.asarray(p) - ctr)) <= rad + 1e-9 for p in pts) and kind != "circle":
+                return True
+        return False
+
+    def fill_at(self, x):
+        """The colour of the fill under a point (for a label's halo), or None."""
+        for path, color in reversed(self.fill_colors):
+            if path.contains_point(x):
+                return color
+        if any(g.contains(_ShPoint(x[0], x[1])) for g in getattr(self, "fill_shapes", [])):
+            return self.fill_hex("red")
+        return None
 
     def inside_fill(self, x):
         if any(g.contains(_ShPoint(x[0], x[1])) for g in getattr(self, "fill_shapes", [])):
             return True
         return any(p.contains_point(x) for p in self.fill_regions)
 
-    def _line(self, a, b, rs, z=3):
+    def _line(self, a, b, rs, z=3, join=True):
         """Draw a straight line; dashed lines switch colour where they cross a filled shape."""
         self.obstacles.append(("seg", a, b))
         if rs["linestyle"] == "solid" or rs["color_on_fill"] == rs["color"] or not self.fill_regions:
-            self._plot([a[0], b[0]], [a[1], b[1]], rs, z)
+            self._plot([a[0], b[0]], [a[1], b[1]], rs, z, join=join)
             return
         ts = np.linspace(0, 1, 801)
         inside = [self.inside_fill(a + t * (b - a)) for t in ts]
@@ -504,7 +626,9 @@ class Renderer:
             dash = (0, tuple(st["roles"]["auxiliary"]["dash_pt"])) if p.get("dashed") else "solid"
             z = 3 if p.get("weight") else 5            # outlines of solids lie under labels and angle marks
             self.ax.plot(pts[:, 0], pts[:, 1], color=color, lw=st["lines"]["primary_pt"], linestyle=dash,
-                         solid_capstyle="butt", dash_capstyle="butt", zorder=z)
+                         solid_capstyle="butt", dash_capstyle="butt", solid_joinstyle="miter", zorder=z)
+            if len(pts) == 2 and not p.get("dashed"):
+                self.join_lines.append((pts[0], pts[1], color, st["lines"]["primary_pt"], z))
             step = max(1, len(pts) // 60)
             sub = pts[::step].tolist() + [pts[-1].tolist()]
             self.obstacles += [(kind, np.array(a), np.array(b)) for a, b in zip(sub, sub[1:])]
@@ -561,7 +685,8 @@ class Renderer:
                         codes += [MPath.MOVETO] + [MPath.LINETO] * (len(xy) - 2) + [MPath.CLOSEPOLY]
                 path = MPath(verts, codes)
                 from matplotlib.patches import PathPatch
-                self.ax.add_patch(PathPatch(path, facecolor=st["fill"]["color"], edgecolor="none", zorder=0.5))
+                self.ax.add_patch(PathPatch(path, facecolor=self.fill_hex(v.get("fill_color", "red")), edgecolor="none",
+                                            zorder=0.5))
                 self.fill_shapes = getattr(self, "fill_shapes", []) + [shade]
             rs = self.role("given")
             centres, rad = _venn.layout(v)
@@ -731,17 +856,26 @@ class Renderer:
 
     # ------------------------------------------------------------ fills (rules 23-27)
     def draw_fills(self):
-        sc, color = self.sc, self.st["fill"]["color"]
+        sc = self.sc
+        self.filled = set()                 # ids of shapes that carry a fill (their labels take its colour)
         for pid, poly in sc.polygons.items():
             obj = sc.objects[pid]
-            if obj.get("show", True) and obj.get("fill", True):
+            if obj.get("show", True) and obj.get("fill", True) and self.keep_fill_gray(obj, poly, "polygon"):
+                color = self.fill_hex(self.fill_name(obj))
                 self.ax.add_patch(Polygon(poly, closed=True, facecolor=color, edgecolor="none", zorder=0.5))
-                self.fill_regions.append(Path(np.array(poly + [poly[0]]), closed=True))
+                path = Path(np.array(list(poly) + [poly[0]]), closed=True)
+                self.fill_regions.append(path)
+                self.fill_colors.append((path, color))
+                self.filled.add(pid)
         for rid, poly in sc.regions.items():
             obj = sc.objects[rid]
             if obj.get("show", True):
+                color = self.fill_hex(self.fill_name(obj))
                 self.ax.add_patch(Polygon(poly, closed=True, facecolor=color, edgecolor="none", zorder=0.5))
-                self.fill_regions.append(Path(np.array(poly + [poly[0]]), closed=True))
+                path = Path(np.array(poly + [poly[0]]), closed=True)
+                self.fill_regions.append(path)
+                self.fill_colors.append((path, color))
+                self.filled.add(rid)
                 if obj.get("label") is not None:
                     self.queue.append((4, self._region_label, (obj, poly)))
         for cid, (ctr, r) in sc.circles.items():
@@ -750,9 +884,12 @@ class Renderer:
             if fill == "auto":
                 # rule 27, extended: fill the circle only if no polygon lies inside it or overlaps it
                 fill = not any(self._touches(poly, ctr, r) for poly in sc.polygons.values())
-            if obj.get("show", True) and fill:
+            if obj.get("show", True) and fill and self.keep_fill_gray(obj, [ctr + r * _dir(a) for a in range(0, 360, 30)], "circle"):
+                color = self.fill_hex(self.fill_name(obj))
                 self.ax.add_patch(Circle(ctr, r, facecolor=color, edgecolor="none", zorder=0.4))
                 self.fill_regions.append(Path.circle(ctr, r))
+                self.fill_colors.append((Path.circle(ctr, r), color))
+                self.filled.add(cid)
 
     @staticmethod
     def _touches(poly, ctr, r):
@@ -863,7 +1000,7 @@ class Renderer:
         if best_clear < -1.0:
             self.warnings.append(f"label '{label}' ({what}) overlaps the drawing by {-best_clear:.1f} pt")
         self.boxes.append((best, hw, hh))
-        halo_color = self.st["fill"]["color"] if self.inside_fill(best) else self.st["canvas"]["background"]
+        halo_color = self.fill_at(best) or self.st["canvas"]["background"]
         if pieces:
             self._draw_pieces(pieces, best, halo_color)
             return
@@ -985,40 +1122,19 @@ class Renderer:
                 groups[obj.get("role", "given")].append((pid, obj))
             if obj.get("label") is not None:
                 self.queue.append((4, self._region_label, (obj, poly)))
+        drawn = set()
         for role, members in groups.items():
             rs = self.role(role)
-            count = defaultdict(int)
             for pid, obj in members:
                 vs = obj["vertices"]
                 for a, b in zip(vs, vs[1:] + vs[:1]):
-                    count[frozenset((a, b))] += 1
-            outer = defaultdict(list)
-            for pid, obj in members:
-                vs = obj["vertices"]
-                for a, b in zip(vs, vs[1:] + vs[:1]):
+                    key = (role, frozenset((a, b)))
+                    if key in drawn:                     # a side shared by two polygons: once
+                        continue
+                    drawn.add(key)
                     pa, pb = self.sc.points[a], self.sc.points[b]
                     self.obstacles.append(("seg", pa, pb))
-                    if count[frozenset((a, b))] > 1:     # shared side: inside the outline
-                        self._plot([pa[0], pb[0]], [pa[1], pb[1]], dict(rs), 3)
-                    else:
-                        outer[a].append(b)
-            seen = set()
-            for start in list(outer):                    # walk the boundary into closed loops
-                if start in seen or not outer[start]:
-                    continue
-                loop, cur = [start], start
-                while True:
-                    seen.add(cur)
-                    nxt = next((b for b in outer[cur] if b not in seen), None)
-                    if nxt is None:
-                        break
-                    loop.append(nxt)
-                    cur = nxt
-                pts = [self.sc.points[v] for v in loop]
-                closed = start in outer[cur] or cur == start
-                if closed:
-                    pts = pts + [pts[0]]
-                self._plot([p[0] for p in pts], [p[1] for p in pts], rs, 3)
+                    self._plot([pa[0], pb[0]], [pa[1], pb[1]], dict(rs), 3)
 
     def _region_label(self, obj, poly):
         """Area label (e.g. T_1) inside the polygon, as close to its centroid as possible."""
@@ -1042,6 +1158,8 @@ class Renderer:
                 if path.contains_point(p):
                     cands.append((lambda hw, hh, p=p: p, ring * 1.5 + (40 if near_labels(p) else 0)))
         role = obj.get("label_role", obj.get("role", "given"))
+        if obj.get("id") in getattr(self, "filled", set()):       # the label matches its fill: red, green, blue
+            role = self.ROLE_OF_FILL[self.fill_name(obj)]
         self._choose(cands, obj["label"], f"region {obj['id']}", 4, self.label_color(role))
 
     def draw_lines(self):
@@ -1081,7 +1199,7 @@ class Renderer:
                 tick_rs = dict(self.role("internal"), color=rs["color"])
                 for j in range(1, n_div):
                     c = a + (b - a) * j / n_div
-                    self._line(c - tl * nrm, c + tl * nrm, tick_rs, z=4)
+                    self._line(c - tl * nrm, c + tl * nrm, tick_rs, z=4, join=False)
 
             n_ticks = obj.get("ticks", 0)
             if n_ticks:
@@ -1090,7 +1208,7 @@ class Renderer:
                 tick_rs = dict(self.role("internal"), color=rs["color"])
                 for i in range(n_ticks):
                     c = mid + (i - (n_ticks - 1) / 2) * sp * d
-                    self._line(c - tl * nrm, c + tl * nrm, tick_rs, z=4)
+                    self._line(c - tl * nrm, c + tl * nrm, tick_rs, z=4, join=False)
 
             if obj.get("label") is not None:
                 self.queue.append((3, self._segment_label, (obj, L["kind"], a, b)))
@@ -1186,11 +1304,19 @@ class Renderer:
             return any(min(abs(a - b), 360 - abs(a - b)) < 1e-6 for a in ends1 for b in ends2)
 
         labelled = {}
-        for m in sorted(marks, key=lambda m: (m[7], m[0])):      # narrowest first
+        # right-angle signs first, at the standard size and never moved; then the others, narrowest first,
+        # nesting outside whatever they overlap (a right angle containing a narrow angle stays small)
+        for m in sorted(marks, key=lambda m: (m[8] != "right", m[7], m[0])):
             labelled[m[0]] = m[1].get("label") is not None
-            i, o, V, u_, w_, deg, start, sweep, _, n = m
+            i, o, V, u_, w_, deg, start, sweep, mark_kind, n = m
             r = self.arc_radius_pt(deg)
-            r = max(r, self._label_fit_radius(o, deg, u_, w_))
+            if mark_kind == "right":
+                radii[i] = (r, n, (V, start, sweep))
+                continue
+            if self.st["angle"].get("labels_inside") and o.get("label") is not None:
+                r = max(r, self._inside_label_geometry(o, deg)[1])   # the arc encloses its label
+            else:
+                r = max(r, self._label_fit_radius(o, deg, u_, w_))
             others = [(radii[j][0], radii[j][1], radii[j][2], labelled[j]) for j in radii]
             for _ in range(3):             # settle against all earlier marks at this vertex
                 for r_in, n_in, (V2, s2, w2), lab_in in others:
@@ -1200,7 +1326,8 @@ class Renderer:
                     if overlaps(start, sweep, s2, w2):
                         # an enclosing angle goes outside; if the inner one has a label, far enough
                         # out that the inner label fits between the two arcs
-                        room = 1.5 * self.font + self.st["angle"]["label_gap_pt"] if lab_in else 0
+                        room = (1.5 * self.font + self.st["angle"]["label_gap_pt"]
+                                if lab_in and not self.st["angle"].get("labels_inside") else 0)
                         r = max(r, outer_in + acfg["nest_step_pt"] + room)
                     elif adjacent(start, sweep, s2, w2) and abs(r - r_in) < acfg["adjacent_step_pt"]:
                         # processed narrowest first: this one is the wider, so it goes inside
@@ -1267,6 +1394,20 @@ class Renderer:
         f = min(1.0, (thr - deg) / (thr - full))
         return a["radius_pt"] * (1 + (cap - 1) * f)
 
+    def _inside_label_geometry(self, o, deg):
+        """Labels inside the arcs: (distance of the label's centre from the vertex, arc radius) in points,
+        so the label fits between the angle's sides and the arc just encloses it."""
+        label = o.get("label")
+        text = (f"{round(deg)}\\degree" if abs(deg - round(deg)) < 0.05 else f"{deg:.1f}\\degree") \
+            if label == "value" else str(label)
+        hw, hh = self._measure(tex(text, self.st))
+        hw, hh = hw / self.k, hh / self.k
+        rho = math.hypot(hw, hh)                                 # the label's footprint as a circle
+        clear = self.st["angle"]["label_clearance_pt"]
+        half = math.radians(min(deg, 179.0) / 2)
+        d = max((rho + clear) / math.sin(half), rho + clear)     # fits between the sides, clear of the vertex
+        return d, d + rho + self.st["angle"]["label_gap_pt"]
+
     def _label_fit_radius(self, o, deg, u, w):
         """For a labelled narrow angle: the arc radius at which the label, placed just outside the
         arc, still fits inside the angle. Without this the label ends up far beyond a small arc."""
@@ -1291,6 +1432,18 @@ class Renderer:
         move outward when nothing near the arc is free."""
         gap_pt = self.st["angle"]["label_gap_pt"]
         cands = []
+        if self.st["angle"].get("labels_inside"):
+            # inside the arc: as far out as the arc allows, near the angle's middle
+            r_in = r_out * self.k
+            for f in np.linspace(0.3, 0.7, 9):
+                dvec = _dir(start + f * sweep)
+                for j in range(8):
+                    cands.append((lambda hw, hh, dvec=dvec, j=j: V + dvec * (r_in - gap_pt * self.k - j * self.k
+                                                                             - self._support(dvec, hw, hh)),
+                                  abs(f - 0.5) * 6 + j * 0.8))
+            self._choose(cands, label, f"angle at {o['vertex']}", self.st["angle"]["label_clearance_pt"],
+                         self.label_color(o.get("role", "given")))
+            return
         for f in np.linspace(0.1, 0.9, 17):
             dvec = _dir(start + f * sweep)
             for j in range(int(7 * self.font / 2)):
@@ -1531,12 +1684,14 @@ class Renderer:
         self.draw_lines()
         self.draw_decor()
         self.draw_paths()
+        self.join_corners()
         self.draw_points()
         for _, fn, args in sorted(self.queue, key=lambda q: q[0]):
             fn(*args)
         for fmt in formats:
-            fig.savefig(f"{out_base}.{fmt}", dpi=st["canvas"]["dpi"], facecolor=st["canvas"]["background"],
-                        transparent=False)
+            clear = bool(st["canvas"].get("transparent"))       # the user's choice: white or transparent
+            fig.savefig(f"{out_base}.{fmt}", dpi=st["canvas"]["dpi"],
+                        facecolor="none" if clear else st["canvas"]["background"], transparent=clear)
         plt.close(fig)
         if self.family not in st["font"]["families"][:1]:
             self.warnings.append(f"font '{st['font']['families'][0]}' not installed, used '{self.family}'")

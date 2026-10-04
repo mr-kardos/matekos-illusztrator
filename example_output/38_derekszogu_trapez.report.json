@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "length",
+        "of": [
+          "B",
+          "D"
+        ],
+        "value": 15.141
+      },
+      "ok": true,
+      "actual": 15.141034,
+      "expected": 15.141
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "D",
+        "from": "C",
+        "to": "B",
+        "deg": 21.86
+      },
+      "ok": true,
+      "actual": 21.862219,
+      "expected": 21.86
+    },
+    {
+      "check": {
+        "type": "angle",
+        "vertex": "B",
+        "from": "D",
+        "to": "C",
+        "deg": 48.14
+      },
+      "ok": true,
+      "actual": 48.137781,
+      "expected": 48.14
+    }
+  ],
+  "style_errors": [],
+  "variables": {
+    "bx": 14.05212086,
+    "by": 5.638155725
+  },
+  "constraints": [
+    {
+      "constraint": {
+        "type": "length",
+        "of": [
+          "B",
+          "C"
+        ],
+        "value": 6
+      },
+      "ok": true,
+      "actual": 6.0,
+      "target": 6
+    },
+    {
+      "constraint": {
+        "type": "angle",
+        "vertex": "C",
+        "from": "B",
+        "to": "D",
+        "deg": 110
+      },
+      "ok": true,
+      "actual": 110.0,
+      "target": 110
+    }
+  ],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "out/38_derekszogu_trapez.png",
+    "out/38_derekszogu_trapez.svg"
+  ]
+}

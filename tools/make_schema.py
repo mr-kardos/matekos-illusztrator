@@ -99,6 +99,7 @@ PROPS = {
     "label_side": {"enum": ["left", "right"]}, "marker": {"oneOf": [{"type": "boolean"}, {"const": "open"}]},
     "label_dir_deg": {"type": "number"}, "label_role": {"enum": roles},
     "dashed": {"type": "boolean"}, "thin": {"type": "boolean"},
+    "fill_color": {"enum": ["red", "green", "blue"]},
     "sets": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z]$"}, "minItems": 1, "maxItems": 3},
     "universe": {"type": ["string", "null"], "pattern": "^[A-Za-z]$"},
     "regions": {"type": "object", "additionalProperties": {"oneOf": [

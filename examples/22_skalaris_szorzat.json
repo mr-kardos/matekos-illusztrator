@@ -1,7 +1,7 @@
 {
   "task": "A derékszögű koordináta-rendszerben adottak a P(−2; 0), Q(6; 0) és R(0; 5) pontok, a H pedig a PQ szakasz tetszőleges pontja. Adja meg a H pont koordinátáit úgy, hogy a PH és az RH vektorok skaláris szorzata maximális, illetve úgy is, hogy minimális legyen!",
   "solution": "Legyen H(h; 0), ahol −2 ≤ h ≤ 6. PH = (h + 2; 0), RH = (h; −5), a skaláris szorzat: h(h + 2) + 0·(−5) = h² + 2h = (h + 1)² − 1. Minimuma h = −1-nél van (értéke −1): H(−1; 0). A [−2; 6] intervallumon a maximum a végpontokban keresendő: h = 6-nál 48, h = −2-nél 0, így a maximum H(6; 0), vagyis H = Q.",
-  "color_plan": "the two given vectors blue and green (so PH does not vanish into the x axis); the two sought positions of H red",
+  "color_plan": "the two given vectors green and blue (so PH does not vanish into the x axis); the two sought positions of H red",
   "objects": [
     {
       "type": "axes",
@@ -59,7 +59,7 @@
       "type": "vector",
       "from": "P",
       "to": "H",
-      "role": "highlight_blue",
+      "role": "highlight_green",
       "label": "\\overrightarrow{PH}"
     },
     {
@@ -67,7 +67,7 @@
       "type": "vector",
       "from": "R",
       "to": "H",
-      "role": "highlight_green",
+      "role": "highlight_blue",
       "label": "\\overrightarrow{RH}"
     },
     {

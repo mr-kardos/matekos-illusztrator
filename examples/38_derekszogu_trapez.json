@@ -1,0 +1,178 @@
+{
+  "task": "Az ABCD derékszögű trapéz 6 cm-es BC szára 110°-os szöget zár be a 12 cm-es CD alappal. Számítsa ki a BCD háromszög BD oldalának hosszát és ismeretlen szögeinek nagyságát!",
+  "solution": "A BCD háromszögben koszinusztétellel: BD² = 6² + 12² − 2·6·12·cos 110° ≈ 229,25, így BD ≈ 15,14 cm. Szinusztétellel: sin∠CDB = 6·sin 110°/BD ≈ 0,3724, így ∠CDB ≈ 21,86°. A harmadik szög: ∠CBD = 180° − 110° − 21,86° ≈ 48,14°.",
+  "color_plan": "all sought quantities (BD and the two unknown angles of triangle BCD) come in one step: red; the triangle BCD the solution works in carries the fill, the trapezoid itself is not filled; the given data black",
+  "variables": {
+    "bx": 14,
+    "by": 5.6
+  },
+  "objects": [
+    {
+      "id": "D",
+      "type": "point",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "C",
+      "type": "point",
+      "at": [
+        12,
+        0
+      ]
+    },
+    {
+      "id": "Y",
+      "type": "point",
+      "at": [
+        0,
+        1
+      ],
+      "show": false
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "at": [
+        "bx",
+        "by"
+      ]
+    },
+    {
+      "id": "dl",
+      "type": "line",
+      "through": [
+        "D",
+        "Y"
+      ],
+      "show": false
+    },
+    {
+      "id": "A",
+      "type": "foot",
+      "of": "B",
+      "line": "dl"
+    },
+    {
+      "id": "ADCB",
+      "type": "polygon",
+      "vertices": [
+        "A",
+        "D",
+        "C",
+        "B"
+      ],
+      "fill": false
+    },
+    {
+      "id": "BCD",
+      "type": "polygon",
+      "vertices": [
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "BCs",
+      "type": "segment",
+      "from": "B",
+      "to": "C",
+      "label": "6"
+    },
+    {
+      "id": "CDs",
+      "type": "segment",
+      "from": "C",
+      "to": "D",
+      "label": "12"
+    },
+    {
+      "id": "BD",
+      "type": "segment",
+      "from": "B",
+      "to": "D",
+      "role": "highlight"
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "D",
+      "label": "value"
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "C",
+      "to": "B",
+      "role": "highlight",
+      "label": "\\delta"
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "D",
+      "to": "C",
+      "role": "highlight",
+      "label": "\\beta"
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "B",
+      "to": "D",
+      "role": "hint"
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "A",
+      "to": "C",
+      "role": "hint"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "C"
+      ],
+      "value": 6
+    },
+    {
+      "type": "angle",
+      "vertex": "C",
+      "from": "B",
+      "to": "D",
+      "deg": 110
+    }
+  ],
+  "checks": [
+    {
+      "type": "length",
+      "of": [
+        "B",
+        "D"
+      ],
+      "value": 15.141
+    },
+    {
+      "type": "angle",
+      "vertex": "D",
+      "from": "C",
+      "to": "B",
+      "deg": 21.86
+    },
+    {
+      "type": "angle",
+      "vertex": "B",
+      "from": "D",
+      "to": "C",
+      "deg": 48.14
+    }
+  ]
+}

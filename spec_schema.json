@@ -512,6 +512,13 @@
      "thin": {
       "type": "boolean"
      },
+     "fill_color": {
+      "enum": [
+       "red",
+       "green",
+       "blue"
+      ]
+     },
      "sets": {
       "type": "array",
       "items": {

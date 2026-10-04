@@ -1,7 +1,7 @@
 {
   "task": "Egy egyenlő szárú háromszög csúcsai a derékszögű koordináta-rendszerben A(0; 0), B(82; 0) és C(41; 71). Géza szerint ez a háromszög szabályos. Határozza meg a háromszög szögeit fokban, három tizedesjegyre kerekítve!",
   "solution": "A C-ből húzott magasság talppontja F(41; 0), CF = 71, AF = 41. Az AFC derékszögű háromszögben tg α = 71/41, α = β ≈ 59,995°, γ = 180° − 2α ≈ 60,010°. (A háromszög nem szabályos: ahhoz CF = 41√3 ≈ 71,014 kellene.)",
-  "color_plan": "two steps: the equal base angles α, β red, then γ blue; the right triangle AFC that the tangent is taken in carries the fill",
+  "color_plan": "two steps: the equal base angles α, β red, then γ green; the right triangle AFC that the tangent is taken in carries the fill",
   "objects": [
     {
       "type": "axes",
@@ -104,7 +104,7 @@
       "vertex": "C",
       "from": "A",
       "to": "B",
-      "role": "highlight_blue",
+      "role": "highlight_green",
       "label": "\\gamma"
     }
   ],

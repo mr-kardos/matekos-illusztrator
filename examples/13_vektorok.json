@@ -1,7 +1,7 @@
 {
   "task": "Adottak az a(3; 1) és b(1; 2) vektorok. Ábrázolja az a + b és az a − b vektort, és számítsa ki a hosszukat!",
   "solution": "a + b = (3 + 1; 1 + 2) = (4; 3), |a + b| = √(16 + 9) = 5. a − b = (3 − 1; 1 − 2) = (2; −1), |a − b| = √(4 + 1) = √5 ≈ 2,236. Az a + b a két vektor által kifeszített paralelogramma átlója, az a − b a b végpontjából az a végpontjába mutat.",
-  "color_plan": "two different sought vectors: a + b red, a − b blue; the given vectors black",
+  "color_plan": "two different sought vectors: a + b red, a − b green; the given vectors black",
   "objects": [
     {
       "type": "axes",
@@ -81,7 +81,7 @@
       "type": "vector",
       "from": "B",
       "to": "A",
-      "role": "highlight_blue",
+      "role": "highlight_green",
       "label": "\\underline{a}-\\underline{b}"
     }
   ],

@@ -3,27 +3,162 @@
   "task": "Egy S és egy S′ sík hajlásszöge 45°, metszésvonaluk m. Vegyük fel az S síkban az m egyenessel 45°-os szöget bezáró e egyenest. Határozzuk meg az e és az S′ hajlásszögét.",
   "teacher_solution": "Vigyük fel a térelemeket egy kockára: S a kocka alapsíkja → [ABCD]. S′ a kocka átlós síkja → [ABGH]. m = S ∩ S′ az alapél → e(A; B). e az alaplap átlója → e(A; C). e-t merőlegesen vetítjük S′-re: A képe önmaga. C képe K lapközéppont, mert CK ⊥ BG és CK ⊥ m ⇒ CK ⊥ S′ ⇒ e′ = e(A; K). ∢(e; S′) = ∢(e; e′). AKC derékszögű háromszögben sin α = CK/AC = 1/2 ⇒ α = 30°.",
   "solution": "A tanári megoldás jelöléseivel: S az ABCD alaplap, S′ az ABGH átlós sík, m = AB, e = AC. C merőleges vetülete S′-n a BCGF lap K középpontja, mert CK ⊥ BG és CK ⊥ m, így e′ = AK. Az AKC derékszögű háromszögben (K-nál derékszög) sin α = CK/AC = (a√2/2)/(a√2) = 1/2, tehát α = 30°.",
-  "color_plan": "the sought angle α between e and its projection e′ red; e′ = AK blue (the step that finds it); the right triangle AKC the solution works in carries the fill; the plane S′ is the section ABGH (outline only, its hidden side dashed); CK and the right angle at K are hints",
+  "color_plan": "the sought angle α between e and its projection e′ red; e′ = AK green (the step that finds it); the right triangle AKC the solution works in carries the fill; the plane S′ is the section ABGH (outline only, its hidden side dashed); CK and the right angle at K are hints",
   "objects": [
-    { "id": "Q", "type": "cube", "a": 4 },
-    { "id": "Sp", "type": "section3d", "solid": "Q", "plane": ["A", "B", "G"], "fill": false, "label": "S'" },
-    { "id": "Sb", "type": "polygon3d", "vertices": ["A", "B", "C", "D"], "fill": false, "outline": false, "label": "S" },
-    { "id": "K", "type": "midpoint3d", "of": ["B", "G"] },
-    { "id": "m", "type": "segment3d", "from": "A", "to": "B", "label": "m" },
-    { "id": "e", "type": "segment3d", "from": "A", "to": "C", "label": "e" },
-    { "id": "e1", "type": "segment3d", "from": "A", "to": "K", "role": "highlight_blue", "label": "e'" },
-    { "id": "CK", "type": "segment3d", "from": "C", "to": "K", "role": "internal" },
-    { "id": "AKC", "type": "polygon3d", "vertices": ["A", "K", "C"], "outline": false },
-    { "type": "angle3d", "vertex": "K", "from": "A", "to": "C", "role": "hint" },
-    { "type": "angle3d", "vertex": "A", "from": "C", "to": "K", "role": "highlight", "label": "\\alpha" }
+    {
+      "id": "Q",
+      "type": "cube",
+      "a": 4
+    },
+    {
+      "id": "Sp",
+      "type": "section3d",
+      "solid": "Q",
+      "plane": [
+        "A",
+        "B",
+        "G"
+      ],
+      "fill": false,
+      "label": "S'"
+    },
+    {
+      "id": "Sb",
+      "type": "polygon3d",
+      "vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "fill": false,
+      "outline": false,
+      "label": "S"
+    },
+    {
+      "id": "K",
+      "type": "midpoint3d",
+      "of": [
+        "B",
+        "G"
+      ]
+    },
+    {
+      "id": "m",
+      "type": "segment3d",
+      "from": "A",
+      "to": "B",
+      "label": "m"
+    },
+    {
+      "id": "e",
+      "type": "segment3d",
+      "from": "A",
+      "to": "C",
+      "label": "e"
+    },
+    {
+      "id": "e1",
+      "type": "segment3d",
+      "from": "A",
+      "to": "K",
+      "role": "highlight_green",
+      "label": "e'"
+    },
+    {
+      "id": "CK",
+      "type": "segment3d",
+      "from": "C",
+      "to": "K",
+      "role": "internal"
+    },
+    {
+      "id": "AKC",
+      "type": "polygon3d",
+      "vertices": [
+        "A",
+        "K",
+        "C"
+      ],
+      "outline": false
+    },
+    {
+      "type": "angle3d",
+      "vertex": "K",
+      "from": "A",
+      "to": "C",
+      "role": "hint"
+    },
+    {
+      "type": "angle3d",
+      "vertex": "A",
+      "from": "C",
+      "to": "K",
+      "role": "highlight",
+      "label": "\\alpha"
+    }
   ],
   "constraints": [],
   "checks": [
-    { "type": "plane_plane_angle", "planes": [["A", "B", "C"], ["A", "B", "G"]], "deg": 45 },
-    { "type": "angle", "vertex": "A", "from": "B", "to": "C", "deg": 45 },
-    { "type": "angle", "vertex": "K", "from": "A", "to": "C", "deg": 90 },
-    { "type": "distance_point_plane", "point": "C", "plane": ["A", "B", "G"], "value": 2.8284 },
-    { "type": "angle", "vertex": "A", "from": "C", "to": "K", "deg": 30 },
-    { "type": "line_plane_angle", "line": ["A", "C"], "plane": ["A", "B", "G"], "deg": 30 }
+    {
+      "type": "plane_plane_angle",
+      "planes": [
+        [
+          "A",
+          "B",
+          "C"
+        ],
+        [
+          "A",
+          "B",
+          "G"
+        ]
+      ],
+      "deg": 45
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "B",
+      "to": "C",
+      "deg": 45
+    },
+    {
+      "type": "angle",
+      "vertex": "K",
+      "from": "A",
+      "to": "C",
+      "deg": 90
+    },
+    {
+      "type": "distance_point_plane",
+      "point": "C",
+      "plane": [
+        "A",
+        "B",
+        "G"
+      ],
+      "value": 2.8284
+    },
+    {
+      "type": "angle",
+      "vertex": "A",
+      "from": "C",
+      "to": "K",
+      "deg": 30
+    },
+    {
+      "type": "line_plane_angle",
+      "line": [
+        "A",
+        "C"
+      ],
+      "plane": [
+        "A",
+        "B",
+        "G"
+      ],
+      "deg": 30
+    }
   ]
 }

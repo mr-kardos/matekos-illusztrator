@@ -1037,6 +1037,13 @@
        "fill": {
         "type": "boolean"
        },
+       "fill_color": {
+        "enum": [
+         "red",
+         "green",
+         "blue"
+        ]
+       },
        "label": {
         "type": [
          "string",
@@ -1633,6 +1640,13 @@
          "null"
         ]
        },
+       "fill_color": {
+        "enum": [
+         "red",
+         "green",
+         "blue"
+        ]
+       },
        "label_role": {
         "enum": [
          "given",
@@ -1686,6 +1700,13 @@
        },
        "fill": {
         "type": "boolean"
+       },
+       "fill_color": {
+        "enum": [
+         "red",
+         "green",
+         "blue"
+        ]
        },
        "label": {
         "type": [

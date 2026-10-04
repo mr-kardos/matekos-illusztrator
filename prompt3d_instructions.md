@@ -12,7 +12,7 @@ describe the solid, the lines and points the solution uses, and their roles.
    language of the task (decimal commas).
 2. **Plan the figure from the solution:** the solid; the lines and triangles the solution
    works in (heights, diagonals, half diagonals, slant heights); the right angles; which
-   quantities are sought (red; several by solution step: red, blue, green); the names
+   quantities are sought (red; several by solution step: red, green, blue); the names
    (the task's, otherwise the textbook conventions). Write the plan in `color_plan`.
 3. **Write the spec:** solids from their dimensions; points and segments built from the
    solid's vertices; the answers in `checks`.

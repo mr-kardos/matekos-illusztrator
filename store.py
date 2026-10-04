@@ -152,8 +152,13 @@ class SupabaseStore:
         return bool(files)
 
     def save(self, folder):
-        """Upload the folder's files and update its index row."""
+        """Upload the folder's files and update its index row. A figure keeps the owner its index row
+        already has (it may have been reassigned there), so modifying it later does not move it back."""
         row = folder_row(folder)
+        q = {"select": "user_name", "folder": f"eq.{folder}"}
+        existing = self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
+        if existing and existing[0].get("user_name"):
+            row["user_name"] = existing[0]["user_name"]
         root = os.path.join(RESULTS, folder)
         for rel in row["files"]:
             with open(os.path.join(root, rel), "rb") as f:

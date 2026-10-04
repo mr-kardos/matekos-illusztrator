@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-10-03T21:37:59.771239</dc:date>
+    <dc:date>2026-10-04T19:04:57.954971</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -556,7 +556,7 @@ L 171.43937 75.056199
 L 170.556694 75.575487 
 L 170.07874 75.867302 
 z
-" clip-path="url(#p3c5d7caecd)" style="fill: #f8cecc"/>
+" clip-path="url(#p62f2d5c230)" style="fill: #f8cecc"/>
    </g>
    <g id="patch_3">
     <path d="M 137.423622 191.848819 
@@ -570,7 +570,7 @@ C 74.834646 145.858633 81.429415 161.779815 93.166532 173.516932
 C 104.90365 185.25405 120.824831 191.848819 137.423622 191.848819 
 L 137.423622 191.848819 
 z
-" clip-path="url(#p3c5d7caecd)" style="fill: none; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter"/>
+" clip-path="url(#p62f2d5c230)" style="fill: none; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 202.733858 191.848819 
@@ -584,15 +584,16 @@ C 140.144882 145.858633 146.739651 161.779815 158.476769 173.516932
 C 170.213886 185.25405 186.135068 191.848819 202.733858 191.848819 
 L 202.733858 191.848819 
 z
-" clip-path="url(#p3c5d7caecd)" style="fill: none; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter"/>
+" clip-path="url(#p62f2d5c230)" style="fill: none; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter"/>
    </g>
-   <g id="line2d_1">
+   <g id="patch_5">
     <path d="M 34.015748 224.503937 
 L 306.141732 224.503937 
 L 306.141732 34.015748 
 L 34.015748 34.015748 
 L 34.015748 224.503937 
-" clip-path="url(#p3c5d7caecd)" style="fill: none; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter"/>
+z
+" clip-path="url(#p62f2d5c230)" style="fill: none; stroke: #000000; stroke-width: 1.4; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <path d="M 51.514967 47.921998 
@@ -1037,7 +1038,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="p3c5d7caecd">
+  <clipPath id="p62f2d5c230">
    <rect x="0" y="0" width="340.15748" height="258.519685"/>
   </clipPath>
  </defs>

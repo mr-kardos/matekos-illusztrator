@@ -160,7 +160,7 @@ the vector's colour (no dot). Name vectors given by a letter with underlines:
 `"\\underline{a}"`, `"\\underline{a}+\\underline{b}"`, `"2\\underline{a}"`. A vector named by
 its start and end points gets an arrow over the two letters: `"\\overrightarrow{PH}"`.
 Always label vectors. Give vectors that would blend into an axis or another line a
-highlight colour (given vectors: blue and green, so red stays free for what is sought).
+highlight colour (given vectors: green and blue, so red stays free for what is sought).
 Show sums with the parallelogram or the head-to-tail rule, the helper sides `auxiliary`.
 
 ## Function graphs
@@ -181,8 +181,8 @@ automatically.
 
 Graph colours: red belongs to what is sought. If the question is about something other
 than the graphs (an area, a point, a value), that gets red and the graphs take the
-secondary colours, blue and then green, with labels in the same colour automatically.
-If nothing is sought, or a graph itself is what is sought, graphs take red, blue, green.
+secondary colours, green and then blue, with labels in the same colour automatically.
+If nothing is sought, or a graph itself is what is sought, graphs take red, green, blue.
 Pieces of one piecewise function share one colour. When the sought things already use
 all three colours, the graphs stay black. Zeros are x_1, x_2; asymptotes are `auxiliary` lines.
 Axis numbers follow the rule in "Coordinate geometry" (coordinates in the label, or
@@ -234,7 +234,7 @@ A Venn diagram is one object:
 - `shade`: the set asked for, as an expression with ∪ ∩ \ and ' (complement) and
   parentheses, e.g. `"A∩B"`, `"A\\B"`, `"(A∪B)'"`, `"A∩(B∪C)"`; the universe's letter is the
   whole universe. It gets the one fill colour, so shade at most one set; when two sets are
-  asked, colour their region contents instead (red, blue) and shade nothing.
+  asked, colour their region contents instead (red, green) and shade nothing.
 - Counting tasks: derive every region's count in the solution, show them (they are the
   hints), and mark the sought one. Check with `set_count` (`venn`, `expr`, `value`): every
   number the task gives (|A| = 20, |A∩B| = 6, |H| = 32) and every answer.
@@ -277,6 +277,24 @@ answers rounded to 4 significant digits pass.
   (0.001 degrees, 1e-6 relative length, set in `style.json` under `checks`).
 - Visual warnings (points too close, tiny angles, overlapping labels) do not
   block rendering, but they are reported so a later AI step can fix the layout.
+
+## Filling the shape the solution works in
+
+When the solution works in one triangle (or other shape) of a larger figure, e.g. the triangle
+BCD of a trapezoid ABCD, the law of cosines in a triangle cut off by a diagonal, a right triangle
+inside a circle: add that shape as its own `polygon` with the fill (it may share its sides with
+segments already drawn), and leave the larger figure unfilled (`"fill": false`). In black-and-white
+figures this inner shape is exactly the one that stays filled.
+
+## Fill colours
+Colour priority everywhere (lines, labels, fills): red first, then green, then blue.
+
+
+Filled shapes use the red (light peach) fill. Give a shape `"fill_color": "green"` or `"blue"`
+only when one red fill is not enough (several areas the solution must tell apart) or when the
+teacher asks for it. An area's label always takes its fill's colour automatically (red, green,
+blue), so do not set `label_role` on filled areas. (Black-and-white figures are chosen by the
+teacher on the page; the program draws them from the same spec.)
 
 ## Notation rules
 
@@ -340,7 +358,7 @@ These four are checked by the program; a spec breaking them is sent back:
 
 When a task asks for several quantities, colour them by solution step instead of
 making everything red: `highlight` (red) for what is computed first,
-`highlight_blue` for the second step, `highlight_green` for the third.
+`highlight_green` for the second step, `highlight_blue` for the third.
 Quantities computed in the same step share a colour. Parts of one sought
 object share one colour too: the four vertices of a trapezoid whose vertices
 are asked are all red, even if they are found in different steps. Record the

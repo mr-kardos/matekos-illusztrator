@@ -14,7 +14,7 @@
     {
       "check": {
         "type": "edge_count",
-        "role": "highlight_blue",
+        "role": "highlight_green",
         "value": 35
       },
       "ok": true,

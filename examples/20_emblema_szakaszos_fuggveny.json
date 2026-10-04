@@ -1,7 +1,7 @@
 {
   "task": "A társaság emblémájának alaprajzát az f és −f függvények grafikonjai által közbezárt síkidommal modellezhetjük, ahol f: [0; 6] → ℝ, f(x) = √x, ha x ∈ [0; 4], és f(x) = (x² − 12x + 36)/2, ha x ∈ ]4; 6]. Számítsa ki az embléma modelljének területét!",
   "solution": "A két darab x = 4-nél illeszkedik: √4 = 2 = (4 − 6)²/2. A második darab (x − 6)²/2. Az alakzat az x tengelyre szimmetrikus, így T = 2·(∫₀⁴ √x dx + ∫₄⁶ (x − 6)²/2 dx) = 2·(16/3 + 4/3) = 40/3 ≈ 13,33.",
-  "color_plan": "the area is the question: T red; f blue (both pieces), −f green (both pieces)",
+  "color_plan": "the area is the question: T red; f green (both pieces), −f blue (both pieces)",
   "objects": [
     {
       "type": "axes",
@@ -22,7 +22,7 @@
         4
       ],
       "label": "f",
-      "role": "highlight_blue"
+      "role": "highlight_green"
     },
     {
       "id": "f2",
@@ -32,7 +32,7 @@
         4,
         6
       ],
-      "role": "highlight_blue"
+      "role": "highlight_green"
     },
     {
       "id": "g1",
@@ -43,7 +43,7 @@
         4
       ],
       "label": "-f",
-      "role": "highlight_green"
+      "role": "highlight_blue"
     },
     {
       "id": "g2",
@@ -53,7 +53,7 @@
         4,
         6
       ],
-      "role": "highlight_green"
+      "role": "highlight_blue"
     },
     {
       "id": "T1",

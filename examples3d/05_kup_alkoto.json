@@ -2,7 +2,7 @@
   "dimension": 3,
   "task": "Egy egyenes körkúp alapkörének sugara 6 cm, alkotója 10 cm. Mekkora a kúp magassága, és mekkora szöget zár be az alkotó az alaplap síkjával?",
   "solution": "A magasság, a sugár és az alkotó derékszögű háromszöget alkot (a derékszög az alapkör O középpontjánál van). m = √(10² − 6²) = 8 cm. Az alkotó és az alaplap szöge az alkotó és a sugár szöge: cos α = 6/10, α ≈ 53,13°.",
-  "color_plan": "two sought quantities: the height m red, the angle α blue; the right triangle OPC carries the fill; the given radius and slant height as numbers; the slant height lies on the cone's outline",
+  "color_plan": "two sought quantities: the height m red, the angle α green; the right triangle OPC carries the fill; the given radius and slant height as numbers; the slant height lies on the cone's outline",
   "objects": [
     {
       "id": "K",
@@ -64,7 +64,7 @@
       "vertex": "P",
       "from": "O",
       "to": "C",
-      "role": "highlight_blue",
+      "role": "highlight_green",
       "label": "\\alpha"
     }
   ],

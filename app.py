@@ -47,7 +47,8 @@ CSS = f"""
 [data-testid="stDecoration"] {{ display: none; }}
 .st-key-topband {{ border-bottom: 3px solid {RED}; padding: 0 0 .5rem 0; margin-bottom: 1rem; }}
 .mi-title {{ text-align: center; font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-            font-size: 3.1rem; font-weight: 800; color: {RED}; margin: 0; letter-spacing: -.01em; line-height: 1.1; }}
+            font-size: 1.9rem !important; font-weight: 800; color: {RED}; margin: 0; letter-spacing: -.01em;
+            line-height: 1.15; }}
 .mi-task {{ background: #F6F6F6; border-left: 4px solid {RED}; border-radius: 6px; padding: .7rem .9rem;
            margin: 0 0 .8rem 0; white-space: pre-wrap; }}
 .mi-deco {{ display: flex; align-items: center; height: 100%; }}
@@ -66,6 +67,24 @@ CSS = f"""
 .st-key-catbar button[kind="primary"], .st-key-catbar [data-testid="stBaseButton-primary"] {{
     background: {RED} !important; color: #FFFFFF !important; }}
 .mi-subfields {{ text-align: center; color: #555; font-size: .95rem; margin: .5rem 0 1rem 0; }}
+/* background selector: a compact pill like the category selector, left aligned beside the button */
+.st-key-pillrow {{ gap: .6rem; flex-wrap: wrap; }}
+.st-key-bgbar, .st-key-colbar {{ background: #F1F1F1; border-radius: 999px; padding: 4px 6px; width: fit-content;
+    max-width: 100%; }}
+.st-key-bgbar [data-testid="stHorizontalBlock"], .st-key-colbar [data-testid="stHorizontalBlock"] {{ gap: .25rem;
+    flex-wrap: nowrap !important; }}
+.st-key-bgbar [data-testid="stColumn"], .st-key-colbar [data-testid="stColumn"] {{ min-width: 0 !important;
+    width: auto !important; flex: 0 0 auto !important; }}
+.st-key-bgbar button, .st-key-colbar button {{ border-radius: 999px !important; border: none !important;
+    box-shadow: none !important; min-height: 2.2rem; font-weight: 600; white-space: nowrap; padding: .2rem .9rem !important; }}
+.st-key-bgbar [data-testid="stBaseButton-secondary"], .st-key-colbar [data-testid="stBaseButton-secondary"] {{
+    background: transparent !important; color: #333 !important; }}
+.st-key-bgbar [data-testid="stBaseButton-secondary"]:hover, .st-key-colbar [data-testid="stBaseButton-secondary"]:hover {{
+    background: #E4E4E4 !important; }}
+.st-key-bgbar [data-testid="stBaseButton-primary"], .st-key-colbar [data-testid="stBaseButton-primary"] {{
+    background: {RED} !important; color: #FFFFFF !important; }}
+.st-key-genbtn, .st-key-rsbtn {{ display: flex; justify-content: flex-end; }}
+.st-key-pillrow_rs {{ gap: .6rem; flex-wrap: wrap; }}
 /* no "Ctrl+Enter to apply" hint: generating starts only with the button */
 [data-testid="InputInstructions"] {{ display: none; }}
 /* the generate button */
@@ -88,7 +107,7 @@ CSS = f"""
   .st-key-topband [data-testid="stColumn"] {{ min-width: 0 !important; width: auto !important; flex: 1 1 auto !important; }}
   .st-key-topband > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{ display: none !important; }}
   .st-key-topband [data-testid="stColumn"]:last-child {{ flex: 0 0 auto !important; }}
-  .mi-title {{ font-size: 1.55rem; text-align: left; }}
+  .mi-title {{ font-size: 1.3rem !important; text-align: left; }}
   .mi-credit .num {{ font-size: 1.05rem; }}
   .mi-credit .lbl {{ font-size: .62rem; }}
   .st-key-catbar {{ border-radius: 1.4rem; padding: 4px; }}
@@ -98,6 +117,7 @@ CSS = f"""
   .st-key-catbar [data-testid="stColumn"] {{ min-width: 0 !important; width: auto !important; flex: 0 0 auto !important; }}
   .st-key-catbar button {{ min-height: 2.1rem; padding: .25rem .7rem !important; font-size: .82rem; white-space: nowrap; }}
   .mi-subfields {{ font-size: .85rem; }}
+  .st-key-bgbar button, .st-key-colbar button {{ font-size: .8rem; padding: .2rem .6rem !important; }}
 }}
 </style>
 """
@@ -164,10 +184,10 @@ def login_ok():
     now = _time.time()
     fails[:] = [t for t in fails if now - t < 600]
     if len(fails) >= 8:                       # 8 wrong passwords in 10 minutes: logins pause
-        st.markdown('<p class="mi-title">Matekos Illusztrátor</p>', unsafe_allow_html=True)
-        st.error("Túl sok sikertelen belépési kísérlet. Kérjük, próbálja újra néhány perc múlva.")
+        st.markdown('<div class="mi-title">Matekos Illusztrátor</div>', unsafe_allow_html=True)
+        st.error("Túl sok sikertelen belépési kísérlet. Próbáld újra néhány perc múlva.")
         return False
-    st.markdown('<p class="mi-title">Matekos Illusztrátor</p>', unsafe_allow_html=True)
+    st.markdown('<div class="mi-title">Matekos Illusztrátor</div>', unsafe_allow_html=True)
     with st.form("login"):
         entered = st.text_input("Jelszó", type="password", key="pw")
         ok = st.form_submit_button("Belépés", type="primary")
@@ -183,6 +203,15 @@ def login_ok():
         fails.append(now)
         st.error("Hibás jelszó.")
     return False
+
+
+def style_for(background, colors="color"):
+    """The house style, with a white or a transparent background, in colour or in grayscale."""
+    from engine import load_style
+    s = load_style()
+    s["canvas"]["transparent"] = background == "transparent"
+    s["canvas"]["grayscale"] = colors == "gray"
+    return s
 
 
 def make_client():
@@ -347,7 +376,7 @@ def header():
         with left:
             st.markdown(DECO_SVG, unsafe_allow_html=True)
         with mid:
-            st.markdown('<p class="mi-title">Matekos Illusztrátor</p>', unsafe_allow_html=True)
+            st.markdown('<div class="mi-title">Matekos Illusztrátor</div>', unsafe_allow_html=True)
         with right:
             rows = store_rows(limit=5000)
             cfg = load_config()
@@ -411,8 +440,8 @@ def within_limits(kind="figure"):
         return False
     if kind == "figure" and lim.get("daily_figures_per_user"):
         if _store.figures_today(rows, current_user() or "helyi") >= int(lim["daily_figures_per_user"]):
-            st.error(f"Ma már elkészült {lim['daily_figures_per_user']} ábra ezzel a névvel, ez a napi keret; "
-                     "holnap újra lehet.")
+            st.error(f"Ma már elkészítettél {lim['daily_figures_per_user']} ábrát, ez a napi keret; "
+                     "holnap újra próbálkozhatsz.")
             return False
     return True
 
@@ -443,7 +472,13 @@ def run_task(task, own, mode, folder=None):
             text = friendly(line)
             if text:
                 status.write(text)
+        bg, colors = st.session_state.get("bg", "white"), st.session_state.get("colors", "color")
+        with open(os.path.join(out, "background.txt"), "w", encoding="utf-8") as f:
+            f.write(bg + "\n")
+        with open(os.path.join(out, "colors.txt"), "w", encoding="utf-8") as f:
+            f.write(colors + "\n")
         res = illustrate_task(task, out, name=NAME, config=load_config(), client=make_client(), log=log,
+                              style=style_for(bg, colors),
                               solution_text=own, mode=mode)
         status.update(label="Kész az ábra." if res.ok else "Nem készült ábra.",
                       state="complete" if res.ok else "error", expanded=False)
@@ -477,6 +512,8 @@ def run_edit(folder, request):
     with st.status("A módosítás készül…", expanded=False) as status:
         field = field_of(folder)
         res = edit_figure(spec, request, out, name=NAME, config=load_config(), client=make_client(),
+                          style=style_for((read(folder, "background.txt") or "white").strip(),
+                                          (read(folder, "colors.txt") or "color").strip()),
                           log=lambda m: None, field=field if field in FIELDS else "2d")
         status.update(label="Kész." if res.ok else "Nem sikerült.", state="complete" if res.ok else "error")
     with open(os.path.join(out, f"edit{version}.run.json"), "w", encoding="utf-8") as f:   # counted in the balance
@@ -531,6 +568,34 @@ def failure_details(folder, run):
                    "ezt érdemes továbbítani, ha egy feladatnál nem készül ábra.")
 
 
+# ---------------------------------------------------------------- pill selectors (background, colour mode)
+BACKGROUNDS = {"white": ("Fehér háttér", ":material/crop_square:"),
+               "transparent": ("Átlátszó háttér", ":material/texture:")}
+
+
+COLOR_MODES = {"color": ("Színes", ":material/palette:"),
+               "gray": ("Fekete-fehér", ":material/contrast:")}
+
+
+def choose_bg(b):
+    st.session_state["bg"] = b
+
+
+def choose_colors(c):
+    st.session_state["colors"] = c
+
+
+def pill(key, options, current, on_click, prefix):
+    """A compact pill selector: the chosen option a red pill with white text."""
+    with st.container(key=key):
+        cols = st.columns(len(options))
+        for col, (k, (label, icon)) in zip(cols, options.items()):
+            with col:
+                st.button(label, key=f"{prefix}_{k}", icon=icon, width="stretch", on_click=on_click, args=(k,),
+                          type="primary" if current == k else "secondary")
+
+
+
 # ---------------------------------------------------------------- the result thread
 @st.dialog("Teljes képernyő", width="large")
 def full_screen(png, svg, stem):
@@ -543,7 +608,7 @@ def full_screen(png, svg, stem):
 
 def actions(folder, k, png, svg, cost_text, last):
     stem = f"abra_{folder}_v{k}"
-    c1, c2, c3, gap, cost = st.columns([1.15, 1.25, 1.15, 1.4, 2.0], vertical_alignment="center")
+    c1, c2, c3, c4, cost = st.columns([1.1, 1.3, 1.6, 1.1, 1.9], vertical_alignment="center")
     with c1:
         with open(png, "rb") as f:
             st.download_button("Letöltés", f, file_name=f"{stem}.png", mime="image/png", key=f"dl_{folder}_{k}",
@@ -553,11 +618,71 @@ def actions(folder, k, png, svg, cost_text, last):
                      width="stretch"):
             full_screen(png, svg, stem)
     with c3:
+        if last and st.button("Színmód/háttér csere", key=f"restyle_{folder}", icon=":material/palette:",
+                              type="primary", width="stretch"):
+            st.session_state[f"restyleopen_{folder}"] = True
+            st.session_state[f"modopen_{folder}"] = False
+            st.session_state[f"rs_bg_{folder}"] = (read(folder, "background.txt") or "white").strip()
+            st.session_state[f"rs_col_{folder}"] = (read(folder, "colors.txt") or "color").strip()
+    with c4:
         if last and st.button("Módosítás", key=f"mod_{folder}", icon=":material/edit:", type="primary",
                               width="stretch"):
             st.session_state[f"modopen_{folder}"] = True
+            st.session_state[f"restyleopen_{folder}"] = False
     with cost:
         st.markdown(f'<div class="mi-cost">{cost_text}</div>', unsafe_allow_html=True)
+
+
+def run_restyle(folder, bg, colors):
+    """Draw the saved spec again with another background or colour mode: no model call, no credits.
+    The result is a new version of the figure, like a modification."""
+    from engine import process_spec
+    out = os.path.join(RESULTS, folder)
+    spec = read(folder, f"{NAME}.spec.json", as_json=True)
+    log_ = read(folder, "edits.json", as_json=True) or []
+    version = len(log_) + 2
+    keep = os.path.join(out, "versions", f"v{version - 1}")
+    os.makedirs(keep, exist_ok=True)
+    for ext in (".png", ".svg", ".spec.json", ".report.json"):
+        src = os.path.join(out, NAME + ext)
+        if os.path.exists(src):
+            shutil.copyfile(src, os.path.join(keep, NAME + ext))
+    report = process_spec(spec, style_for(bg, colors), os.path.join(out, NAME))
+    if not report.get("rendered"):
+        shutil.rmtree(keep, ignore_errors=True)
+        st.warning("Az újrarajzolás nem sikerült, az ábra változatlan.")
+        return
+    for fn, val in (("background.txt", bg), ("colors.txt", colors)):
+        with open(os.path.join(out, fn), "w", encoding="utf-8") as f:
+            f.write(val + "\n")
+    log_.append({"version": version, "kind": "restyle", "cost_usd": 0.0,
+                 "request": f"{BACKGROUNDS[bg][0]}, {COLOR_MODES[colors][0].lower()}",
+                 "time": datetime.datetime.now().isoformat(timespec="seconds")})
+    with open(os.path.join(out, "edits.json"), "w", encoding="utf-8") as f:
+        json.dump(log_, f, ensure_ascii=False, indent=2)
+    st.session_state[f"restyleopen_{folder}"] = False
+    save_folder(folder)
+    st.rerun()
+
+
+def restyle_panel(folder):
+    st.caption("Válaszd ki az új hátteret és színmódot. Az újrarajzolás ingyenes, nem használ kreditet.")
+    bk, ck = f"rs_bg_{folder}", f"rs_col_{folder}"
+    st.session_state.setdefault(bk, "white")
+    st.session_state.setdefault(ck, "color")
+    # the two selectors on the left, the button on the right: one line, like the new-task input
+    left, right = st.columns([3, 1.4], vertical_alignment="center")
+    with left:
+        with st.container(key="pillrow_rs", horizontal=True):
+            pill("bgbar", BACKGROUNDS, st.session_state[bk], lambda b: st.session_state.__setitem__(bk, b),
+                 f"rsbg_{folder}")
+            pill("colbar", COLOR_MODES, st.session_state[ck], lambda c: st.session_state.__setitem__(ck, c),
+                 f"rscol_{folder}")
+    with right:
+        with st.container(key="rsbtn"):
+            if st.button("Csere (free)", key=f"rsgo_{folder}", type="primary", icon=":material/refresh:",
+                         width="stretch"):
+                run_restyle(folder, st.session_state[bk], st.session_state[ck])
 
 
 def show_thread(folder):
@@ -589,12 +714,12 @@ def show_thread(folder):
         if msg.startswith("no figure: ") and "unavailable" not in msg and "API error" not in msg and not other:
             st.warning("Ehhez a szöveghez nem készült ábra. Indoklás: " + msg[len("no figure: "):])
         elif "unavailable" in msg:
-            st.warning("A szolgáltatás most túlterhelt volt, nem készült ábra. Próbálja újra néhány perc múlva.")
+            st.warning("A szolgáltatás most túlterhelt volt, nem készült ábra. Próbáld újra néhány perc múlva.")
         elif msg.startswith("program error"):
             st.error("Programhiba miatt nem készült ábra: ez nem a feladat vagy a modell hibája. "
-                     "Kérjük, töltse le a hibajelentést (lent) és továbbítsa; a feladat a hiba javítása után működni fog.")
+                     "Töltsd le a hibajelentést (lent), és küldd tovább; a feladat a hiba javítása után működni fog.")
         elif "API error" in msg:
-            st.error("A modell elérése nem sikerült (" + msg + "). Ellenőrizze az API-kulcsot.")
+            st.error("A modell elérése nem sikerült (" + msg + "). Ellenőrizd az API-kulcsot.")
         else:
             st.error("Három próbálkozás után sem készült ellenőrzött ábra; a feladat emberi átnézést igényel.")
         failure_details(folder, run)
@@ -603,8 +728,10 @@ def show_thread(folder):
     n = len(log_) + 1
     total = 0.0
     for k in range(1, n + 1):
+        restyle = k > 1 and log_[k - 2].get("kind") == "restyle"
         if k > 1:
-            st.markdown(f'<div class="mi-request"><b>Módosítás:</b> {log_[k - 2]["request"]}</div>',
+            what = "Színmód/háttér csere" if restyle else "Módosítás"
+            st.markdown(f'<div class="mi-request"><b>{what}:</b> {log_[k - 2]["request"]}</div>',
                         unsafe_allow_html=True)
         base = os.path.join(out, "versions", f"v{k}") if k < n else out
         png, svg = os.path.join(base, f"{NAME}.png"), os.path.join(base, f"{NAME}.svg")
@@ -612,11 +739,14 @@ def show_thread(folder):
         total += cost_k
         st.image(png, width="stretch")
         text = (f"Felhasznált kredit: <b>{money4(cost_k)}</b>" if k == 1 else
+                f"Újrarajzolás: ingyenes · összesen: <b>{money4(total)}</b>" if restyle else
                 f"Ez a módosítás: {money4(cost_k)} · összesen: <b>{money4(total)}</b>")
         actions(folder, k, png, svg, text, last=(k == n))
 
+    if st.session_state.get(f"restyleopen_{folder}"):
+        restyle_panel(folder)
     if st.session_state.get(f"modopen_{folder}"):
-        st.caption("Írja le, mit változtasson az ábrán (pl. színek, feliratok, segédvonalak). "
+        st.caption("Írd le, mit változtassak az ábrán (pl. színek, feliratok, segédvonalak). "
                    "Egy módosítás jóval kevesebb kreditbe kerül, mint egy új ábra.")
         req = st.text_area("Módosítás kérése", key=f"req_{folder}", height=90,
                            placeholder="Pl.: az AB szakasz legyen kék; ne legyen kitöltés; a C-nél lévő szög neve legyen γ")
@@ -719,16 +849,24 @@ if st.session_state.get("view"):                 # an earlier figure is open: on
     show_thread(st.session_state["view"])
     st.stop()
 task = st.text_area("Feladat szövege", height=200, key="task",
-                    placeholder="Illessze be a feladat szövegét. Az ábrára vonatkozó kéréseket „Utasítás:” kezdetű "
-                                "sorba írhatja, pl. „Utasítás: ne mutasd a megoldást”.")
+                    placeholder="Illeszd be a feladat szövegét. Az ábrára vonatkozó kéréseidet „Utasítás:” kezdetű "
+                                "sorba írhatod, pl. „Utasítás: ne mutasd a megoldást”.")
 with st.expander("Adj hozzá saját megoldásmenetet itt!", icon=":material/add:"):
     own = st.text_area("Saját megoldás", key="own_solution", height=160, label_visibility="collapsed",
-                       placeholder="Ha megadja, az ábra az Ön jelöléseit és megoldási menetét követi.")
-with st.container(key="genbtn"):
-    # never disabled: clicking it takes whatever is typed in the box (no Ctrl+Enter needed)
-    go = st.button("Generál!", type="primary")
+                       placeholder="Ha megadod, az ábra a te jelöléseidet és megoldási menetedet követi.")
+st.session_state.setdefault("bg", "white")
+st.session_state.setdefault("colors", "color")
+row_left, row_right = st.columns([3, 1.4], vertical_alignment="center")
+with row_left:
+    with st.container(key="pillrow", horizontal=True):
+        pill("bgbar", BACKGROUNDS, st.session_state["bg"], choose_bg, "bg")
+        pill("colbar", COLOR_MODES, st.session_state["colors"], choose_colors, "col")
+with row_right:
+    with st.container(key="genbtn"):
+        # never disabled: clicking it takes whatever is typed in the box (no Ctrl+Enter needed)
+        go = st.button("Generál!", type="primary", width="stretch")
 if go:
     if task.strip():
         run_task(task, st.session_state.get("own_solution", ""), mode)
     else:
-        st.info("Írja be vagy illessze be a feladat szövegét, majd kattintson a Generál! gombra.")
+        st.info("Írd be vagy illeszd be a feladat szövegét, majd kattints a Generál! gombra.")
