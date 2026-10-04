@@ -448,17 +448,18 @@ try:
     shutil.rmtree(store.RESULTS)                              # the hosted app restarts: local copies gone
     rows = st_.list(user="Kovács Anna")
     st_.ensure_local(folder)
+    new_key_rows = store.SupabaseStore("http://127.0.0.1:8791", fake_supabase.NEW_KEY).list()   # sb_secret_ key
     bad = store.SupabaseStore("http://127.0.0.1:8791", "wrong-key")
     try:
         bad.list(); refused = False
     except store.StoreUnavailable:
         refused = True
     ok = (r.ok and len(rows) == 1 and rows[0]["ok"] and rows[0]["mode"] == "3d"
-          and os.path.exists(os.path.join(store.RESULTS, folder, "abra.png")) and refused)
+          and os.path.exists(os.path.join(store.RESULTS, folder, "abra.png")) and refused and len(new_key_rows) == 1)
 finally:
     srv.shutdown(); srv.server_close()
     shutil.rmtree(store.RESULTS, ignore_errors=True)
-print(f"{'PASS' if ok else 'FAIL'}  persistent storage: upload, list per user, restore after restart, wrong key refused")
+print(f"{'PASS' if ok else 'FAIL'}  persistent storage: upload, list, restore after restart; new and legacy keys; wrong key refused")
 all_ok = all_ok and bool(ok)
 
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")

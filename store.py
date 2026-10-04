@@ -97,7 +97,11 @@ class SupabaseStore:
         self.url, self.key, self.bucket, self.table, self.timeout = url.rstrip("/"), key, bucket, table, timeout
 
     def _req(self, method, path, body=None, headers=None, raw=False):
-        h = {"apikey": self.key, "Authorization": f"Bearer {self.key}"}
+        # new Supabase keys (sb_secret_...) go in the apikey header only; the legacy service_role key (a JWT)
+        # is also sent as the bearer token
+        h = {"apikey": self.key}
+        if not self.key.startswith("sb_"):
+            h["Authorization"] = f"Bearer {self.key}"
         h.update(headers or {})
         data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
         if body is not None and not isinstance(body, bytes):

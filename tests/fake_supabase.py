@@ -2,11 +2,15 @@
 import json, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROWS, FILES, LOG = {}, {}, []
-KEY = "service-test-key"
+KEY = "service-test-key"          # like a legacy service_role key
+NEW_KEY = "sb_secret_test_key"    # like a new secret key
 
 class H(BaseHTTPRequestHandler):
     def _auth(self):
-        return self.headers.get("apikey") == KEY and self.headers.get("Authorization") == f"Bearer {KEY}"
+        key = self.headers.get("apikey")
+        if key == NEW_KEY:                     # new secret key: apikey header only, a bearer copy is refused
+            return self.headers.get("Authorization") is None
+        return key == KEY and self.headers.get("Authorization") == f"Bearer {KEY}"
     def _send(self, code, body=b"", ctype="application/json"):
         self.send_response(code); self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)

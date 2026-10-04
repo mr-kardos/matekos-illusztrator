@@ -26,8 +26,12 @@ The `.gitignore` file makes sure results, local secrets and caches are never upl
    the region closest to you, e.g. Central EU).
 2. When it is ready: **SQL Editor → New query**, paste the whole content of `supabase_setup.sql`,
    **Run**. This creates the `figures` table and a private `figures` file bucket.
-3. **Project Settings → API**: copy the **Project URL** and the **service_role** key (secret: it
-   gives full access; it only ever goes into Streamlit's secrets).
+3. The **Project URL**: the **Connect** button at the top of the project page shows it
+   (`https://xxxxxxxxxxxx.supabase.co`).
+4. The key: **Project Settings → API Keys**, tab **Publishable and secret API keys** → copy a
+   **secret key** (`sb_secret_...`; if there is only a "Create new API keys" button, click it first).
+   The older `service_role` key on the **Legacy API keys** tab works too. The secret key gives full
+   access: it only ever goes into Streamlit's secrets, never into the code.
 
 ## 3. The app on Streamlit Community Cloud
 
@@ -40,7 +44,7 @@ The `.gitignore` file makes sure results, local secrets and caches are never upl
    ANTHROPIC_API_KEY = "sk-ant-..."
    APP_PASSWORD = "a shared password for colleagues"
    SUPABASE_URL = "https://xxxxxxxx.supabase.co"
-   SUPABASE_SERVICE_KEY = "the service_role key"
+   SUPABASE_SERVICE_KEY = "sb_secret_..."
 
    [users]
    "Kovács Anna" = "her own password"
