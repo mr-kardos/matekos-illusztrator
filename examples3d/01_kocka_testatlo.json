@@ -2,7 +2,7 @@
   "dimension": 3,
   "task": "Egy kocka éle 6 cm. Mekkora a testátló hossza, és mekkora szöget zár be a testátló az alaplappal?",
   "solution": "Az alaplap átlója BD = 6√2 ≈ 8,49. A BDH derékszögű háromszögben (D-nél derékszög) a testátló BH = √((6√2)² + 6²) = 6√3 ≈ 10,39. A testátló és az alaplap szöge a BH és a BD szöge: tg α = 6/(6√2) = 1/√2, α ≈ 35,26°.",
-  "color_plan": "two sought quantities: the space diagonal BH red, its angle α with the base green; the triangle BDH the solution works in carries the fill; the base diagonal BD and the right angle at D are hints (BH rather than AG: in this projection AG would run through D and F)",
+  "color_plan": "two sought quantities: the space diagonal BH green, its angle α with the base red; the triangle BDH the solution works in carries the fill; the base diagonal BD and the right angle at D are hints (BH rather than AG: in this projection AG would run through D and F); colour order: the final result red, the step before it green, the one before that blue",
   "objects": [
     {
       "id": "K",
@@ -34,7 +34,7 @@
       "type": "segment3d",
       "from": "B",
       "to": "H",
-      "role": "highlight"
+      "role": "highlight_green"
     },
     {
       "id": "BDH",
@@ -58,7 +58,7 @@
       "vertex": "B",
       "from": "D",
       "to": "H",
-      "role": "highlight_green",
+      "role": "highlight",
       "label": "\\alpha"
     }
   ],

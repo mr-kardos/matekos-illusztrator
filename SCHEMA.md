@@ -159,9 +159,10 @@ element (centre, axis, vector, angle with `"arrow": true`) as a hint.
 the vector's colour (no dot). Name vectors given by a letter with underlines:
 `"\\underline{a}"`, `"\\underline{a}+\\underline{b}"`, `"2\\underline{a}"`. A vector named by
 its start and end points gets an arrow over the two letters: `"\\overrightarrow{PH}"`.
-Always label vectors. Give vectors that would blend into an axis or another line a
-highlight colour (given vectors: green and blue, so red stays free for what is sought).
-Show sums with the parallelogram or the head-to-tail rule, the helper sides `auxiliary`.
+Always label vectors. Given vectors are black like all given data; only the sought vectors are
+coloured (e.g. a+b red, a−b green). In a coordinate system, mark the points where the vectors'
+arrows end and write their coordinates in the labels. Show sums with the parallelogram or the
+head-to-tail rule, the helper sides `auxiliary`.
 
 ## Function graphs
 
@@ -179,12 +180,11 @@ dashed vertical line across the whole window, as far as the y axis reaches (none
 x = 0, which is the y axis itself), and writes the end's x value on the x axis,
 automatically.
 
-Graph colours: red belongs to what is sought. If the question is about something other
-than the graphs (an area, a point, a value), that gets red and the graphs take the
-secondary colours, green and then blue, with labels in the same colour automatically.
-If nothing is sought, or a graph itself is what is sought, graphs take red, green, blue.
-Pieces of one piecewise function share one colour. When the sought things already use
-all three colours, the graphs stay black. Zeros are x_1, x_2; asymptotes are `auxiliary` lines.
+Graph colours follow the colour rules below: given graphs are black, told apart by their names
+(f, g); a graph is coloured only if the graph itself is what is sought (e.g. the parameter
+of a family: blue, green, red, the last one red). Pieces of one piecewise function share one colour. Zeros are
+labelled with their values, `"x_1=-4"`, `"x_2=4"` (and those values are then not repeated as
+axis numbers); asymptotes are `auxiliary` lines.
 Axis numbers follow the rule in "Coordinate geometry" (coordinates in the label, or
 marked on the axes, never both, never other numbers).
 
@@ -286,15 +286,29 @@ inside a circle: add that shape as its own `polygon` with the fill (it may share
 segments already drawn), and leave the larger figure unfilled (`"fill": false`). In black-and-white
 figures this inner shape is exactly the one that stays filled.
 
-## Fill colours
-Colour priority everywhere (lines, labels, fills): red first, then green, then blue.
+## Colours
 
-
-Filled shapes use the red (light peach) fill. Give a shape `"fill_color": "green"` or `"blue"`
-only when one red fill is not enough (several areas the solution must tell apart) or when the
-teacher asks for it. An area's label always takes its fill's colour automatically (red, green,
-blue), so do not set `label_role` on filled areas. (Black-and-white figures are chosen by the
-teacher on the page; the program draws them from the same spec.)
+1. Black is the default. Everything given stays black: the figure, the data, given vectors,
+   given graphs, given circles, the hints.
+2. Only what is sought is coloured, and exactly that element: a sought radius is the red
+   radius segment (the circle itself stays black), a sought segment, angle, point, vector or
+   path is that element in red, a sought area is its fill with its name.
+3. The colours count backwards from the result: the final result (the last thing asked, or
+   the end of the solution) is always red. One coloured element: red. Two: the earlier step
+   green (`highlight_green`), the final one red. Three: the first step blue (`highlight_blue`),
+   the second green, the final red. Quantities asked side by side count in the order the task
+   asks them (the last asked is red). Things found in the same step share a colour, and the
+   parts of one sought object (the four vertices of a sought trapezoid) share one colour. A key
+   intermediate result the solution computes on the way counts as a step; otherwise it stays
+   black. Record the plan in `"color_plan"`.
+4. Fills: the shape the solution works in, or the sought area, gets the red (light peach)
+   fill; a circle whose radius or area is sought may carry the fill on its disc while its
+   outline stays black. `"fill_color": "green"` or `"blue"` only when one red fill is not
+   enough (several areas to tell apart) or when the teacher asks. An area's label takes its
+   fill's colour automatically; do not set `label_role` on filled areas. With several filled
+   areas the same backwards order holds: the final one red, the one before green, then blue.
+5. Dots where differently coloured highlights meet are black. (Black-and-white figures are
+   chosen by the teacher on the page; the program draws them from the same spec.)
 
 ## Notation rules
 
@@ -324,7 +338,7 @@ These four are checked by the program; a spec breaking them is sent back:
    - circle: centre O, radius r (R for a circumscribed circle), tangent point T;
    - other unknown lengths: x, y, z; other unknown angles: φ, ε.
 3. Given values are written as numbers (`"3"`, `"value"` for angles) with no units.
-4. Show the centre O only if the solution uses it (`"show": false` otherwise).
+4. Show every circle's centre with its dot and its name (O unless the task names it).
 5. Proof tasks and tasks with letters instead of numbers: draw a generic numeric
    instance (no accidental isosceles or equal sides), label with the task's letters,
    and put the instance's values in `checks`.
@@ -359,19 +373,18 @@ These four are checked by the program; a spec breaking them is sent back:
 - Keep the window and the figure compact: a figure is drawn at true scale, so very
   long thin windows give small, crowded figures.
 
-## Several unknowns
+## Completeness and layout
 
-When a task asks for several quantities, colour them by solution step instead of
-making everything red: `highlight` (red) for what is computed first,
-`highlight_green` for the second step, `highlight_blue` for the third.
-Quantities computed in the same step share a colour. Parts of one sought
-object share one colour too: the four vertices of a trapezoid whose vertices
-are asked are all red, even if they are found in different steps. Record the
-plan in the top-level `"color_plan"` string. A single unknown is always red.
-Dots where differently coloured highlights meet are black.
-
-A highlighted circle colours its centre dot and the centre's label as well.
-Keep the circle's radius and its label black, so they stand out against it.
+- Draw every object the task names: all sides of a named polygon (a trapezoid ABCD has its
+  four sides, even if the solution works in the triangle BCD), every named point and segment.
+- Every circle's centre is shown with its dot and named (O, unless the task names it).
+- A given point outside the figure from which lines start (the point the tangents are drawn
+  from) gets `"marker": true`, even if it is a corner of a helper triangle.
+- Choose positions in general position unless the task implies a special one: no accidental
+  diameters, right angles, parallels, equal lengths or collinear points (an inscribed angle's
+  side must not run along the centre's line by chance).
+- Spread the figure so it reads well: points around a circle spread over it, chords crossing
+  well inside, not crowded into one corner.
 
 ## Solution hints
 

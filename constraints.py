@@ -213,6 +213,20 @@ def notation_errors(spec, sc):
             if twice:
                 errs.append(f"the coordinates of {o.get('id')} appear both in its label and on the axes ({twice}): "
                             "show them in one place only")
+        for o in objs:                        # "x_1=1" on a point of the x axis also shows a coordinate
+            lab = o.get("label")
+            if not isinstance(lab, str) or o.get("show", True) is False or "=" not in lab or o.get("id") not in sc.points:
+                continue
+            m = _re.search(r"=\s*([-−]?\d+(?:[.,]\d+)?)\s*$", lab)
+            if not m:
+                continue
+            val = float(m.group(1).replace("−", "-").replace(",", "."))
+            P = sc.points[o["id"]]
+            on_x = abs(P[1]) < 1e-9 and abs(P[0] - val) < 1e-6 and any(abs(val - a) < 1e-9 for a in xs)
+            on_y = abs(P[0]) < 1e-9 and abs(P[1] - val) < 1e-6 and any(abs(val - a) < 1e-9 for a in ys)
+            if on_x or on_y:
+                errs.append(f"the value {m.group(1)} of {o.get('id')} appears both in its label ({lab}) and on the "
+                            "axis: show it in one place only (drop it from the axis labels)")
         tol = 1e-9
         for o in objs:
             if o.get("type") != "segment" or o.get("label") is None or o.get("show", True) is False:

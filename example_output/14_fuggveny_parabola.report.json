@@ -85,7 +85,9 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.75x to fit the labels"
+  ],
   "rendered": true,
   "images": [
     "out/14_fuggveny_parabola.png",

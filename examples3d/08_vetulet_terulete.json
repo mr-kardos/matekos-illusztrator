@@ -2,7 +2,7 @@
   "dimension": 3,
   "task": "Az ABC háromszög oldalai: AB = 40 m, BC = 25 m, AC = 25 m. Az AB oldal egy S síkon van, a C pont az S-től 7 m távolságban. Mekkora a háromszög merőleges vetületének területe?",
   "solution": "A háromszög egyenlő szárú, AB felezőpontja F, a magasság CF = √(25² − 20²) = 15 m. C merőleges vetülete az S síkon C′, CC′ = 7 m. CF ⊥ AB és CC′ ⊥ S, így a három merőleges tétele szerint FC′ ⊥ AB is, tehát FC′ a vetület AB-hez tartozó magassága. A CC′F derékszögű háromszögben FC′ = √(15² − 7²) = √176 = 4√11 ≈ 13,27 m. A vetület területe T′ = 40·4√11/2 = 80√11 ≈ 265,33 m².",
-  "color_plan": "three steps: the height CF (green), then FC′ (blue), then the sought area T′ of the projected triangle ABC′ (filled, its name red); only the given lengths are written as numbers; the right angles at C′ and F (three perpendiculars) are hints",
+  "color_plan": "three steps: the height CF (blue), then FC′ (green), then the sought area T′ of the projected triangle ABC′ (filled, its name red); only the given lengths are written as numbers; the right angles at C′ and F (three perpendiculars) are hints; colour order: the final result red, the step before it green, the one before that blue",
   "objects": [
     {
       "id": "S",
@@ -106,14 +106,14 @@
       "type": "segment3d",
       "from": "C",
       "to": "F",
-      "role": "highlight_green"
+      "role": "highlight_blue"
     },
     {
       "id": "FC1",
       "type": "segment3d",
       "from": "F",
       "to": "C1",
-      "role": "highlight_blue"
+      "role": "highlight_green"
     },
     {
       "id": "ABC1",

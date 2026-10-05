@@ -122,6 +122,7 @@ def tex(label, style):
     s = str(label)
     # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
     s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
+    s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign
     s = re.sub(r"(\d),(\d)", r"\1{,}\2", s)         # a decimal comma typed directly: no punctuation space
     if style["font"].get("greek_family"):
         s = re.sub(r"\\(" + GREEK + r")(?![A-Za-z])", r"\\mathcal{\\\1}", s)
@@ -1162,6 +1163,12 @@ class Renderer:
         role = obj.get("label_role", obj.get("role", "given"))
         if obj.get("id") in getattr(self, "filled", set()):       # the label matches its fill: red, green, blue
             role = self.ROLE_OF_FILL[self.fill_name(obj)]
+        elif "label_role" not in obj and len(poly) >= 3:
+            # an unfilled area (t1 inside a filled quadrilateral): its label takes the colour of the fill under it
+            under = self.fill_at(np.mean(np.array(poly, float), axis=0))
+            for name in ("red", "green", "blue"):
+                if under is not None and under == self.fill_hex(name):
+                    role = self.ROLE_OF_FILL[name]
         self._choose(cands, obj["label"], f"region {obj['id']}", 4, self.label_color(role))
 
     def draw_lines(self):
@@ -1169,10 +1176,14 @@ class Renderer:
         for lid, L in self.sc.lines.items():
             obj = self.sc.objects[lid]
             if not obj.get("show", True):
+                # a hidden part of a drawn line (AE on the chord AB, hidden so as not to draw it twice) keeps
+                # its label: the line is already there, the given length must not disappear with it
+                if L["kind"] == "segment" and obj.get("label") is not None and self._covered(L["p"], L["q"], lid):
+                    self.queue.append((3, self._segment_label, (obj, "segment", L["p"], L["q"])))
                 continue
             rs = self.role(obj.get("role", "given"))
-            if obj.get("thin"):          # dense graphs: thinner edges
-                rs["linewidth"] = self.st["lines"]["internal_pt"]
+            if obj.get("thin"):          # dense graphs: thinner edges (asked for explicitly)
+                rs["linewidth"] = self.st["lines"]["thin_pt"]
             if obj.get("dashed"):        # e.g. a game not played, an uncoloured edge: dashed in the role's colour
                 rs["linestyle"] = (0, tuple(self.st["roles"]["auxiliary"]["dash_pt"]))
             d = unit(L["q"] - L["p"])
@@ -1255,6 +1266,28 @@ class Renderer:
                 if abs(cross(unit(d), P - a)) < tol and -1e-9 <= t <= 1 + 1e-9:
                     return True
         return any(abs(np.hypot(*(P - c)) - r) < tol for c, r in self.sc.circles.values())
+
+    def _covered(self, a, b, own):
+        """True if the segment ab lies along a visible straight line or segment of the figure."""
+        d = b - a
+        n = float(np.hypot(*d))
+        if n < 1e-12:
+            return False
+        tol = 1e-6 * (1 + n)
+        for lid, L in self.sc.lines.items():
+            if lid == own or not self.sc.visible(lid) or L["kind"] not in ("segment", "line", "ray"):
+                continue
+            p, q = L.get("draw", (L["p"], L["q"]))
+            e = q - p
+            m = float(np.hypot(*e))
+            if m < 1e-12 or abs(cross(e, a - p)) / m > tol or abs(cross(e, b - p)) / m > tol:
+                continue                                    # not on that line
+            if L["kind"] != "segment":
+                return True
+            ta, tb = float(np.dot(a - p, e)) / m ** 2, float(np.dot(b - p, e)) / m ** 2
+            if min(ta, tb) >= -1e-6 and max(ta, tb) <= 1 + 1e-6:
+                return True
+        return False
 
     def _segment_label(self, obj, kind, a, b):
         d, n = unit(b - a), rot90(unit(b - a))
@@ -1572,6 +1605,10 @@ class Renderer:
         for lid, L in self.sc.lines.items():     # a vector's start has its tick instead of a dot
             if L["kind"] == "vector" and self.sc.visible(lid) and np.hypot(*(L["p"] - P)) < 1e-9:
                 return False
+        for cid, o in self.sc.objects.items():   # a circle's centre always gets a dot
+            if o.get("type") in ("circle", "incircle", "circumcircle") and self.sc.visible(cid) and cid in self.sc.circles:
+                if np.hypot(*(self.sc.circles[cid][0] - P)) < 1e-9 * (1 + float(np.hypot(*P))):
+                    return True
         corners = [pg for pgid, pg in self.sc.objects.items()
                    if pg.get("type") == "polygon" and self.sc.visible(pgid) and pid in pg["vertices"]]
         if not corners or self.sc.axes is not None or obj.get("role", "given").startswith("highlight"):
@@ -1642,7 +1679,7 @@ class Renderer:
                 if obj.get("marker") == "open":   # hollow dot: an excluded endpoint or a hole
                     self.ax.plot(P[0], P[1], "o", markersize=st["point"]["diameter_pt"] + 1,
                                  markerfacecolor=st["canvas"]["background"], markeredgecolor=color,
-                                 markeredgewidth=st["lines"]["internal_pt"], zorder=6.5)
+                                 markeredgewidth=st["lines"]["thin_pt"], zorder=6.5)
                 else:
                     self.ax.plot(P[0], P[1], "o", markersize=st["point"]["diameter_pt"], color=color,
                                  markeredgewidth=0, zorder=6)

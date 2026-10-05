@@ -1,16 +1,13 @@
 {
   "task": "Ábrázolja az f(x) = x² − 4x + 3 függvényt a [−1; 5] intervallumon! Adja meg a függvény zérushelyeit, valamint minimumának helyét és értékét! Mekkora területű síkidomot zár közre a grafikon és az x tengely?",
   "solution": "x² − 4x + 3 = (x − 1)(x − 3), a zérushelyek x₁ = 1 és x₂ = 3. Teljes négyzetté alakítva (x − 2)² − 1, így a minimum helye x = 2, értéke −1. A közrezárt terület: ∫₁³ −(x² − 4x + 3) dx = 4/3 ≈ 1,333.",
-  "color_plan": "three sought things in three steps: zeros red, minimum point green, area blue; all three colours are taken, so the graph stays black",
+  "color_plan": "three sought things in three steps: zeros blue, minimum point green, area red; all three colours are taken, so the graph stays black; the zeros are labelled with their values (x_1 = 1, x_2 = 3); colour order: the final result red, the step before it green, the one before that blue",
   "objects": [
     {
       "type": "axes",
       "tick": 1,
       "labels": {
-        "x": [
-          1,
-          3
-        ],
+        "x": [],
         "y": [
           -1
         ]
@@ -40,8 +37,8 @@
         "xaxis"
       ],
       "which": 0,
-      "role": "highlight",
-      "label": "x_1"
+      "role": "highlight_blue",
+      "label": "x_1=1"
     },
     {
       "id": "X2",
@@ -51,8 +48,8 @@
         "xaxis"
       ],
       "which": 1,
-      "role": "highlight",
-      "label": "x_2"
+      "role": "highlight_blue",
+      "label": "x_2=3"
     },
     {
       "id": "M",
@@ -88,7 +85,7 @@
       ],
       "from_x": 1,
       "to_x": 3,
-      "role": "highlight_blue",
+      "role": "highlight",
       "label": "T"
     }
   ],

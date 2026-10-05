@@ -103,6 +103,9 @@ towards the front right (about −30°), so they are visible.
   `"outline": false`, so its sides keep their own styles.
 - Fills are red (light peach); `"fill_color": "green"` or `"blue"` only when one red fill is not
   enough or on request. An area's label takes its fill's colour automatically.
+- Colours as in 2D: everything given black, only what is sought coloured, and exactly that
+  element. A sought path or section line is the red line itself (`"role": "highlight"` on the
+  section, `"fill": false`), not a filled area.
 - Notation: edges a, b, c; heights (testmagasság, oldallap magassága) lowercase m, unless the
   task or the teacher says otherwise; a given height is labelled with its value, `"m=6"` (with an
   index if needed, `"m_a=4"`), never a bare number; sugár r (R for the larger one); alkotó a;
@@ -120,7 +123,8 @@ towards the front right (about −30°), so they are visible.
   labels (labels of sides go outside the triangles they bound, automatically).
 - Numbers on the figure are only the task's data. Intermediate results the solution computes
   (a height, a projection) are not written as numbers; highlight their segments in the
-  secondary colours by solution step (green, then blue), the final answer red.
+  secondary colours by solution step, counted backwards: the step just before the final answer
+  green, the one before that blue; the final answer red.
 - In this projection some lines pass through the image of points that are not on them in space,
   e.g. a cube's diagonal AG runs through D and F. The program reports this; use another line
   (BH or CE for a cube) or other names.

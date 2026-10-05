@@ -27,10 +27,13 @@
   },
   "lines": {
     "primary_pt": 1.4,
-    "internal_pt": 0.875,
+    "internal_pt": 1.4,
     "cap": "butt",
     "join": "miter",
-    "overdraw_pt": 0.15
+    "overdraw_pt": 0.15,
+    "_internal_note": "measuring lines (radii, heights, helper segments) at the base width too: never thinner unless asked",
+    "thin_pt": 0.875,
+    "_thin_note": "axes, edges explicitly marked thin (dense graphs) and hollow dots' outlines; figure lines never use it"
   },
   "roles": {
     "given": {
@@ -124,7 +127,7 @@
   },
   "axes": {
     "color": "#000000",
-    "weight": "internal",
+    "weight": "thin",
     "arrow_length_pt": 7,
     "arrow_width_pt": 5,
     "tick_length_pt": 3,

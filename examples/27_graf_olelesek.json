@@ -1,7 +1,7 @@
 {
   "task": "Egy baráti összejövetelen 7 fiú és 5 lány vett részt, találkozáskor mindenki üdvözölte a többieket. A fiúk kézfogással köszöntek egymásnak, két lány, illetve egy fiú és egy lány pedig öleléssel köszöntötte egymást. Hány olyan találkozás volt, ahol öleléssel köszöntötték egymást?",
   "solution": "Az ölelések két fajtája: lány–lány: C(5; 2) = 10, fiú–lány: 7·5 = 35. Összesen 45 ölelés. (A fiúk közti kézfogások nem kellenek a kérdéshez, ezért nincsenek az ábrán.)",
-  "color_plan": "two kinds of hugs counted in two steps: girl–girl edges red, boy–girl edges green; handshakes are not asked and not drawn",
+  "color_plan": "two kinds of hugs counted in two steps: girl–girl edges green, boy–girl edges red; handshakes are not asked and not drawn; colour order: the final result red, the step before it green, the one before that blue",
   "objects": [
     {
       "id": "L1",
@@ -116,7 +116,7 @@
       "type": "segment",
       "from": "L1",
       "to": "L2",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -124,7 +124,7 @@
       "type": "segment",
       "from": "L1",
       "to": "L3",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -132,7 +132,7 @@
       "type": "segment",
       "from": "L1",
       "to": "L4",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -140,7 +140,7 @@
       "type": "segment",
       "from": "L1",
       "to": "L5",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -148,7 +148,7 @@
       "type": "segment",
       "from": "L2",
       "to": "L3",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -156,7 +156,7 @@
       "type": "segment",
       "from": "L2",
       "to": "L4",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -164,7 +164,7 @@
       "type": "segment",
       "from": "L2",
       "to": "L5",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -172,7 +172,7 @@
       "type": "segment",
       "from": "L3",
       "to": "L4",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -180,7 +180,7 @@
       "type": "segment",
       "from": "L3",
       "to": "L5",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -188,7 +188,7 @@
       "type": "segment",
       "from": "L4",
       "to": "L5",
-      "role": "highlight",
+      "role": "highlight_green",
       "thin": true
     },
     {
@@ -196,7 +196,7 @@
       "type": "segment",
       "from": "L1",
       "to": "F1",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -204,7 +204,7 @@
       "type": "segment",
       "from": "L1",
       "to": "F2",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -212,7 +212,7 @@
       "type": "segment",
       "from": "L1",
       "to": "F3",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -220,7 +220,7 @@
       "type": "segment",
       "from": "L1",
       "to": "F4",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -228,7 +228,7 @@
       "type": "segment",
       "from": "L1",
       "to": "F5",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -236,7 +236,7 @@
       "type": "segment",
       "from": "L1",
       "to": "F6",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -244,7 +244,7 @@
       "type": "segment",
       "from": "L1",
       "to": "F7",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -252,7 +252,7 @@
       "type": "segment",
       "from": "L2",
       "to": "F1",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -260,7 +260,7 @@
       "type": "segment",
       "from": "L2",
       "to": "F2",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -268,7 +268,7 @@
       "type": "segment",
       "from": "L2",
       "to": "F3",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -276,7 +276,7 @@
       "type": "segment",
       "from": "L2",
       "to": "F4",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -284,7 +284,7 @@
       "type": "segment",
       "from": "L2",
       "to": "F5",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -292,7 +292,7 @@
       "type": "segment",
       "from": "L2",
       "to": "F6",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -300,7 +300,7 @@
       "type": "segment",
       "from": "L2",
       "to": "F7",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -308,7 +308,7 @@
       "type": "segment",
       "from": "L3",
       "to": "F1",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -316,7 +316,7 @@
       "type": "segment",
       "from": "L3",
       "to": "F2",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -324,7 +324,7 @@
       "type": "segment",
       "from": "L3",
       "to": "F3",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -332,7 +332,7 @@
       "type": "segment",
       "from": "L3",
       "to": "F4",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -340,7 +340,7 @@
       "type": "segment",
       "from": "L3",
       "to": "F5",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -348,7 +348,7 @@
       "type": "segment",
       "from": "L3",
       "to": "F6",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -356,7 +356,7 @@
       "type": "segment",
       "from": "L3",
       "to": "F7",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -364,7 +364,7 @@
       "type": "segment",
       "from": "L4",
       "to": "F1",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -372,7 +372,7 @@
       "type": "segment",
       "from": "L4",
       "to": "F2",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -380,7 +380,7 @@
       "type": "segment",
       "from": "L4",
       "to": "F3",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -388,7 +388,7 @@
       "type": "segment",
       "from": "L4",
       "to": "F4",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -396,7 +396,7 @@
       "type": "segment",
       "from": "L4",
       "to": "F5",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -404,7 +404,7 @@
       "type": "segment",
       "from": "L4",
       "to": "F6",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -412,7 +412,7 @@
       "type": "segment",
       "from": "L4",
       "to": "F7",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -420,7 +420,7 @@
       "type": "segment",
       "from": "L5",
       "to": "F1",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -428,7 +428,7 @@
       "type": "segment",
       "from": "L5",
       "to": "F2",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -436,7 +436,7 @@
       "type": "segment",
       "from": "L5",
       "to": "F3",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -444,7 +444,7 @@
       "type": "segment",
       "from": "L5",
       "to": "F4",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -452,7 +452,7 @@
       "type": "segment",
       "from": "L5",
       "to": "F5",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -460,7 +460,7 @@
       "type": "segment",
       "from": "L5",
       "to": "F6",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     },
     {
@@ -468,7 +468,7 @@
       "type": "segment",
       "from": "L5",
       "to": "F7",
-      "role": "highlight_green",
+      "role": "highlight",
       "thin": true
     }
   ],
@@ -476,12 +476,12 @@
   "checks": [
     {
       "type": "edge_count",
-      "role": "highlight",
+      "role": "highlight_green",
       "value": 10
     },
     {
       "type": "edge_count",
-      "role": "highlight_green",
+      "role": "highlight",
       "value": 35
     },
     {

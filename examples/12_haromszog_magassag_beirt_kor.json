@@ -1,7 +1,7 @@
 {
   "task": "Egy háromszög oldalainak hossza a = 7 cm, b = 8 cm és c = 9 cm. Számítsa ki a c oldalhoz tartozó magasság hosszát és a háromszög beírt körének sugarát!",
   "solution": "s = (7 + 8 + 9)/2 = 12. Héron-képlet: T = √(12·5·4·3) = √720 = 12√5 ≈ 26,833. A c oldalhoz tartozó magasság: m_c = 2T/c = 24√5/9 ≈ 5,963. A beírt kör sugara: r = T/s = √5 ≈ 2,236.",
-  "color_plan": "two different sought quantities from the same step (the area): m_c red, r green",
+  "color_plan": "two sought quantities in the order asked: m_c green, the radius r red; the incircle's disc carries the fill while its outline stays black; the triangle is not filled; colour order: the final result red, the step before it green",
   "variables": {
     "cx": 5,
     "cy": 6
@@ -38,7 +38,8 @@
         "A",
         "B",
         "C"
-      ]
+      ],
+      "fill": false
     },
     {
       "id": "AB",
@@ -72,7 +73,7 @@
       "type": "segment",
       "from": "C",
       "to": "T",
-      "role": "highlight",
+      "role": "highlight_green",
       "label": "m_c"
     },
     {
@@ -89,7 +90,8 @@
         "A",
         "B",
         "C"
-      ]
+      ],
+      "fill": true
     },
     {
       "id": "K",
@@ -108,7 +110,7 @@
       "type": "segment",
       "from": "K",
       "to": "E",
-      "role": "highlight_green",
+      "role": "highlight",
       "label": "r"
     },
     {

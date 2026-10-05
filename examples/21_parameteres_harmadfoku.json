@@ -1,7 +1,7 @@
 {
   "task": "Legyen p valós paraméter. Tekintsük a valós számok halmazán értelmezett f függvényt, amelynek hozzárendelési szabálya: f(x) = −3x³ + (p − 3)x² + p²x − 6.",
   "solution": "A szöveg kérdést nem tartalmaz, ezért a leírt helyzetet ábrázoljuk: a harmadfokú függvénycsalád grafikonját néhány paraméterértékre (p = −3, 0, 3). Minden p-re f(0) = −6, tehát minden grafikon átmegy a (0; −6) ponton. p = 3 esetén f(x) = −3x³ + 9x − 6 = −3(x − 1)²(x + 2): az x = 1 kettős gyök (érintési pont), x = −2 egyszeres gyök.",
-  "color_plan": "three graphs of the family: red, green, blue with matching labels; the common point is a black hint",
+  "color_plan": "three graphs of the family: blue, green, red with matching labels; the common point is a black hint; colour order: the final result red, the step before it green, the one before that blue",
   "objects": [
     {
       "type": "axes",
@@ -22,7 +22,7 @@
       "type": "graph",
       "expr": "-3*x**3 + (-3 - 3)*x**2 + 9*x - 6",
       "label": "p = -3",
-      "role": "highlight"
+      "role": "highlight_blue"
     },
     {
       "id": "fb",
@@ -36,7 +36,7 @@
       "type": "graph",
       "expr": "-3*x**3 + 9*x - 6",
       "label": "p = 3",
-      "role": "highlight_blue"
+      "role": "highlight"
     },
     {
       "id": "K",

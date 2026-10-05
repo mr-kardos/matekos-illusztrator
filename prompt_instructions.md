@@ -21,7 +21,7 @@ colours, line widths or fonts: you describe objects, relations and semantic role
    - Which names are needed? Use the task's names; otherwise the conventions in
      "Notation rules". Never use `?` as a label.
    - Colours: one sought object is red; several are coloured by solution step
-     (red, green, blue); parts of one sought object share one colour. Write this
+     (counted backwards: the final result red, the step before it green, the one before that blue); parts of one sought object share one colour. Write this
      plan in `color_plan`.
 3. **Choose the layout.** Give initial values that make a clear, generic figure:
    no accidental symmetry or equal lengths that the task does not state, no
