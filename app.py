@@ -872,8 +872,10 @@ def bench_tasks():
 
 
 def bench_folder(run_name, task_id):
+    import hashlib
     slug = re.sub(r"[^A-Za-z0-9]+", "-", run_name).strip("-").lower()[:40] or "futtatas"
-    return f"bench-{slug}-{task_id}"
+    tag = hashlib.sha1(run_name.encode("utf-8")).hexdigest()[:6]     # different run names never share a folder
+    return f"bench-{slug}-{tag}-{task_id}"
 
 
 def bench_runs(rows):
@@ -884,13 +886,17 @@ def bench_runs(rows):
     return seen
 
 
-def figure_image(folder):
+def figure_image(folder, row=None):
+    """The figure the benchmark made: version 1, even if it was modified or redrawn later, downloaded
+    fresh from the store (a local copy of the same name may belong to another figure)."""
+    later = bool(row and (row.get("versions") or 1) > 1)
+    rel = f"versions/v1/{NAME}.png" if later else f"{NAME}.png"
     try:
-        get_store().fetch(folder, f"{NAME}.png")
-        get_store().fetch(folder, "score.json")
+        get_store().fetch(folder, rel, fresh=True)
+        get_store().fetch(folder, "score.json", fresh=True)
     except _store.StoreUnavailable:
         pass
-    png = os.path.join(RESULTS, folder, f"{NAME}.png")
+    png = os.path.join(RESULTS, folder, rel)
     return png if os.path.exists(png) else None
 
 
@@ -930,8 +936,8 @@ def bench_page():
             done = 0
             for i, t in enumerate(tasks, 1):
                 folder = bench_folder(name, t["id"])
-                if os.path.exists(os.path.join(RESULTS, folder, f"{NAME}.run.json")) or \
-                        any(r["folder"] == folder for r in rows):
+                if any(r.get("bench_run") == name and r.get("bench_task") == t["id"] for r in rows) or \
+                        os.path.exists(os.path.join(RESULTS, folder, f"{NAME}.run.json")):
                     bar.progress(i / len(tasks), text=f"{i}/{len(tasks)}: {t['id']} (már kész, kihagyva)")
                     continue
                 if not within_limits("figure"):
@@ -977,8 +983,9 @@ def bench_page():
                         st.caption("Az ideális ábra: " + t["note"])
                     cols = st.columns(3 if other != "—" else 2)
                     with cols[0]:
-                        st.caption(f"Ez a futtatás ({run})")
-                        png = figure_image(folder)
+                        st.caption(f"Ez a futtatás ({run})" + (
+                            " · az eredeti ábra; később módosították" if (row.get("versions") or 1) > 1 else ""))
+                        png = figure_image(folder, row)
                         if png:
                             st.image(png, width="stretch")
                         else:
@@ -989,7 +996,7 @@ def bench_page():
                         with cols[1]:
                             st.caption(f"Összehasonlítás ({other})" + (
                                 f" · {orow['score_total']}/10" if orow and orow.get("score_total") is not None else ""))
-                            opng = figure_image(orow["folder"]) if orow else None
+                            opng = figure_image(orow["folder"], orow) if orow else None
                             if opng:
                                 st.image(opng, width="stretch")
                             else:

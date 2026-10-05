@@ -86,7 +86,7 @@ class LocalStore:
     def ensure_local(self, folder):
         return os.path.isdir(os.path.join(RESULTS, folder))
 
-    def fetch(self, folder, relpath):
+    def fetch(self, folder, relpath, fresh=False):
         return os.path.exists(os.path.join(RESULTS, folder, relpath))
 
     def save(self, folder):
@@ -148,10 +148,11 @@ class SupabaseStore:
         return rows[0]["files"] if rows else []
 
     # the files
-    def fetch(self, folder, relpath):
-        """One file into the local copy (e.g. a thumbnail for the library)."""
+    def fetch(self, folder, relpath, fresh=False):
+        """One file into the local copy (e.g. a thumbnail for the library). fresh: download it even if a
+        local copy exists (that copy may belong to a different figure of the same name)."""
         local = os.path.join(RESULTS, folder, relpath)
-        if os.path.exists(local):
+        if os.path.exists(local) and not fresh:
             return True
         data = self._req("GET", f"/storage/v1/object/{self.bucket}/{urllib.parse.quote(folder + '/' + relpath)}",
                          raw=True)
