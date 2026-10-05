@@ -68,21 +68,21 @@ CSS = f"""
     background: {RED} !important; color: #FFFFFF !important; }}
 .mi-subfields {{ text-align: center; color: #555; font-size: .95rem; margin: .5rem 0 1rem 0; }}
 /* background selector: a compact pill like the category selector, left aligned beside the button */
-.st-key-pillrow {{ gap: .6rem; flex-wrap: wrap; }}
-.st-key-bgbar, .st-key-colbar {{ background: #F1F1F1; border-radius: 999px; padding: 4px 6px; width: fit-content;
-    max-width: 100%; }}
-.st-key-bgbar [data-testid="stHorizontalBlock"], .st-key-colbar [data-testid="stHorizontalBlock"] {{ gap: .25rem;
-    flex-wrap: nowrap !important; }}
-.st-key-bgbar [data-testid="stColumn"], .st-key-colbar [data-testid="stColumn"] {{ min-width: 0 !important;
-    width: auto !important; flex: 0 0 auto !important; }}
+.st-key-pillrow, .st-key-pillrow_rs {{ gap: .6rem; flex-wrap: wrap; }}
+/* background / colour selectors: Streamlit's segmented control styled as a pill; it keeps its natural
+   width (no overlapping in narrow windows) and wraps to a new line instead */
+.st-key-bgbar, .st-key-colbar {{ flex: 0 0 auto !important; width: auto !important; }}
+.st-key-bgbar [data-testid="stButtonGroup"], .st-key-colbar [data-testid="stButtonGroup"] {{
+    background: #F1F1F1; border-radius: 999px; padding: 4px; width: fit-content; }}
+.st-key-bgbar [data-testid="stButtonGroup"] > div, .st-key-colbar [data-testid="stButtonGroup"] > div {{
+    gap: .2rem; flex-wrap: nowrap; }}
 .st-key-bgbar button, .st-key-colbar button {{ border-radius: 999px !important; border: none !important;
-    box-shadow: none !important; min-height: 2.2rem; font-weight: 600; white-space: nowrap; padding: .2rem .9rem !important; }}
-.st-key-bgbar [data-testid="stBaseButton-secondary"], .st-key-colbar [data-testid="stBaseButton-secondary"] {{
-    background: transparent !important; color: #333 !important; }}
-.st-key-bgbar [data-testid="stBaseButton-secondary"]:hover, .st-key-colbar [data-testid="stBaseButton-secondary"]:hover {{
-    background: #E4E4E4 !important; }}
-.st-key-bgbar [data-testid="stBaseButton-primary"], .st-key-colbar [data-testid="stBaseButton-primary"] {{
-    background: {RED} !important; color: #FFFFFF !important; }}
+    box-shadow: none !important; min-height: 2.2rem; font-weight: 600; white-space: nowrap;
+    padding: .2rem .9rem !important; background: transparent !important; color: #333 !important; }}
+.st-key-bgbar button:hover, .st-key-colbar button:hover {{ background: #E4E4E4 !important; }}
+.st-key-bgbar [data-testid="stBaseButton-segmented_controlActive"],
+.st-key-colbar [data-testid="stBaseButton-segmented_controlActive"] {{ background: {RED} !important;
+    color: #FFFFFF !important; }}
 .st-key-genbtn, .st-key-rsbtn {{ display: flex; justify-content: flex-end; }}
 .st-key-pillrow_rs {{ gap: .6rem; flex-wrap: wrap; }}
 /* no "Ctrl+Enter to apply" hint: generating starts only with the button */
@@ -119,13 +119,11 @@ CSS = f"""
   .mi-subfields {{ font-size: .85rem; }}
   .st-key-pillrow, .st-key-pillrow_rs {{ flex-direction: column !important; align-items: stretch !important;
       gap: .45rem !important; }}
-  .st-key-bgbar, .st-key-colbar {{ width: 100% !important; border-radius: 1.4rem; padding: 4px; }}
-  .st-key-bgbar [data-testid="stHorizontalBlock"], .st-key-colbar [data-testid="stHorizontalBlock"] {{
-      flex-wrap: nowrap !important; gap: .15rem !important; }}
-  .st-key-bgbar [data-testid="stColumn"], .st-key-colbar [data-testid="stColumn"] {{ flex: 1 1 0 !important;
-      min-width: 0 !important; width: auto !important; }}
-  .st-key-bgbar button, .st-key-colbar button {{ width: 100% !important; min-height: 2.1rem; font-size: .82rem;
-      padding: .25rem .5rem !important; white-space: nowrap; }}
+  .st-key-bgbar, .st-key-colbar {{ width: 100% !important; }}
+  .st-key-bgbar [data-testid="stButtonGroup"], .st-key-colbar [data-testid="stButtonGroup"] {{ width: 100%; }}
+  .st-key-bgbar [data-testid="stButtonGroup"] > div, .st-key-colbar [data-testid="stButtonGroup"] > div {{ width: 100%; }}
+  .st-key-bgbar button, .st-key-colbar button {{ flex: 1 1 0; min-width: 0; min-height: 2.1rem; font-size: .82rem;
+      padding: .2rem .5rem !important; }}
   .st-key-genbtn, .st-key-rsbtn {{ justify-content: stretch !important; }}
   .st-key-genbtn button, .st-key-rsbtn button {{ width: 100% !important; }}
 }}
@@ -603,13 +601,16 @@ def choose_colors(c):
 
 
 def pill(key, options, current, on_click, prefix):
-    """A compact pill selector: the chosen option a red pill with white text."""
+    """A compact pill selector, Streamlit's own segmented control: keeps its natural width (never
+    overlaps its neighbour in a narrow window) and the same height on phones. The chosen option is
+    a red pill with white text (see the styles)."""
+    wkey = f"{prefix}_seg"
+    if st.session_state.get(wkey) not in options:      # first show, or changed elsewhere
+        st.session_state[wkey] = current
     with st.container(key=key):
-        cols = st.columns(len(options))
-        for col, (k, (label, icon)) in zip(cols, options.items()):
-            with col:
-                st.button(label, key=f"{prefix}_{k}", icon=icon, width="stretch", on_click=on_click, args=(k,),
-                          type="primary" if current == k else "secondary")
+        st.segmented_control(key, list(options), format_func=lambda k: f"{options[k][1]} {options[k][0]}",
+                             key=wkey, required=True, label_visibility="collapsed", width="content",
+                             on_change=lambda: on_click(st.session_state[wkey]))
 
 
 
@@ -676,7 +677,7 @@ def actions(folder, k, png, svg, cost_text, last):
                      width="stretch"):
             full_screen(png, svg, stem)
     with c3:
-        if last and st.button("Színmód/háttér csere", key=f"restyle_{folder}", icon=":material/palette:",
+        if last and st.button("Kézi szerkesztés", key=f"restyle_{folder}", icon=":material/tune:",
                               type="primary", width="stretch"):
             st.session_state[f"restyleopen_{folder}"] = True
             st.session_state[f"modopen_{folder}"] = False
@@ -691,12 +692,14 @@ def actions(folder, k, png, svg, cost_text, last):
         st.markdown(f'<div class="mi-cost">{cost_text}</div>', unsafe_allow_html=True)
 
 
-def run_restyle(folder, bg, colors):
-    """Draw the saved spec again with another background or colour mode: no model call, no credits.
-    The result is a new version of the figure, like a modification."""
+def run_manual(folder, bg, colors, spec=None, changes=()):
+    """A teacher's free edit: background, colour mode and the elements' display properties. The saved
+    spec is drawn again (no model call, no credits); the result is a new version of the figure."""
     from engine import process_spec
     out = os.path.join(RESULTS, folder)
-    spec = read(folder, f"{NAME}.spec.json", as_json=True)
+    old_bg = (read(folder, "background.txt") or "white").strip()
+    old_col = (read(folder, "colors.txt") or "color").strip()
+    spec = spec or read(folder, f"{NAME}.spec.json", as_json=True)
     log_ = read(folder, "edits.json", as_json=True) or []
     version = len(log_) + 2
     keep = os.path.join(out, "versions", f"v{version - 1}")
@@ -705,30 +708,47 @@ def run_restyle(folder, bg, colors):
         src = os.path.join(out, NAME + ext)
         if os.path.exists(src):
             shutil.copyfile(src, os.path.join(keep, NAME + ext))
-    report = process_spec(spec, style_for(bg, colors), os.path.join(out, NAME))
+    report = process_spec(spec, style_for(bg, colors), os.path.join(out, NAME), human=True)
     if not report.get("rendered"):
+        for ext in (".png", ".svg", ".spec.json", ".report.json"):   # the previous version stays the current one
+            src = os.path.join(keep, NAME + ext)
+            if os.path.exists(src):
+                shutil.copyfile(src, os.path.join(out, NAME + ext))
         shutil.rmtree(keep, ignore_errors=True)
-        st.warning("Az újrarajzolás nem sikerült, az ábra változatlan.")
+        st.warning("Az újrarajzolás nem sikerült, az ábra változatlan. " + (report.get("error") or ""))
         return
+    with open(os.path.join(out, f"{NAME}.spec.json"), "w", encoding="utf-8") as f:
+        json.dump(spec, f, ensure_ascii=False, indent=2)
     for fn, val in (("background.txt", bg), ("colors.txt", colors)):
         with open(os.path.join(out, fn), "w", encoding="utf-8") as f:
             f.write(val + "\n")
-    log_.append({"version": version, "kind": "restyle", "cost_usd": 0.0,
-                 "request": f"{BACKGROUNDS[bg][0]}, {COLOR_MODES[colors][0].lower()}",
+    parts = []
+    if (bg, colors) != (old_bg, old_col):
+        parts.append(f"{BACKGROUNDS[bg][0]}, {COLOR_MODES[colors][0].lower()}")
+    parts += list(changes)
+    summary = "; ".join(parts) or "újrarajzolás"
+    log_.append({"version": version, "kind": "manual", "cost_usd": 0.0,
+                 "request": summary if len(summary) < 400 else summary[:397] + "…",
                  "time": datetime.datetime.now().isoformat(timespec="seconds")})
     with open(os.path.join(out, "edits.json"), "w", encoding="utf-8") as f:
         json.dump(log_, f, ensure_ascii=False, indent=2)
     st.session_state[f"restyleopen_{folder}"] = False
+    st.session_state.pop(f"ed_rows_{folder}", None)
     save_folder(folder)
     st.rerun()
 
 
+@st.fragment
 def restyle_panel(folder):
-    st.caption("Válaszd ki az új hátteret és színmódot. Az újrarajzolás ingyenes, nem használ kreditet.")
+    """Kézi szerkesztés: background and colour mode, and the figure's elements in a table. Its own
+    fragment: editing cells reruns only this panel."""
+    import pandas as pd
+    import editor
+    st.caption("Kézi szerkesztés: háttér, színmód és az ábra elemei. Ingyenes, nem használ kreditet; "
+               "a nagyobb változtatásokhoz ott a Módosítás gomb.")
     bk, ck = f"rs_bg_{folder}", f"rs_col_{folder}"
     st.session_state.setdefault(bk, "white")
     st.session_state.setdefault(ck, "color")
-    # the two selectors on the left, the button on the right: one line, like the new-task input
     left, right = st.columns([3, 1.4], vertical_alignment="center")
     with left:
         with st.container(key="pillrow_rs", horizontal=True):
@@ -736,11 +756,33 @@ def restyle_panel(folder):
                  f"rsbg_{folder}")
             pill("colbar", COLOR_MODES, st.session_state[ck], lambda c: st.session_state.__setitem__(ck, c),
                  f"rscol_{folder}")
+    spec = read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []}
+    rows = st.session_state.setdefault(f"ed_rows_{folder}", editor.rows(spec))
+    df = pd.DataFrame(rows).set_index("_i")[editor.COLUMNS]
+    sel = st.column_config.SelectboxColumn
+    edited = st.data_editor(
+        df, key=f"ed_{folder}", hide_index=True, width="stretch", num_rows="fixed",
+        disabled=["Elem", "Típus"],
+        column_config={
+            "Elem": st.column_config.TextColumn("Elem", width="small"),
+            "Típus": st.column_config.TextColumn("Típus", width="small"),
+            "Felirat": st.column_config.TextColumn("Felirat", help="Üresen hagyva nincs felirat. Görög betűk "
+                                                   "írhatók közvetlenül (α, β, δ); „(érték)” a szög mért értéke."),
+            "Felirat oldala": sel("Felirat oldala", options=editor.SIDES,
+                                  help="Szakaszoknál, egyeneseknél: melyik oldalra kerüljön a felirat."),
+            "Vonal": sel("Vonal", options=editor.LINES),
+            "Szín": sel("Szín", options=editor.COLOURS),
+            "Kitöltés": sel("Kitöltés", options=editor.FILLS, help="Sokszögeknél, köröknél, tartományoknál."),
+            "Látható": st.column_config.CheckboxColumn("Látható"),
+        })
     with right:
         with st.container(key="rsbtn"):
             if st.button("Csere (free)", key=f"rsgo_{folder}", type="primary", icon=":material/refresh:",
                          width="stretch"):
-                run_restyle(folder, st.session_state[bk], st.session_state[ck])
+                after = [dict(r, _i=i) for i, r in edited.reset_index().set_index("_i").to_dict("index").items()]
+                new_spec, changes = editor.apply(spec, rows, after)
+                run_manual(folder, st.session_state[bk], st.session_state[ck], new_spec, changes)
+    st.caption("Az üres cellák az adott elemre nem vonatkoznak.")
 
 
 def show_thread(folder):
@@ -786,9 +828,10 @@ def show_thread(folder):
     n = len(log_) + 1
     total = 0.0
     for k in range(1, n + 1):
-        restyle = k > 1 and log_[k - 2].get("kind") == "restyle"
+        kind = log_[k - 2].get("kind") if k > 1 else None
+        restyle = kind in ("restyle", "manual")
         if k > 1:
-            what = "Színmód/háttér csere" if restyle else "Módosítás"
+            what = {"restyle": "Színmód/háttér csere", "manual": "Kézi szerkesztés"}.get(kind, "Módosítás")
             st.markdown(f'<div class="mi-request"><b>{what}:</b> {log_[k - 2]["request"]}</div>',
                         unsafe_allow_html=True)
         base = os.path.join(out, "versions", f"v{k}") if k < n else out

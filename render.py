@@ -124,6 +124,11 @@ def tex(label, style):
     s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign
     s = re.sub(r"(\d),(\d)", r"\1{,}\2", s)         # a decimal comma typed directly: no punctuation space
+    if " " in s.strip() and "\\" not in s:
+        # words typed with spaces (e.g. "12 cm" in the editor): words upright, spaces kept
+        s = re.sub(r"\s*=\s*", "=", s.strip())
+        s = re.sub(r"(?<![\\{_^A-Za-z])([A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű]{2,})", r"\\mathrm{\1}", s)
+        s = re.sub(r"\s+", r"\\ ", s)
     if style["font"].get("greek_family"):
         s = re.sub(r"\\(" + GREEK + r")(?![A-Za-z])", r"\\mathcal{\\\1}", s)
         s = re.sub(r"([\u03b1-\u03c9\u0391-\u03a9])", r"\\mathcal{\1}", s)
@@ -228,6 +233,15 @@ class Renderer:
         self.domain_numbers = set()   # x values of graph ends, numbered on the x axis
 
     # ------------------------------------------------------------ style helpers
+    def styled(self, obj):
+        """The role's line style, adjusted by the element's own "dashed" / "thin" (e.g. set in the editor)."""
+        rs = self.role(obj.get("role", "given"))
+        if obj.get("thin"):
+            rs["linewidth"] = self.st["lines"]["thin_pt"]
+        if obj.get("dashed"):
+            rs["linestyle"] = (0, tuple(self.st["roles"]["auxiliary"]["dash_pt"]))
+        return rs
+
     def role(self, name):
         r = self.st["roles"][name]
         lw = self.st["lines"][r["weight"] + "_pt"]
@@ -536,7 +550,7 @@ class Renderer:
             obj = self.sc.objects[gid]
             if not obj.get("show", True):
                 continue
-            rs = self.role(obj.get("role", "given"))
+            rs = self.styled(obj)
             for p in paths:
                 self._plot(p[:, 0], p[:, 1], rs, 3)
                 step = max(1, len(p) // 150)
@@ -1106,7 +1120,7 @@ class Renderer:
         for cid, (ctr, r) in self.sc.circles.items():
             obj = self.sc.objects[cid]
             if obj.get("show", True):
-                rs = self.role(obj.get("role", "given"))
+                rs = self.styled(obj)
                 self.ax.add_patch(Circle(ctr, r, fill=False, edgecolor=rs["color"],
                                          linewidth=rs["linewidth"], linestyle=rs["linestyle"], zorder=2))
                 self.obstacles.append(("circle", ctr, r))
@@ -1126,13 +1140,16 @@ class Renderer:
             if obj.get("label") is not None:
                 self.queue.append((4, self._region_label, (obj, poly)))
         drawn = set()
+        # sides that a visible segment of their own draws (with its own style: dashed, coloured...)
+        own = {frozenset((o["from"], o["to"])) for sid, o in self.sc.objects.items()
+               if o.get("type") == "segment" and self.sc.visible(sid) and "from" in o}
         for role, members in groups.items():
             rs = self.role(role)
             for pid, obj in members:
                 vs = obj["vertices"]
                 for a, b in zip(vs, vs[1:] + vs[:1]):
                     key = (role, frozenset((a, b)))
-                    if key in drawn:                     # a side shared by two polygons: once
+                    if key in drawn or frozenset((a, b)) in own:   # shared side: once; own segment: by it
                         continue
                     drawn.add(key)
                     pa, pb = self.sc.points[a], self.sc.points[b]

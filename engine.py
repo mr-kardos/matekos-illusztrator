@@ -22,12 +22,14 @@ def load_style(path=None):
 _DRAW_LOCK = threading.Lock()
 
 
-def process_spec(spec, style, out_base, force=False):
+def process_spec(spec, style, out_base, force=False, human=False):
+    """human: a teacher's manual edit. The mathematical checks still decide, but the notation rules
+    (which correct the model: no words in labels, single-letter names...) are only reported."""
     with _DRAW_LOCK:
-        return _process_spec(spec, style, out_base, force)
+        return _process_spec(spec, style, out_base, force, human)
 
 
-def _process_spec(spec, style, out_base, force=False):
+def _process_spec(spec, style, out_base, force=False, human=False):
     """Solve and verify a spec; render it if it passes (or if force).
 
     Returns the report dict, extended with "rendered" (bool), "images" (paths) and the
@@ -48,6 +50,10 @@ def _process_spec(spec, style, out_base, force=False):
         result, scene = {"ok": False, "error": f"{type(e).__name__}: {e}", "internal_error": True,
                          "where": where}, None
     result["rendered"], result["images"] = False, []
+    if human and result.get("style_errors"):
+        result["style_notes"], result["style_errors"] = result["style_errors"], []
+        result["ok"] = (all(c.get("ok", True) for c in result.get("constraints", []))
+                        and all(c.get("ok", True) for c in result.get("checks", [])))
 
     if scene is not None and (result["ok"] or force):
         # enlarge the canvas step by step while labels collide or are ambiguous (nearer to another

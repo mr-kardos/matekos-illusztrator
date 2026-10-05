@@ -120,6 +120,14 @@ in the wrong tab, the page says which tab it belongs to and offers to run it the
 Modifications use the tab's rules too. On the command line:
 `python pipeline.py tasks/14_fuggveny_parabola.txt --mode functions`, `--mode 3d` for solids.
 
+**Kézi szerkesztés (free):** the button under the latest figure opens the background and colour
+selectors and a table of the figure's elements (points, segments, lines, circles, vectors, angles,
+filled shapes, graphs). For each you can change the label text (Greek letters typed directly, words
+with spaces shown as upright text), the label's side (segments and lines), the line type (normál,
+szaggatott, vékony), the colour, the fill and the visibility. "Csere (free)" redraws the figure from
+its saved description: no model call, no credits; the result is a new version, the previous one is
+kept. Positions never move, so the figure stays mathematically correct. Larger changes: Módosítás.
+
 **Scoring and the benchmark:** under the first version of every figure there is a short scoring
 panel: five criteria (all needed elements present, nothing superfluous, colouring, label placement,
 angle arcs and marks), each Rossz / Elfogadható / Jó (0–2 points), plus a comment. The **Benchmark**
