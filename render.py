@@ -120,6 +120,8 @@ def tex(label, style):
     """Normalise a label to the guide's notation: decimal comma, spaced '=', full-size fractions,
     Greek letters routed to the Greek font (the Bookman clone's Greek italics are unusable)."""
     s = str(label)
+    # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
+    s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
     s = re.sub(r"(\d),(\d)", r"\1{,}\2", s)         # a decimal comma typed directly: no punctuation space
     if style["font"].get("greek_family"):
         s = re.sub(r"\\(" + GREEK + r")(?![A-Za-z])", r"\\mathcal{\\\1}", s)

@@ -20,3 +20,9 @@ alter table public.figures enable row level security;
 insert into storage.buckets (id, name, public)
 values ('figures', 'figures', false)
 on conflict (id) do nothing;
+
+-- Added later (scores and benchmark runs). Running this whole file again is safe.
+alter table public.figures add column if not exists score jsonb;
+alter table public.figures add column if not exists score_total double precision;
+alter table public.figures add column if not exists bench_run text;
+alter table public.figures add column if not exists bench_task text;

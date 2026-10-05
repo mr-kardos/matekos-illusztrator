@@ -465,5 +465,34 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  persistent storage: upload, list, restore after restart; new and legacy keys; owner kept on re-save; wrong key refused")
 all_ok = all_ok and bool(ok)
 
+# 27. scores and benchmark tags reach the index; a table created before those columns keeps working
+srv = fake_supabase.start(8792)
+fake_supabase.ROWS.clear(); fake_supabase.FILES.clear()      # start from an empty stand-in
+try:
+    shutil.rmtree(store.RESULTS, ignore_errors=True)
+    folder = "bench-teszt-04_thales"
+    out = os.path.join(store.RESULTS, folder)
+    client = FakeClient([json.dumps(spec("04_thales"), ensure_ascii=False)])
+    os.makedirs(out)
+    open(os.path.join(out, "task.txt"), "w", encoding="utf-8").write("Thalész\n")
+    json.dump({"run": "teszt", "task": "04_thales"}, open(os.path.join(out, "bench.json"), "w"))
+    illustrate_task("Thalész", out, name="abra", client=client, config=claude_config(), log=lambda m: None)
+    json.dump({"criteria": {"complete": 2}, "total": 7, "max": 10}, open(os.path.join(out, "score.json"), "w"))
+    s_ = store.SupabaseStore("http://127.0.0.1:8792", fake_supabase.KEY)
+    s_.save(folder)
+    row = s_.list()[0]
+    ok = row["score_total"] == 7 and row["bench_run"] == "teszt" and row["bench_task"] == "04_thales"
+    fake_supabase.OLD_TABLE["on"] = True                  # an older table: no score / benchmark columns
+    s_old = store.SupabaseStore("http://127.0.0.1:8792", fake_supabase.KEY)
+    s_old.save(folder)
+    rows_old = s_old.list()
+    ok = ok and s_old.old_table and len(rows_old) == 1 and "score" not in rows_old[0]
+finally:
+    fake_supabase.OLD_TABLE["on"] = False
+    srv.shutdown(); srv.server_close()
+    shutil.rmtree(store.RESULTS, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  scores and benchmark runs in the index; older tables keep working")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

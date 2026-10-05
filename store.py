@@ -59,7 +59,11 @@ def folder_row(folder):
         created = datetime.datetime.strptime(folder[:15], "%Y%m%d-%H%M%S").isoformat()
     except ValueError:
         created = datetime.datetime.now().isoformat(timespec="seconds")
+    score = _read(folder, "score.json", as_json=True)
+    bench = _read(folder, "bench.json", as_json=True) or {}
     return {"folder": folder, "user_name": (_read(folder, "user.txt") or "helyi").strip(),
+            "score": score, "score_total": (score or {}).get("total"),
+            "bench_run": bench.get("run"), "bench_task": bench.get("task"),
             "mode": (_read(folder, "mode.txt") or "geometry").strip(), "title": task[:200],
             "ok": os.path.exists(os.path.join(root, f"{NAME}.png")), "cost_usd": round(cost, 5),
             "versions": len(edits) + 1, "demo": os.path.exists(os.path.join(root, "demo.txt")),
@@ -119,12 +123,22 @@ class SupabaseStore:
         return json.loads(payload) if payload else None
 
     # the index
+    BASE_COLS = "folder,user_name,mode,title,ok,cost_usd,versions,demo,created_at"
+    NEW_COLS = ",score,score_total,bench_run,bench_task"      # scores and benchmark runs (added later)
+    old_table = False                                         # created before the new columns existed
+
     def list(self, user=None, limit=500):
-        q = {"select": "folder,user_name,mode,title,ok,cost_usd,versions,demo,created_at",
+        q = {"select": self.BASE_COLS + ("" if self.old_table else self.NEW_COLS),
              "order": "folder.desc", "limit": str(limit)}
         if user is not None:
             q["user_name"] = f"eq.{user}"
-        return self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
+        try:
+            return self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
+        except StoreUnavailable as e:
+            if self.old_table or "column" not in str(e).lower():
+                raise
+            self.old_table = True                             # run supabase_setup.sql again to add them
+            return self.list(user, limit)
 
     def _files(self, folder):
         q = {"select": "files", "folder": f"eq.{folder}"}
@@ -166,8 +180,16 @@ class SupabaseStore:
             ext = os.path.splitext(rel)[1].lower()
             self._req("POST", f"/storage/v1/object/{self.bucket}/{urllib.parse.quote(folder + '/' + rel)}", data,
                       headers={"Content-Type": MIME.get(ext, "application/octet-stream"), "x-upsert": "true"})
-        self._req("POST", f"/rest/v1/{self.table}?on_conflict=folder", row,
-                  headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+        if self.old_table:
+            row = {k: v for k, v in row.items() if k not in ("score", "score_total", "bench_run", "bench_task")}
+        try:
+            self._req("POST", f"/rest/v1/{self.table}?on_conflict=folder", row,
+                      headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+        except StoreUnavailable as e:
+            if self.old_table or "column" not in str(e).lower():
+                raise
+            self.old_table = True                             # the files (with score.json) are saved anyway
+            self.save(folder)
 
 
 def get_store(setting):

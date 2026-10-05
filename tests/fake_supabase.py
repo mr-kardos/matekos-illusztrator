@@ -2,6 +2,7 @@
 import json, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROWS, FILES, LOG = {}, {}, []
+OLD_TABLE = {"on": False}            # play a table created before the score / benchmark columns
 KEY = "service-test-key"          # like a legacy service_role key
 NEW_KEY = "sb_secret_test_key"    # like a new secret key
 
@@ -19,6 +20,8 @@ class H(BaseHTTPRequestHandler):
         if not self._auth(): return self._send(401, b'{"message":"no key"}')
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         if u.path == "/rest/v1/figures":
+            if OLD_TABLE["on"] and "score" in q.get("select", ""):
+                return self._send(400, b'{"message":"column figures.score does not exist"}')
             rows = sorted(ROWS.values(), key=lambda r: r["folder"], reverse=True)
             for k in ("user_name", "folder"):
                 if k in q: rows = [r for r in rows if r[k] == q[k][3:]]
@@ -35,7 +38,10 @@ class H(BaseHTTPRequestHandler):
         data = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         u = urllib.parse.urlparse(self.path)
         if u.path == "/rest/v1/figures":
-            row = json.loads(data); ROWS[row["folder"]] = {**ROWS.get(row["folder"], {}), **row}
+            row = json.loads(data)
+            if OLD_TABLE["on"] and "score" in row:
+                return self._send(400, b'{"message":"Could not find the score column of figures"}')
+            ROWS[row["folder"]] = {**ROWS.get(row["folder"], {}), **row}
             return self._send(201)
         if u.path.startswith("/storage/v1/object/figures/"):
             FILES[urllib.parse.unquote(u.path[len("/storage/v1/object/figures/"):])] = data

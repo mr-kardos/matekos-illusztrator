@@ -120,6 +120,24 @@ in the wrong tab, the page says which tab it belongs to and offers to run it the
 Modifications use the tab's rules too. On the command line:
 `python pipeline.py tasks/14_fuggveny_parabola.txt --mode functions`, `--mode 3d` for solids.
 
+**Scoring and the benchmark:** under the first version of every figure there is a short scoring
+panel: five criteria (all needed elements present, nothing superfluous, colouring, label placement,
+angle arcs and marks), each Rossz / Elfogadható / Jó (0–2 points), plus a comment. The **Benchmark**
+button in the sidebar opens three tabs:
+- **Futtatás**: makes a figure for every task in `benchmark/tasks.json` (with the estimated cost);
+  started again with the same name it skips the tasks already done.
+- **Értékelés**: a run's figures with their scoring panels, the approved reference figure where one
+  exists, and optionally a second run's figure for the same task, side by side.
+- **Összesítés**: per run, the average of every criterion and the total percentage. A change to the
+  rules, examples or renderer helps if the next run's total is higher.
+
+Put real tasks in `benchmark/tasks.json` (not the prompt examples, so it measures how the
+illustrator handles new tasks); each task can have a `note` saying what the ideal figure must contain.
+
+For renderer changes there is also `python tools/visual_regression.py`: it compares every example
+figure with its reference image in `tests/reference/` and writes a side-by-side image of each figure
+that changed to `out_regression/` (`--update` accepts the current figures).
+
 **Instructions for the figure** go into the task box on lines starting with `Utasítás:`, e.g.
 `Utasítás: ne használj kitöltést`, `Utasítás: ne mutasd a megoldást` (only the given data,
 no hints or answers), `Utasítás: koordináta-geometriával oldd meg`, `Utasítás: a keresett

@@ -25,6 +25,8 @@ Setup and usage: see **SETUP.md** (command line and web interface).
   `start_app.bat` (Windows, double-click) or `python start_app.py`.
 - `pipeline.py`: command line, task text in, verified figure out.
 - `pipeline_core.py`: the reusable core (`illustrate_task()`), also for a future web app.
+- `benchmark/tasks.json`: the benchmark tasks (scored on the Benchmark page).
+- `tools/visual_regression.py`, `tests/reference/`: which example figures a renderer change affected.
 - `store.py`: where figures are kept: local files, or Supabase (index table + private bucket) online.
 - `DEPLOY.md`, `supabase_setup.sql`, `.streamlit/secrets.toml.example`: putting the app online.
 - `billing.py`: estimated remaining credit for the web page (starting credit minus costs).

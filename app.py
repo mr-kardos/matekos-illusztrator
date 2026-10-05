@@ -47,7 +47,7 @@ CSS = f"""
 [data-testid="stDecoration"] {{ display: none; }}
 .st-key-topband {{ border-bottom: 3px solid {RED}; padding: 0 0 .5rem 0; margin-bottom: 1rem; }}
 .mi-title {{ text-align: center; font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-            font-size: 1.9rem !important; font-weight: 800; color: {RED}; margin: 0; letter-spacing: -.01em;
+            font-size: 1.9rem !important; font-weight: 400; color: {RED}; margin: 0; letter-spacing: -.01em;
             line-height: 1.15; }}
 .mi-task {{ background: #F6F6F6; border-left: 4px solid {RED}; border-radius: 6px; padding: .7rem .9rem;
            margin: 0 0 .8rem 0; white-space: pre-wrap; }}
@@ -94,7 +94,7 @@ CSS = f"""
               margin: 1rem 0 .4rem 0; }}
 .mi-cost {{ text-align: right; color: #555; font-size: .9rem; padding-top: .45rem; }}
 /* sidebar: the library button stays at the bottom */
-.st-key-history {{ height: calc(100vh - 15.5rem); overflow-y: auto; padding-right: .2rem; }}
+.st-key-history {{ height: calc(100vh - 18.5rem); overflow-y: auto; padding-right: .2rem; }}
 .st-key-libbar {{ background: inherit; padding: .6rem 0 .2rem 0; border-top: 1px solid #E2E2E2; margin-top: .4rem; }}
 .st-key-history button {{ text-align: left; justify-content: flex-start; font-weight: 400; }}
 
@@ -117,7 +117,17 @@ CSS = f"""
   .st-key-catbar [data-testid="stColumn"] {{ min-width: 0 !important; width: auto !important; flex: 0 0 auto !important; }}
   .st-key-catbar button {{ min-height: 2.1rem; padding: .25rem .7rem !important; font-size: .82rem; white-space: nowrap; }}
   .mi-subfields {{ font-size: .85rem; }}
-  .st-key-bgbar button, .st-key-colbar button {{ font-size: .8rem; padding: .2rem .6rem !important; }}
+  .st-key-pillrow, .st-key-pillrow_rs {{ flex-direction: column !important; align-items: stretch !important;
+      gap: .45rem !important; }}
+  .st-key-bgbar, .st-key-colbar {{ width: 100% !important; border-radius: 1.4rem; padding: 4px; }}
+  .st-key-bgbar [data-testid="stHorizontalBlock"], .st-key-colbar [data-testid="stHorizontalBlock"] {{
+      flex-wrap: nowrap !important; gap: .15rem !important; }}
+  .st-key-bgbar [data-testid="stColumn"], .st-key-colbar [data-testid="stColumn"] {{ flex: 1 1 0 !important;
+      min-width: 0 !important; width: auto !important; }}
+  .st-key-bgbar button, .st-key-colbar button {{ width: 100% !important; min-height: 2.1rem; font-size: .82rem;
+      padding: .25rem .5rem !important; white-space: nowrap; }}
+  .st-key-genbtn, .st-key-rsbtn {{ justify-content: stretch !important; }}
+  .st-key-genbtn button, .st-key-rsbtn button {{ width: 100% !important; }}
 }}
 </style>
 """
@@ -447,6 +457,36 @@ def within_limits(kind="figure"):
 
 
 # ---------------------------------------------------------------- making a figure
+def make_figure(task, own, mode, folder, bg, colors, log=lambda m: None, extra=None):
+    """One figure into its folder (task, settings, run), saved to the store. extra: more files to write
+    first, e.g. the benchmark tag. Returns the pipeline's result."""
+    out = os.path.join(RESULTS, folder)
+    os.makedirs(out, exist_ok=True)
+    files = {"task.txt": task.strip(), "mode.txt": mode, "user.txt": current_user() or "helyi",
+             "background.txt": bg, "colors.txt": colors}
+    if own and own.strip():
+        files["solution.txt"] = own.strip()
+    if os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC"):
+        files["demo.txt"] = "demo run, not counted in the balance"
+    for fname, content in files.items():
+        with open(os.path.join(out, fname), "w", encoding="utf-8") as f:
+            f.write(content + "\n")
+    for fname, data in (extra or {}).items():
+        with open(os.path.join(out, fname), "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    res = illustrate_task(task, out, name=NAME, config=load_config(), client=make_client(), log=log,
+                          style=style_for(bg, colors), solution_text=own or "", mode=mode)
+    if res.wrong_field:                       # remembered for the "run it in the right category" button
+        path = os.path.join(out, f"{NAME}.run.json")
+        with open(path, encoding="utf-8") as f:
+            run = json.load(f)
+        run["wrong_field"] = res.wrong_field
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(run, f, ensure_ascii=False, indent=2)
+    save_folder(folder)
+    return res
+
+
 def run_task(task, own, mode, folder=None):
     """Make a figure in the given category; folder=None starts a new entry in the history."""
     if not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC"):
@@ -456,40 +496,15 @@ def run_task(task, own, mode, folder=None):
         return
     # time plus a short random code: two users clicking in the same second get separate folders
     folder = folder or (datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4])
-    out = os.path.join(RESULTS, folder)
-    os.makedirs(out, exist_ok=True)
-    for fname, content in (("task.txt", task.strip()), ("mode.txt", mode), ("user.txt", current_user() or "helyi")):
-        with open(os.path.join(out, fname), "w", encoding="utf-8") as f:
-            f.write(content + "\n")
-    if os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC"):
-        with open(os.path.join(out, "demo.txt"), "w", encoding="utf-8") as f:
-            f.write("demo run, not counted in the balance\n")
-    if own.strip():
-        with open(os.path.join(out, "solution.txt"), "w", encoding="utf-8") as f:
-            f.write(own.strip() + "\n")
     with st.status("Az ábra készül… (általában fél–két perc)", expanded=True) as status:
         def log(line):
             text = friendly(line)
             if text:
                 status.write(text)
-        bg, colors = st.session_state.get("bg", "white"), st.session_state.get("colors", "color")
-        with open(os.path.join(out, "background.txt"), "w", encoding="utf-8") as f:
-            f.write(bg + "\n")
-        with open(os.path.join(out, "colors.txt"), "w", encoding="utf-8") as f:
-            f.write(colors + "\n")
-        res = illustrate_task(task, out, name=NAME, config=load_config(), client=make_client(), log=log,
-                              style=style_for(bg, colors),
-                              solution_text=own, mode=mode)
+        res = make_figure(task, own, mode, folder, st.session_state.get("bg", "white"),
+                          st.session_state.get("colors", "color"), log)
         status.update(label="Kész az ábra." if res.ok else "Nem készült ábra.",
                       state="complete" if res.ok else "error", expanded=False)
-    if res.wrong_field:                       # remembered for the "run it in the right category" button
-        path = os.path.join(out, f"{NAME}.run.json")
-        with open(path, encoding="utf-8") as f:
-            run = json.load(f)
-        run["wrong_field"] = res.wrong_field
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(run, f, ensure_ascii=False, indent=2)
-    save_folder(folder)
     st.session_state["view"] = folder
     st.session_state["page"] = "main"
     st.rerun()
@@ -579,10 +594,12 @@ COLOR_MODES = {"color": ("Színes", ":material/palette:"),
 
 def choose_bg(b):
     st.session_state["bg"] = b
+    st.query_params["bg"] = b             # kept in the address: survives a reconnect or a refresh
 
 
 def choose_colors(c):
     st.session_state["colors"] = c
+    st.query_params["szin"] = c
 
 
 def pill(key, options, current, on_click, prefix):
@@ -594,6 +611,46 @@ def pill(key, options, current, on_click, prefix):
                 st.button(label, key=f"{prefix}_{k}", icon=icon, width="stretch", on_click=on_click, args=(k,),
                           type="primary" if current == k else "secondary")
 
+
+
+# ---------------------------------------------------------------- scoring (benchmark)
+SCORE_CRITERIA = [
+    ("complete", "Teljesség: minden szükséges elem megvan"),
+    ("nothing_extra", "Nincs fölösleges elem"),
+    ("colors", "Színezés (kiemelések, kitöltés)"),
+    ("labels", "Feliratok elhelyezése"),
+    ("marks", "Szögívek, jelölések"),
+]
+SCORE_LEVELS = {0: "Rossz", 1: "Elfogadható", 2: "Jó"}
+
+
+def score_panel(folder, compact=False):
+    """Five criteria, each Rossz / Elfogadható / Jó (0-2 points), and a comment; saved with the figure
+    and in the index, so a benchmark run can be summed up."""
+    saved = read(folder, "score.json", as_json=True) or {}
+    crit = saved.get("criteria", {})
+    with st.container(border=True, key=f"scorebox_{folder}"):
+        head = "Értékelés" + (f" · {saved['total']}/{saved['max']} pont" if saved.get("total") is not None else "")
+        st.markdown(f"**{head}**")
+        values = {}
+        for key, label in SCORE_CRITERIA:
+            values[key] = st.segmented_control(label, list(SCORE_LEVELS), format_func=SCORE_LEVELS.get,
+                                               default=crit.get(key), key=f"sc_{key}_{folder}")
+        comment = st.text_input("Megjegyzés (nem kötelező)", value=saved.get("comment", ""), key=f"sccom_{folder}")
+        if st.button("Értékelés mentése", key=f"scsave_{folder}", type="primary", icon=":material/check:"):
+            if any(v is None for v in values.values()):
+                st.warning("Értékeld mind az öt szempontot.")
+            else:
+                data = {"criteria": values, "total": sum(values.values()), "max": 2 * len(values),
+                        "comment": comment.strip(), "time": datetime.datetime.now().isoformat(timespec="seconds")}
+                with open(os.path.join(RESULTS, folder, "score.json"), "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False, indent=2)
+                save_folder(folder)
+                st.session_state[f"scored_{folder}"] = f"Elmentve: {data['total']}/{data['max']} pont."
+                st.rerun()                        # the summary and the history show the new score at once
+        msg = st.session_state.pop(f"scored_{folder}", None)
+        if msg:
+            st.success(msg)
 
 
 # ---------------------------------------------------------------- the result thread
@@ -742,6 +799,8 @@ def show_thread(folder):
                 f"Újrarajzolás: ingyenes · összesen: <b>{money4(total)}</b>" if restyle else
                 f"Ez a módosítás: {money4(cost_k)} · összesen: <b>{money4(total)}</b>")
         actions(folder, k, png, svg, text, last=(k == n))
+        if k == 1:
+            score_panel(folder)
 
     if st.session_state.get(f"restyleopen_{folder}"):
         restyle_panel(folder)
@@ -770,6 +829,154 @@ def show_thread(folder):
 
 
 # ---------------------------------------------------------------- the library (all users)
+# ---------------------------------------------------------------- benchmark
+def bench_tasks():
+    path = os.path.join(HERE, "benchmark", "tasks.json")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return json.load(f).get("tasks", [])
+
+
+def bench_folder(run_name, task_id):
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", run_name).strip("-").lower()[:40] or "futtatas"
+    return f"bench-{slug}-{task_id}"
+
+
+def bench_runs(rows):
+    seen = []
+    for r in rows:                                    # newest first
+        if r.get("bench_run") and r["bench_run"] not in seen:
+            seen.append(r["bench_run"])
+    return seen
+
+
+def figure_image(folder):
+    try:
+        get_store().fetch(folder, f"{NAME}.png")
+        get_store().fetch(folder, "score.json")
+    except _store.StoreUnavailable:
+        pass
+    png = os.path.join(RESULTS, folder, f"{NAME}.png")
+    return png if os.path.exists(png) else None
+
+
+def bench_page():
+    top_l, top_r = st.columns([4, 1], vertical_alignment="center")
+    with top_l:
+        st.subheader("Benchmark: az ábrák minőségének mérése")
+    with top_r:
+        if st.button("Vissza", icon=":material/arrow_back:", width="stretch", key="bench_back"):
+            st.session_state["page"] = "main"
+            st.rerun()
+    tasks = bench_tasks()
+    rows = store_rows(limit=5000)
+    runs_ = bench_runs(rows)
+    t_run, t_review, t_sum = st.tabs(["Futtatás", "Értékelés", "Összesítés"])
+
+    with t_run:
+        st.write(f"A feladatsor **{len(tasks)}** feladatból áll (`benchmark/tasks.json`). Egy futtatás minden "
+                 "feladathoz elkészíti az ábrát a jelenlegi beállításokkal; utána az Értékelés fülön pontozhatod.")
+        name = st.text_input("A futtatás neve", value=datetime.datetime.now().strftime("futtatás %Y-%m-%d %H:%M"),
+                             key="bench_name")
+        avg = average_cost() or 0.10                       # no history yet: about 10 cents a figure
+        st.caption(f"Becsült költség: kb. {money(avg * len(tasks))} · egy ábra átlagosan {money(avg)}. "
+                   "Ha a futtatás megszakad, ugyanezzel a névvel újraindítva a már elkészült feladatokat kihagyja.")
+        if st.button("Benchmark indítása", type="primary", icon=":material/play_arrow:", key="bench_go"):
+            bar = st.progress(0.0, text="Indul…")
+            done = 0
+            for i, t in enumerate(tasks, 1):
+                folder = bench_folder(name, t["id"])
+                if os.path.exists(os.path.join(RESULTS, folder, f"{NAME}.run.json")) or \
+                        any(r["folder"] == folder for r in rows):
+                    bar.progress(i / len(tasks), text=f"{i}/{len(tasks)}: {t['id']} (már kész, kihagyva)")
+                    continue
+                if not within_limits("figure"):
+                    break
+                bar.progress((i - 1) / len(tasks), text=f"{i}/{len(tasks)}: {t['id']} készül…")
+                make_figure(t["task"], t.get("solution", ""), t.get("mode", "geometry"), folder, "white", "color",
+                            extra={"bench.json": {"run": name, "task": t["id"]}})
+                done += 1
+            bar.progress(1.0, text=f"Kész: {done} új ábra.")
+            st.success("A futtatás elkészült. Az Értékelés fülön pontozhatod az ábrákat.")
+
+    with t_review:
+        if not runs_:
+            st.info("Még nincs benchmark-futtatás.")
+        else:
+            c1, c2 = st.columns(2)
+            with c1:
+                run = st.selectbox("Futtatás", runs_, key="bench_review_run")
+            with c2:
+                other = st.selectbox("Összehasonlítás ezzel (nem kötelező)", ["—"] + [r for r in runs_ if r != run],
+                                     key="bench_compare_run")
+            by_key = {(r.get("bench_run"), r.get("bench_task")): r for r in rows}
+            for t in tasks:
+                row = by_key.get((run, t["id"]))
+                if not row:
+                    continue
+                folder = row["folder"]
+                with st.container(border=True, key=f"bench_task_{folder}"):
+                    st.markdown(f"**{t['id']}** · {FIELDS.get(t.get('mode', ''), '')}")
+                    with st.expander("A feladat szövege"):
+                        st.write(t["task"])
+                    if t.get("note"):
+                        st.caption("Az ideális ábra: " + t["note"])
+                    cols = st.columns(3 if other != "—" else 2)
+                    with cols[0]:
+                        st.caption(f"Ez a futtatás ({run})")
+                        png = figure_image(folder)
+                        if png:
+                            st.image(png, width="stretch")
+                        else:
+                            st.warning("Nem készült ábra.")
+                    k = 1
+                    if other != "—":
+                        orow = by_key.get((other, t["id"]))
+                        with cols[1]:
+                            st.caption(f"Összehasonlítás ({other})" + (
+                                f" · {orow['score_total']}/10" if orow and orow.get("score_total") is not None else ""))
+                            opng = figure_image(orow["folder"]) if orow else None
+                            if opng:
+                                st.image(opng, width="stretch")
+                            else:
+                                st.caption("Nincs ábra.")
+                        k = 2
+                    with cols[k]:
+                        st.caption("Jóváhagyott minta")
+                        ref = t.get("reference")
+                        ref_png = os.path.join(HERE, "example_output",
+                                               os.path.basename(ref).replace(".json", ".png")) if ref else None
+                        if ref_png and os.path.exists(ref_png):
+                            st.image(ref_png, width="stretch")
+                        else:
+                            st.caption("Nincs jóváhagyott minta.")
+                    if png:
+                        score_panel(folder)
+
+    with t_sum:
+        if not runs_:
+            st.info("Még nincs benchmark-futtatás.")
+        else:
+            table = []
+            for run in runs_:
+                rr = [r for r in rows if r.get("bench_run") == run]
+                scored = [r for r in rr if r.get("score")]
+                line = {"Futtatás": run, "Feladat": len(rr), "Ábra készült": sum(1 for r in rr if r.get("ok")),
+                        "Értékelt": len(scored)}
+                for key, label in SCORE_CRITERIA:
+                    vals = [r["score"]["criteria"].get(key) for r in scored if r["score"].get("criteria")]
+                    vals = [v for v in vals if v is not None]
+                    line[label.split(":")[0]] = round(sum(vals) / len(vals), 2) if vals else None
+                tot = [r["score"]["total"] for r in scored]
+                line["Összesen %"] = round(100 * sum(tot) / (10 * len(tot)), 1) if tot else None
+                line["Költség"] = money(_store.spent(rr))
+                table.append(line)
+            st.dataframe(table, hide_index=True, width="stretch")
+            st.caption("A szempontok átlaga 0 (rossz) és 2 (jó) között; az összesen az elérhető pontok százaléka. "
+                       "Egy változtatás akkor javít, ha a következő futtatás összesítése magasabb.")
+
+
 def library():
     top_l, top_r = st.columns([4, 1], vertical_alignment="center")
     with top_l:
@@ -830,6 +1037,8 @@ with st.sidebar:
                 st.session_state.update(view=folder, page="main")
                 st.session_state["mode"] = field_of(folder)
     with st.container(key="libbar"):
+        if st.button("Benchmark", icon=":material/analytics:", width="stretch", key="bench_open"):
+            st.session_state["page"] = "bench"
         if st.button("Könyvtár", icon=":material/photo_library:", width="stretch"):
             st.session_state["page"] = "library"
 
@@ -841,6 +1050,9 @@ if st.session_state.get("store_problem"):
     st.session_state.pop("store_problem", None)
 if st.session_state.get("page") == "library":
     library()
+    st.stop()
+if st.session_state.get("page") == "bench":
+    bench_page()
     st.stop()
 
 category_bar()
@@ -854,8 +1066,10 @@ task = st.text_area("Feladat szövege", height=200, key="task",
 with st.expander("Adj hozzá saját megoldásmenetet itt!", icon=":material/add:"):
     own = st.text_area("Saját megoldás", key="own_solution", height=160, label_visibility="collapsed",
                        placeholder="Ha megadod, az ábra a te jelöléseidet és megoldási menetedet követi.")
-st.session_state.setdefault("bg", "white")
-st.session_state.setdefault("colors", "color")
+# the choices come back from the address after a reconnect, a refresh or the app waking up
+_qp_bg, _qp_col = st.query_params.get("bg"), st.query_params.get("szin")
+st.session_state.setdefault("bg", _qp_bg if _qp_bg in BACKGROUNDS else "white")
+st.session_state.setdefault("colors", _qp_col if _qp_col in COLOR_MODES else "color")
 row_left, row_right = st.columns([3, 1.4], vertical_alignment="center")
 with row_left:
     with st.container(key="pillrow", horizontal=True):

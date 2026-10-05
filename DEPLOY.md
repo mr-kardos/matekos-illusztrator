@@ -69,6 +69,13 @@ Anyone with the address can reach a public app, so the credits are protected in 
 Set the starting credit in `config.json` → `credit` (amount and date) so the counter is right; with
 an Admin key (`ANTHROPIC_ADMIN_KEY`) it shows Anthropic's billed costs instead.
 
+## Updating the Supabase table (scores and benchmark)
+
+The scoring and benchmark features need four more columns in the `figures` table. Run the whole
+`supabase_setup.sql` again in the SQL Editor (it is safe to run more than once). Until then the app
+keeps working, and the scores are saved with the figures' files, but the benchmark summary cannot
+read them from the table.
+
 ## Applying changes later
 
 The app follows the repository: every change pushed to GitHub is deployed automatically within a

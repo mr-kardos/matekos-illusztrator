@@ -298,6 +298,11 @@ teacher on the page; the program draws them from the same spec.)
 
 ## Notation rules
 
+- A height (altitude, magasság) is labelled with m and its value: `"m=1,5"`, or with the
+  index of the side or vertex it belongs to: `"m_c=1,5"`. If its value is sought, only `"m"`
+  or `"m_c"`. Never a bare number on a height.
+- Indices are written as indices: `"A_1"`, `"T_1"`, `"x_2"` (a plain `A1` is shown as A₁ anyway).
+
 These four are checked by the program; a spec breaking them is sent back:
 - Labels are mathematical notation only: letters, numbers, short formulas. Never words
   ("északkelet", "sziget", "hajó"); an object that needs no letter stays unlabelled.

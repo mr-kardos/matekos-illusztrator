@@ -95,7 +95,7 @@
       "from": "A",
       "to": "F",
       "role": "auxiliary",
-      "label": "10"
+      "label": "m=10"
     },
     {
       "type": "angle",

@@ -104,7 +104,8 @@ towards the front right (about −30°), so they are visible.
 - Fills are red (light peach); `"fill_color": "green"` or `"blue"` only when one red fill is not
   enough or on request. An area's label takes its fill's colour automatically.
 - Notation: edges a, b, c; heights (testmagasság, oldallap magassága) lowercase m, unless the
-  task or the teacher says otherwise; sugár r (R for the larger one); alkotó a;
+  task or the teacher says otherwise; a given height is labelled with its value, `"m=6"` (with an
+  index if needed, `"m_a=4"`), never a bare number; sugár r (R for the larger one); alkotó a;
   the centre of a circle or sphere O; base centre of a pyramid T (talppont);
   alapterület T_a, palást T_p, felszín A, térfogat V; angles α, β, γ, φ. Use the task's names.
 - Given lengths as numbers on the edges (`edge_labels`), sought ones highlighted (`edge_roles`
