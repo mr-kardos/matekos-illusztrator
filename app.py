@@ -830,6 +830,39 @@ def show_thread(folder):
 
 # ---------------------------------------------------------------- the library (all users)
 # ---------------------------------------------------------------- benchmark
+def export_run(run, rows, tasks):
+    """A whole benchmark run as one zip: per task its figure, spec, run log, score and comment, plus a
+    table of all scores (scores.csv), for analysing where the points are lost."""
+    import csv
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    table = io.StringIO()
+    w = csv.writer(table)
+    w.writerow(["task", "category", "figure", "total"] + [k for k, _ in SCORE_CRITERIA] + ["comment", "cost_usd"])
+    by_task = {t["id"]: t for t in tasks}
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for r in rows:
+            if r.get("bench_run") != run:
+                continue
+            folder = r["folder"]
+            ensure_local(folder)
+            root = os.path.join(RESULTS, folder)
+            tid = r.get("bench_task") or folder
+            for base, _, names in os.walk(root):
+                for n in names:
+                    p = os.path.join(base, n)
+                    z.write(p, os.path.join(tid, os.path.relpath(p, root)))
+            sc = read(folder, "score.json", as_json=True) or {}
+            crit = sc.get("criteria", {})
+            w.writerow([tid, by_task.get(tid, {}).get("mode", r.get("mode", "")), "igen" if r.get("ok") else "nem",
+                        sc.get("total", "")] + [crit.get(k, "") for k, _ in SCORE_CRITERIA]
+                       + [sc.get("comment", ""), r.get("cost_usd", "")])
+        z.writestr("scores.csv", "\ufeff" + table.getvalue())
+    return buf.getvalue()
+
+
+
 def bench_tasks():
     path = os.path.join(HERE, "benchmark", "tasks.json")
     if not os.path.exists(path):
@@ -910,6 +943,16 @@ def bench_page():
             with c2:
                 other = st.selectbox("Összehasonlítás ezzel (nem kötelező)", ["—"] + [r for r in runs_ if r != run],
                                      key="bench_compare_run")
+            if st.button("Futtatás exportálása", icon=":material/download:", key="bench_export_prep"):
+                st.session_state["bench_export"] = (run, export_run(run, rows, tasks))
+            exp = st.session_state.get("bench_export")
+            if exp and exp[0] == run:
+                slug = re.sub(r"[^A-Za-z0-9]+", "-", run).strip("-").lower()
+                st.download_button(f"Letöltés: {run}.zip", exp[1], file_name=f"benchmark-{slug}.zip",
+                                   mime="application/zip", type="primary", icon=":material/folder_zip:",
+                                   key="bench_export_dl")
+                st.caption("A zip minden feladat ábráját, leírását (spec), futási naplóját, pontszámát és "
+                           "megjegyzését tartalmazza, és egy scores.csv táblázatot. Ezt küldd el az elemzéshez.")
             by_key = {(r.get("bench_run"), r.get("bench_task")): r for r in rows}
             for t in tasks:
                 row = by_key.get((run, t["id"]))
