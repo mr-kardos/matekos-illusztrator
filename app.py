@@ -624,6 +624,7 @@ SCORE_CRITERIA = [
 SCORE_LEVELS = {0: "Rossz", 1: "Elfogadható", 2: "Jó"}
 
 
+@st.fragment
 def score_panel(folder, compact=False):
     """Five criteria, each Rossz / Elfogadható / Jó (0-2 points), and a comment; saved with the figure
     and in the index, so a benchmark run can be summed up."""
@@ -891,11 +892,14 @@ def figure_image(folder, row=None):
     fresh from the store (a local copy of the same name may belong to another figure)."""
     later = bool(row and (row.get("versions") or 1) > 1)
     rel = f"versions/v1/{NAME}.png" if later else f"{NAME}.png"
-    try:
-        get_store().fetch(folder, rel, fresh=True)
-        get_store().fetch(folder, "score.json", fresh=True)
-    except _store.StoreUnavailable:
-        pass
+    done = st.session_state.setdefault("fresh_fetched", set())
+    if folder not in done:                    # fresh once per session; then the copy just downloaded is used
+        try:
+            get_store().fetch(folder, rel, fresh=True)
+            get_store().fetch(folder, "score.json", fresh=True)
+            done.add(folder)
+        except _store.StoreUnavailable:
+            pass
     png = os.path.join(RESULTS, folder, rel)
     return png if os.path.exists(png) else None
 
@@ -970,9 +974,35 @@ def bench_page():
                 st.caption("A zip minden feladat ábráját, leírását (spec), futási naplóját, pontszámát és "
                            "megjegyzését tartalmazza, és egy scores.csv táblázatot. Ezt küldd el az elemzéshez.")
             by_key = {(r.get("bench_run"), r.get("bench_task")): r for r in rows}
-            for t in tasks:
-                row = by_key.get((run, t["id"]))
-                if not row:
+            items = [(t, by_key[(run, t["id"])]) for t in tasks if (run, t["id"]) in by_key]
+            if not items:
+                st.info("Ebben a futtatásban nincs ábra a jelenlegi feladatsorból.")
+                items = [(None, None)]                # nothing to show: the loop below skips it
+            # one task at a time: light enough for a small server, and a natural order for scoring
+            if st.session_state.get("bench_idx_run") != run:
+                st.session_state.update(bench_idx=0, bench_idx_run=run)
+            idx = min(st.session_state.get("bench_idx", 0), len(items) - 1)
+            labels = [("✓ " if r and r.get("score") else "· ") + f"{i + 1}. {t['id'] if t else '—'}"
+                      for i, (t, r) in enumerate(items)]
+            n1, n2, n3 = st.columns([1, 3, 1], vertical_alignment="bottom")
+            with n1:
+                if st.button("Előző", icon=":material/chevron_left:", width="stretch", disabled=idx == 0,
+                             key="bench_prev"):
+                    st.session_state["bench_idx"] = idx - 1
+                    st.rerun()
+            with n2:
+                pick = st.selectbox(f"Feladat ({sum(1 for _, r in items if r and r.get('score'))}/{len(items)} értékelve)",
+                                    range(len(items)), index=idx, format_func=lambda i: labels[i], key=f"bench_pick_{idx}")
+                if pick != idx:
+                    st.session_state["bench_idx"] = pick
+                    st.rerun()
+            with n3:
+                if st.button("Következő", icon=":material/chevron_right:", width="stretch",
+                             disabled=idx >= len(items) - 1, key="bench_next"):
+                    st.session_state["bench_idx"] = idx + 1
+                    st.rerun()
+            for t, row in items[idx:idx + 1]:
+                if row is None:
                     continue
                 folder = row["folder"]
                 with st.container(border=True, key=f"bench_task_{folder}"):
