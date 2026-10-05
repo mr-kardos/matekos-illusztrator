@@ -831,29 +831,48 @@ def show_thread(folder):
 
 # ---------------------------------------------------------------- the library (all users)
 # ---------------------------------------------------------------- benchmark
-def export_run(run, rows, tasks):
-    """A whole benchmark run as one zip: per task its figure, spec, run log, score and comment, plus a
-    table of all scores (scores.csv), for analysing where the points are lost."""
+EXPORT_FILES = ("task.txt", "bench.json", f"{NAME}.spec.json", f"{NAME}.run.json", "score.json", f"{NAME}.png",
+                f"versions/v1/{NAME}.png", "solution.txt")
+
+
+def export_run(run, rows, tasks, progress=None):
+    """A benchmark run as one zip, for analysing where the points are lost: per task the benchmark's own
+    figure, its spec and run log, the task, and the score with the comment, plus scores.csv. Only these
+    files, downloaded in parallel (all files one by one took minutes on the free server)."""
     import csv
     import io
     import zipfile
-    buf = io.BytesIO()
-    table = io.StringIO()
+    from concurrent.futures import ThreadPoolExecutor
+    mine = [r for r in rows if r.get("bench_run") == run]
+    jobs = [(r["folder"], rel) for r in mine for rel in EXPORT_FILES
+            if not (rel.startswith("versions/") and (r.get("versions") or 1) == 1)]
+    store_ = get_store()
+
+    def get(job):
+        folder, rel = job
+        try:
+            store_.fetch(folder, rel, fresh=True)
+        except _store.StoreUnavailable:
+            pass                                  # e.g. no score.json for an unscored figure
+        return job
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for i, _ in enumerate(pool.map(get, jobs), 1):
+            if progress and (i % 8 == 0 or i == len(jobs)):
+                progress(i / len(jobs))
+    buf, table = io.BytesIO(), io.StringIO()
     w = csv.writer(table)
     w.writerow(["task", "category", "figure", "total"] + [k for k, _ in SCORE_CRITERIA] + ["comment", "cost_usd"])
     by_task = {t["id"]: t for t in tasks}
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for r in rows:
-            if r.get("bench_run") != run:
-                continue
-            folder = r["folder"]
-            ensure_local(folder)
+        for r in mine:
+            folder, tid = r["folder"], r.get("bench_task") or r["folder"]
             root = os.path.join(RESULTS, folder)
-            tid = r.get("bench_task") or folder
-            for base, _, names in os.walk(root):
-                for n in names:
-                    p = os.path.join(base, n)
-                    z.write(p, os.path.join(tid, os.path.relpath(p, root)))
+            later = (r.get("versions") or 1) > 1
+            for rel in EXPORT_FILES:
+                path = os.path.join(root, rel)
+                if not os.path.exists(path) or (rel == f"{NAME}.png" and later):
+                    continue                      # the benchmark's own figure: version 1 if modified later
+                z.write(path, os.path.join(tid, f"{NAME}.png" if rel.startswith("versions/") else rel))
             sc = read(folder, "score.json", as_json=True) or {}
             crit = sc.get("criteria", {})
             w.writerow([tid, by_task.get(tid, {}).get("mode", r.get("mode", "")), "igen" if r.get("ok") else "nem",
@@ -964,7 +983,10 @@ def bench_page():
                 other = st.selectbox("Összehasonlítás ezzel (nem kötelező)", ["—"] + [r for r in runs_ if r != run],
                                      key="bench_compare_run")
             if st.button("Futtatás exportálása", icon=":material/download:", key="bench_export_prep"):
-                st.session_state["bench_export"] = (run, export_run(run, rows, tasks))
+                bar = st.progress(0.0, text="Az export készül…")
+                st.session_state["bench_export"] = (run, export_run(
+                    run, rows, tasks, progress=lambda f: bar.progress(f, text=f"Az export készül… {round(100 * f)}%")))
+                bar.empty()
             exp = st.session_state.get("bench_export")
             if exp and exp[0] == run:
                 slug = re.sub(r"[^A-Za-z0-9]+", "-", run).strip("-").lower()

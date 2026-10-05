@@ -2,7 +2,8 @@
 import json, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROWS, FILES, LOG = {}, {}, []
-OLD_TABLE = {"on": False}            # play a table created before the score / benchmark columns
+OLD_TABLE = {"on": False}
+DELAY = {"s": 0.0}                   # simulated network delay per request            # play a table created before the score / benchmark columns
 KEY = "service-test-key"          # like a legacy service_role key
 NEW_KEY = "sb_secret_test_key"    # like a new secret key
 
@@ -17,6 +18,8 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def do_GET(self):
         LOG.append(("GET", self.path))
+        if DELAY["s"]:
+            import time; time.sleep(DELAY["s"])
         if not self._auth(): return self._send(401, b'{"message":"no key"}')
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         if u.path == "/rest/v1/figures":
