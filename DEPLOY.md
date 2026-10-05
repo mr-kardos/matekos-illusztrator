@@ -76,6 +76,15 @@ The scoring and benchmark features need four more columns in the `figures` table
 keeps working, and the scores are saved with the figures' files, but the benchmark summary cannot
 read them from the table.
 
+## Local and online figures
+
+The app on your computer and the online app have separate stores unless they share Supabase:
+without Supabase settings, the local app keeps figures in `results/web/` on your computer, which
+never goes to GitHub. To make local and online use the same store, create `.streamlit/secrets.toml`
+(copy `.streamlit/secrets.toml.example`) with `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` and
+`ANTHROPIC_API_KEY`; it is never uploaded. Figures already made locally (benchmark runs and scores
+included) can be uploaded with `python tools/upload_local.py` (`--dry-run` lists them first).
+
 ## Applying changes later
 
 The app follows the repository: every change pushed to GitHub is deployed automatically within a

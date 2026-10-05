@@ -904,6 +904,16 @@ def bench_page():
             st.rerun()
     tasks = bench_tasks()
     rows = store_rows(limit=5000)
+    if not st.session_state.get("bench_repaired"):     # once per session: rows saved before the columns existed
+        st.session_state["bench_repaired"] = True
+        try:
+            n = _store.repair_rows(get_store(), rows)
+        except _store.StoreUnavailable:
+            n = 0
+        if n:
+            _store_version()["n"] += 1
+            st.toast(f"{n} benchmark-ábra adatai helyreállítva a tárolt fájlokból.")
+            rows = store_rows(limit=5000)
     runs_ = bench_runs(rows)
     t_run, t_review, t_sum = st.tabs(["Futtatás", "Értékelés", "Összesítés"])
 

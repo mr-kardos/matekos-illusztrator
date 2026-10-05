@@ -494,5 +494,35 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  scores and benchmark runs in the index; older tables keep working")
 all_ok = all_ok and bool(ok)
 
+# 28. rows saved before the score / benchmark columns existed are repaired from the figures' files
+srv = fake_supabase.start(8795)
+fake_supabase.ROWS.clear(); fake_supabase.FILES.clear()
+try:
+    shutil.rmtree(store.RESULTS, ignore_errors=True)
+    folder = "bench-futtatas-04_thales"
+    out = os.path.join(store.RESULTS, folder)
+    client = FakeClient([json.dumps(spec("04_thales"), ensure_ascii=False)])
+    os.makedirs(out)
+    open(os.path.join(out, "task.txt"), "w", encoding="utf-8").write("Thalész\n")
+    json.dump({"run": "futtatás", "task": "04_thales"}, open(os.path.join(out, "bench.json"), "w"), ensure_ascii=False)
+    illustrate_task("Thalész", out, name="abra", client=client, config=claude_config(), log=lambda m: None)
+    json.dump({"criteria": {"colors": 0}, "total": 6, "max": 10}, open(os.path.join(out, "score.json"), "w"))
+    fake_supabase.OLD_TABLE["on"] = True                       # 1. saved while the columns did not exist
+    s_ = store.SupabaseStore("http://127.0.0.1:8795", fake_supabase.KEY)
+    s_.save(folder)
+    fake_supabase.OLD_TABLE["on"] = False                      # 2. the columns are added: the row is still empty
+    before = s_.list()[0]
+    fixed = store.repair_rows(s_, s_.list())                    # 3. repaired from bench.json and score.json
+    after = s_.list()[0]
+    s_.save(folder)                                             # a later save stores the full row again
+    ok = (before.get("bench_run") is None and before.get("score_total") is None and fixed == 1
+          and after["bench_run"] == "futtatás" and after["score_total"] == 6 and not s_.old_table)
+finally:
+    fake_supabase.OLD_TABLE["on"] = False
+    srv.shutdown(); srv.server_close()
+    shutil.rmtree(store.RESULTS, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  rows saved before the new columns are repaired from the files")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

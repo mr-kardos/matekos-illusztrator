@@ -47,6 +47,17 @@ class H(BaseHTTPRequestHandler):
             FILES[urllib.parse.unquote(u.path[len("/storage/v1/object/figures/"):])] = data
             return self._send(200, b'{"Key":"ok"}')
         self._send(404, b"{}")
+    def do_PATCH(self):
+        LOG.append(("PATCH", self.path))
+        if not self._auth(): return self._send(401, b'{"message":"no key"}')
+        data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path == "/rest/v1/figures" and q.get("folder", "").startswith("eq."):
+            key = q["folder"][3:]
+            if key in ROWS:
+                ROWS[key].update(data)
+            return self._send(204)
+        self._send(404, b"{}")
     def log_message(self, *a): pass
 
 def start(port=8790):

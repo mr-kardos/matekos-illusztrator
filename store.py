@@ -128,17 +128,19 @@ class SupabaseStore:
     old_table = False                                         # created before the new columns existed
 
     def list(self, user=None, limit=500):
-        q = {"select": self.BASE_COLS + ("" if self.old_table else self.NEW_COLS),
-             "order": "folder.desc", "limit": str(limit)}
+        q = {"select": self.BASE_COLS + self.NEW_COLS, "order": "folder.desc", "limit": str(limit)}
         if user is not None:
             q["user_name"] = f"eq.{user}"
         try:
-            return self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
+            rows = self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
+            self.old_table = False
+            return rows
         except StoreUnavailable as e:
-            if self.old_table or "column" not in str(e).lower():
+            if "column" not in str(e).lower():
                 raise
             self.old_table = True                             # run supabase_setup.sql again to add them
-            return self.list(user, limit)
+            q["select"] = self.BASE_COLS
+            return self._req("GET", f"/rest/v1/{self.table}?{urllib.parse.urlencode(q)}") or []
 
     def _files(self, folder):
         q = {"select": "files", "folder": f"eq.{folder}"}
@@ -180,16 +182,55 @@ class SupabaseStore:
             ext = os.path.splitext(rel)[1].lower()
             self._req("POST", f"/storage/v1/object/{self.bucket}/{urllib.parse.quote(folder + '/' + rel)}", data,
                       headers={"Content-Type": MIME.get(ext, "application/octet-stream"), "x-upsert": "true"})
-        if self.old_table:
-            row = {k: v for k, v in row.items() if k not in ("score", "score_total", "bench_run", "bench_task")}
-        try:
+        try:                                                  # always the full row first: columns may have been added
             self._req("POST", f"/rest/v1/{self.table}?on_conflict=folder", row,
                       headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+            self.old_table = False
         except StoreUnavailable as e:
-            if self.old_table or "column" not in str(e).lower():
+            if "column" not in str(e).lower():
                 raise
             self.old_table = True                             # the files (with score.json) are saved anyway
-            self.save(folder)
+            short = {k: v for k, v in row.items() if k not in ("score", "score_total", "bench_run", "bench_task")}
+            self._req("POST", f"/rest/v1/{self.table}?on_conflict=folder", short,
+                      headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+
+def _repair_fields(fetch_json):
+    bench, score = fetch_json("bench.json") or {}, fetch_json("score.json")
+    fields = {}
+    if bench.get("run"):
+        fields.update(bench_run=bench["run"], bench_task=bench.get("task"))
+    if score:
+        fields.update(score=score, score_total=score.get("total"))
+    return fields
+
+
+def repair_rows(st_, rows):
+    """Benchmark figures saved before the score / benchmark columns existed have them only in their files
+    (bench.json, score.json). Fill in their index rows from those files. Returns how many were repaired."""
+    if not getattr(st_, "remote", False):
+        return 0
+    fixed = 0
+    for r in rows:
+        folder = r.get("folder", "")
+        if not folder.startswith("bench-") or (r.get("bench_run") and r.get("score") is not None):
+            continue
+        files = set(st_._files(folder))
+
+        def fetch_json(name, folder=folder, files=files):
+            if name not in files:
+                return None
+            raw = st_._req("GET", f"/storage/v1/object/{st_.bucket}/{urllib.parse.quote(folder + '/' + name)}", raw=True)
+            try:
+                return json.loads(raw.decode("utf-8-sig"))
+            except ValueError:
+                return None
+        fields = _repair_fields(fetch_json)
+        if fields and (fields.get("bench_run") != r.get("bench_run") or ("score" in fields and r.get("score") is None)):
+            st_._req("PATCH", f"/rest/v1/{st_.table}?folder=eq.{urllib.parse.quote(folder)}", fields,
+                     headers={"Prefer": "return=minimal"})
+            fixed += 1
+    return fixed
 
 
 def get_store(setting):
