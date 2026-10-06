@@ -106,5 +106,11 @@
     "daily_budget_usd": 5.0,
     "daily_figures_per_user": 30,
     "_note": "protect the credits: a daily spending cap for the whole app, and a daily figure limit per person"
+  },
+  "storage": {
+    "quota_bytes": 1000000000,
+    "cleanup_at": 0.9,
+    "cleanup_to": 0.8,
+    "_note": "Supabase free plan: 1 GB of file storage. Above cleanup_at of the quota the oldest conversations are deleted until usage is below cleanup_to (benchmark figures are kept)."
   }
 }

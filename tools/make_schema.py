@@ -96,10 +96,12 @@ PROPS = {
     "fill": {"oneOf": [{"type": "boolean"}, {"const": "auto"}]},
     "ticks": {"type": "integer", "minimum": 0, "maximum": 3}, "arcs": {"type": "integer", "minimum": 1, "maximum": 3},
     "mark": {"enum": ["auto", "arc", "right"]}, "arrow": {"type": "boolean"},
-    "label_side": {"enum": ["left", "right"]}, "marker": {"oneOf": [{"type": "boolean"}, {"const": "open"}]},
+    "label_side": {"enum": ["left", "right"]}, "label_flip": {"type": "boolean"}, "marker": {"oneOf": [{"type": "boolean"}, {"const": "open"}]},
     "label_dir_deg": {"type": "number"}, "label_role": {"enum": roles},
     "dashed": {"type": "boolean"}, "thin": {"type": "boolean"},
-    "fill_color": {"enum": ["red", "green", "blue"]},
+    "fill_color": {"enum": ["red", "green", "blue", "gray"]},
+    "sides": {"type": "object", "additionalProperties": {"type": "object"}},   # a polygon's sides, set in the editor
+    "label_color": {"enum": ["black", "red", "green", "blue"]},             # a label's own colour, set in the editor
     "sets": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z]$"}, "minItems": 1, "maxItems": 3},
     "universe": {"type": ["string", "null"], "pattern": "^[A-Za-z]$"},
     "regions": {"type": "object", "additionalProperties": {"oneOf": [

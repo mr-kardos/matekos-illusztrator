@@ -76,6 +76,16 @@ The scoring and benchmark features need four more columns in the `figures` table
 keeps working, and the scores are saved with the figures' files, but the benchmark summary cannot
 read them from the table.
 
+## Storage space
+
+The free Supabase plan has 1 GB of file storage (`config.json` → `storage` → `quota_bytes`). A figure
+takes about 40–150 KB (failed attempts keep only their text in the store, not their images); a long
+conversation with modifications and edits a few hundred KB. The Könyvtár shows the usage. When it
+reaches 90%, the oldest conversations are deleted after the next new figure until usage is below 80%;
+benchmark figures are kept (old benchmark runs can be deleted on the Benchmark page, Összesítés tab).
+This needs the `bytes` column: run `supabase_setup.sql` once more (safe to repeat). The first time the
+usage is shown, figures saved earlier are measured, and their failed attempts' images are removed.
+
 ## Local and online figures
 
 The app on your computer and the online app have separate stores unless they share Supabase:

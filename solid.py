@@ -843,8 +843,17 @@ def to_scene2d(sc):
             obj["role"] = (solid_obj.get("vertex_roles") or {}).get(n, "given")
             if solid_obj.get("vertex_labels") is False:      # names the solution does not use
                 obj["label"] = None
+        for s_ in sc.solids.values():   # a vertex label changed or hidden in the editor
+            vstyle = (s_.obj.get("vertex_style") or {}).get(n) or {}
+            if vstyle.get("label_color"):
+                obj["label_color"] = vstyle["label_color"]
+            names = s_.obj.get("vertex_names") or {}
+            if n in names:
+                obj["label"] = names[n]
+                if n not in sc.vertex_of and (s_.obj.get("vertex_roles") or {}).get(n):
+                    obj["role"] = s_.obj["vertex_roles"][n]
         else:
-            obj.update({k: v for k, v in src.items() if k in ("role", "marker", "show", "label_dir_deg")})
+            obj.update({k: v for k, v in src.items() if k in ("role", "marker", "show", "label_dir_deg", "label_color")})
             if "marker" not in obj and (_on_solid_surface(sc, P) or n in centres):
                 obj["marker"] = True            # on an edge or face of a solid, or a centre: always a dot
         s2.objects[n] = obj
@@ -886,6 +895,19 @@ def to_scene2d(sc):
                 A2, B2 = s2.points[a], s2.points[b]
                 cen2 = np.mean([s2.points[v] for v in s.names], axis=0)
                 o["label_side"] = "right" if cross2(B2 - A2, cen2 - A2) > 0 else "left"
+            style_ = s.obj.get("edge_style") or {}
+            es = next((style_[k] for k in (a + b, b + a) if k in style_), None)
+            if es:                                     # set in the editor; "dashed" absent = by visibility
+                if es.get("show") is False:
+                    o["show"] = False
+                if "dashed" in es:
+                    o["dashed"] = bool(es["dashed"])
+                if es.get("thin"):
+                    o["thin"] = True
+                if es.get("label_flip"):
+                    o["label_flip"] = True
+                if es.get("label_color"):
+                    o["label_color"] = es["label_color"]
             s2.objects[eid] = o
     # triangles that count for "outside": filled ones, and ones drawn from three segments of the figure
     # (a solid's edges do not make a triangle with a helper line)

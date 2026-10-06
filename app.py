@@ -49,6 +49,8 @@ CSS = f"""
 .mi-title {{ text-align: center; font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
             font-size: 1.9rem !important; font-weight: 400; color: {RED}; margin: 0; letter-spacing: -.01em;
             line-height: 1.15; }}
+.st-key-taskcard {{ background: #F6F6F6; border-left: 4px solid {RED}; border-radius: 6px; padding: .7rem .9rem;
+    margin: 0 0 .8rem 0; }}
 .mi-task {{ background: #F6F6F6; border-left: 4px solid {RED}; border-radius: 6px; padding: .7rem .9rem;
            margin: 0 0 .8rem 0; white-space: pre-wrap; }}
 .mi-deco {{ display: flex; align-items: center; height: 100%; }}
@@ -69,21 +71,22 @@ CSS = f"""
 .mi-subfields {{ text-align: center; color: #555; font-size: .95rem; margin: .5rem 0 1rem 0; }}
 /* background selector: a compact pill like the category selector, left aligned beside the button */
 .st-key-pillrow, .st-key-pillrow_rs {{ gap: .6rem; flex-wrap: wrap; }}
-/* background / colour selectors: Streamlit's segmented control styled as a pill; it keeps its natural
-   width (no overlapping in narrow windows) and wraps to a new line instead */
-.st-key-bgbar, .st-key-colbar {{ flex: 0 0 auto !important; width: auto !important; }}
-.st-key-bgbar [data-testid="stButtonGroup"], .st-key-colbar [data-testid="stButtonGroup"] {{
-    background: #F1F1F1; border-radius: 999px; padding: 4px; width: fit-content; }}
-.st-key-bgbar [data-testid="stButtonGroup"] > div, .st-key-colbar [data-testid="stButtonGroup"] > div {{
-    gap: .2rem; flex-wrap: nowrap; }}
+/* background / colour selectors: two buttons in a light grey pill; the chosen one is a primary button */
+.st-key-bgbar, .st-key-colbar {{ background: #F1F1F1; border-radius: 999px; padding: 4px !important;
+    flex: 0 0 auto !important; flex-wrap: nowrap !important; gap: .2rem !important; width: fit-content !important; }}
 .st-key-bgbar button, .st-key-colbar button {{ border-radius: 999px !important; border: none !important;
     box-shadow: none !important; min-height: 2.2rem; font-weight: 600; white-space: nowrap;
-    padding: .2rem .9rem !important; background: transparent !important; color: #333 !important; }}
-.st-key-bgbar button:hover, .st-key-colbar button:hover {{ background: #E4E4E4 !important; }}
-.st-key-bgbar [data-testid="stBaseButton-segmented_controlActive"],
-.st-key-colbar [data-testid="stBaseButton-segmented_controlActive"] {{ background: {RED} !important;
-    color: #FFFFFF !important; }}
+    padding: .2rem .9rem !important; width: 10.5rem !important; justify-content: center !important; }}
+.st-key-bgbar [data-testid="stBaseButton-secondary"], .st-key-colbar [data-testid="stBaseButton-secondary"] {{
+    background: transparent !important; color: #333 !important; }}
+.st-key-bgbar [data-testid="stBaseButton-secondary"]:hover, .st-key-colbar [data-testid="stBaseButton-secondary"]:hover {{
+    background: #E4E4E4 !important; }}
+.st-key-bgbar [data-testid="stBaseButton-primary"], .st-key-colbar [data-testid="stBaseButton-primary"] {{
+    background: {RED} !important; color: #FFFFFF !important; }}
 .st-key-genbtn, .st-key-rsbtn {{ display: flex; justify-content: flex-end; }}
+/* the buttons under a figure: equal width, each label on one line */
+[class*="st-key-actions_"] button {{ white-space: nowrap; }}
+[class*="st-key-actions_"] button p {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .st-key-pillrow_rs {{ gap: .6rem; flex-wrap: wrap; }}
 /* no "Ctrl+Enter to apply" hint: generating starts only with the button */
 [data-testid="InputInstructions"] {{ display: none; }}
@@ -120,9 +123,8 @@ CSS = f"""
   .st-key-pillrow, .st-key-pillrow_rs {{ flex-direction: column !important; align-items: stretch !important;
       gap: .45rem !important; }}
   .st-key-bgbar, .st-key-colbar {{ width: 100% !important; }}
-  .st-key-bgbar [data-testid="stButtonGroup"], .st-key-colbar [data-testid="stButtonGroup"] {{ width: 100%; }}
-  .st-key-bgbar [data-testid="stButtonGroup"] > div, .st-key-colbar [data-testid="stButtonGroup"] > div {{ width: 100%; }}
-  .st-key-bgbar button, .st-key-colbar button {{ flex: 1 1 0; min-width: 0; min-height: 2.1rem; font-size: .82rem;
+  .st-key-bgbar > div, .st-key-colbar > div {{ flex: 1 1 0 !important; min-width: 0 !important; }}
+  .st-key-bgbar button, .st-key-colbar button {{ width: 100% !important; min-height: 2.1rem; font-size: .82rem;
       padding: .2rem .5rem !important; }}
   .st-key-genbtn, .st-key-rsbtn {{ justify-content: stretch !important; }}
   .st-key-genbtn button, .st-key-rsbtn button {{ width: 100% !important; }}
@@ -311,10 +313,32 @@ def read(folder, fname, as_json=False):
         return json.load(f) if as_json else f.read()
 
 
+def md_money(text):
+    """A price in formatted (Markdown) text: the dollar sign escaped, so two prices never become a formula."""
+    return text.replace("$", "\\$")
+
+
+def plain_math(text):
+    """A task's formulas as plain text, for short titles: $12\\text{ cm}$ -> 12 cm, 35^\\circ -> 35°."""
+    import re as _re
+    s = _re.sub(r"\^\s*\{?\\circ\}?", "°", text)
+    s = _re.sub(r"\\(?:text|mathrm|mathit|textrm|operatorname)\s*\{([^{}]*)\}", r"\1", s)
+    s = _re.sub(r"\\(?:cdot|times)", "·", s)
+    s = _re.sub(r"\\(?:,|;|:|!|quad|qquad)", " ", s)
+    s = _re.sub(r"\\([A-Za-z]+)", r"\1", s)
+    s = s.replace("$", "").replace("{", "").replace("}", "")
+    return " ".join(s.split())
+
+
+def task_markdown(text):
+    """A task for display: its formulas rendered, its line breaks kept."""
+    return "  \n".join((text or "").strip().splitlines())
+
+
 def title_of(folder, n=60):
     row = st.session_state.get("meta", {}).get(folder)
     task = row["title"] if row and not read(folder, "task.txt") else (read(folder, "task.txt") or "").strip().replace("\n", " ")
-    task = re.sub(r"\s+", " ", task)
+    task = plain_math(re.sub(r"\s+", " ", task))          # titles are plain text: formulas without markup
     return (task[:n] + "…") if len(task) > n else (task or folder)
 
 
@@ -405,7 +429,7 @@ def header():
                     st.markdown(
                         f"**Ez a teljes szervezet számára elérhető kreditösszeg**, {src}.\n\n"
                         f"Utolsó kreditfeltöltés: **{since.replace('-', '.')}.**\n\n"
-                        f"Egy ábra elkészítése átlagosan kb. **{money4(avg) if avg else '$0,10'}**; "
+                        f"Egy ábra elkészítése átlagosan kb. **{md_money(money4(avg) if avg else '$0,10')}**; "
                         "egy módosítás ennél jóval kevesebb.\n\n"
                         "A pontos egyenleg a Claude Console Billing oldalán látható.")
 
@@ -443,7 +467,7 @@ def within_limits(kind="figure"):
     today = datetime.date.today().isoformat()
     spent_today = _store.spent(rows, since=today)
     if lim.get("daily_budget_usd") and spent_today >= float(lim["daily_budget_usd"]):
-        st.error(f"Az alkalmazás mai keretét ({money(float(lim['daily_budget_usd']))}) már elhasználtuk; "
+        st.error(f"Az alkalmazás mai keretét ({md_money(money(float(lim['daily_budget_usd'])))}) már elhasználtuk; "
                  "holnap újra lehet ábrát készíteni.")
         return False
     if kind == "figure" and lim.get("daily_figures_per_user"):
@@ -455,6 +479,52 @@ def within_limits(kind="figure"):
 
 
 # ---------------------------------------------------------------- making a figure
+def storage_settings():
+    s = load_config().get("storage") or {}
+    return float(s.get("quota_bytes", 1e9)), float(s.get("cleanup_at", 0.9)), float(s.get("cleanup_to", 0.8))
+
+
+def ensure_sizes(rows):
+    """Figures saved before sizes were recorded: measure them (and remove their failed attempts' images from
+    the store), once per session. Returns True if anything was measured."""
+    if not get_store().remote or st.session_state.get("sizes_done"):
+        return False
+    st.session_state["sizes_done"] = True
+    todo = [r["folder"] for r in rows if r.get("bytes") is None]
+    if not todo:
+        return False
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(folder):
+        try:
+            return _store.measure_and_slim(get_store(), folder)
+        except _store.StoreUnavailable:
+            return None
+    with st.spinner(f"A tárhely felmérése ({len(todo)} korábbi ábra)…"):
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(one, todo))
+    _store_version()["n"] += 1
+    return True
+
+
+def storage_guard(keep):
+    """Above 90% of the storage quota, the oldest conversations are deleted until usage is below 80%
+    (benchmark figures and the figure just made are kept)."""
+    if not get_store().remote:
+        return
+    rows = store_rows(limit=100000)
+    if ensure_sizes(rows):
+        rows = store_rows(limit=100000)
+    quota, at, to = storage_settings()
+    try:
+        gone = _store.cleanup(get_store(), rows, quota, at, to, keep={keep})
+    except _store.StoreUnavailable:
+        return
+    if gone:
+        _store_version()["n"] += 1
+        st.toast(f"Tárhely: {len(gone)} legrégebbi beszélgetés törölve, hogy legyen hely az újaknak.")
+
+
 def make_figure(task, own, mode, folder, bg, colors, log=lambda m: None, extra=None):
     """One figure into its folder (task, settings, run), saved to the store. extra: more files to write
     first, e.g. the benchmark tag. Returns the pipeline's result."""
@@ -482,6 +552,7 @@ def make_figure(task, own, mode, folder, bg, colors, log=lambda m: None, extra=N
         with open(path, "w", encoding="utf-8") as f:
             json.dump(run, f, ensure_ascii=False, indent=2)
     save_folder(folder)
+    storage_guard(keep=folder)
     return res
 
 
@@ -601,16 +672,13 @@ def choose_colors(c):
 
 
 def pill(key, options, current, on_click, prefix):
-    """A compact pill selector, Streamlit's own segmented control: keeps its natural width (never
-    overlaps its neighbour in a narrow window) and the same height on phones. The chosen option is
-    a red pill with white text (see the styles)."""
-    wkey = f"{prefix}_seg"
-    if st.session_state.get(wkey) not in options:      # first show, or changed elsewhere
-        st.session_state[wkey] = current
-    with st.container(key=key):
-        st.segmented_control(key, list(options), format_func=lambda k: f"{options[k][1]} {options[k][0]}",
-                             key=wkey, required=True, label_visibility="collapsed", width="content",
-                             on_change=lambda: on_click(st.session_state[wkey]))
+    """A compact pill selector: buttons side by side in a horizontal container (no columns: those
+    shrank below their content and overlapped in narrow windows). The chosen option is a primary button,
+    which the theme draws red with white text."""
+    with st.container(key=key, horizontal=True, gap="small", width="content", wrap=False):
+        for k, (label, icon) in options.items():
+            st.button(label, key=f"{prefix}_{k}", icon=icon, on_click=on_click, args=(k,),
+                      type="primary" if current == k else "secondary")
 
 
 
@@ -631,9 +699,9 @@ def score_panel(folder, compact=False):
     and in the index, so a benchmark run can be summed up."""
     saved = read(folder, "score.json", as_json=True) or {}
     crit = saved.get("criteria", {})
-    with st.container(border=True, key=f"scorebox_{folder}"):
-        head = "Értékelés" + (f" · {saved['total']}/{saved['max']} pont" if saved.get("total") is not None else "")
-        st.markdown(f"**{head}**")
+    head = "Értékelés" + (f" · {saved['total']}/{saved['max']} pont" if saved.get("total") is not None else "")
+    # an expandable panel like the own-solution bar: open by default, and it remembers if it was closed
+    with st.expander(head, expanded=True, key=f"scoreexp_{folder}", icon=":material/grading:"):
         values = {}
         for key, label in SCORE_CRITERIA:
             values[key] = st.segmented_control(label, list(SCORE_LEVELS), format_func=SCORE_LEVELS.get,
@@ -658,7 +726,13 @@ def score_panel(folder, compact=False):
 # ---------------------------------------------------------------- the result thread
 @st.dialog("Teljes képernyő", width="large")
 def full_screen(png, svg, stem):
-    st.image(png, width="stretch")
+    # the whole figure at once, also a tall one on a laptop: at most the visible screen height
+    import base64
+    with open(png, "rb") as f:
+        data = base64.b64encode(f.read()).decode("ascii")
+    st.markdown(f'<img src="data:image/png;base64,{data}" alt="ábra" style="display:block; margin:0 auto; '
+                'max-width:100%; max-height:72vh; width:auto; height:auto; object-fit:contain;">',
+                unsafe_allow_html=True)
     if svg and os.path.exists(svg):
         with open(svg, "rb") as f:
             st.download_button("Letöltés SVG-ként (nyomtatáshoz)", f, file_name=f"{stem}.svg", mime="image/svg+xml",
@@ -667,29 +741,30 @@ def full_screen(png, svg, stem):
 
 def actions(folder, k, png, svg, cost_text, last):
     stem = f"abra_{folder}_v{k}"
-    c1, c2, c3, c4, cost = st.columns([1.1, 1.3, 1.6, 1.1, 1.9], vertical_alignment="center")
-    with c1:
-        with open(png, "rb") as f:
-            st.download_button("Letöltés", f, file_name=f"{stem}.png", mime="image/png", key=f"dl_{folder}_{k}",
-                               icon=":material/download:", type="primary", width="stretch")
-    with c2:
-        if st.button("Teljes képernyő", key=f"fs_{folder}_{k}", icon=":material/fullscreen:", type="primary",
-                     width="stretch"):
-            full_screen(png, svg, stem)
-    with c3:
-        if last and st.button("Kézi szerkesztés", key=f"restyle_{folder}", icon=":material/tune:",
-                              type="primary", width="stretch"):
-            st.session_state[f"restyleopen_{folder}"] = True
-            st.session_state[f"modopen_{folder}"] = False
-            st.session_state[f"rs_bg_{folder}"] = (read(folder, "background.txt") or "white").strip()
-            st.session_state[f"rs_col_{folder}"] = (read(folder, "colors.txt") or "color").strip()
-    with c4:
-        if last and st.button("Módosítás", key=f"mod_{folder}", icon=":material/edit:", type="primary",
-                              width="stretch"):
-            st.session_state[f"modopen_{folder}"] = True
-            st.session_state[f"restyleopen_{folder}"] = False
-    with cost:
-        st.markdown(f'<div class="mi-cost">{cost_text}</div>', unsafe_allow_html=True)
+    # four equal buttons (the longest label decides their width), the credits on the right
+    with st.container(key=f"actions_{folder}_{k}"):
+        c1, c2, c3, c4, cost = st.columns([1, 1, 1, 1, 1.15], vertical_alignment="center")
+        with c1:
+            with open(png, "rb") as f:
+                st.download_button("Letöltés", f, file_name=f"{stem}.png", mime="image/png", key=f"dl_{folder}_{k}",
+                                   icon=":material/download:", type="primary", width="stretch")
+        with c2:
+            if st.button("Teljes képernyő", key=f"fs_{folder}_{k}", icon=":material/fullscreen:", type="primary",
+                         width="stretch"):
+                full_screen(png, svg, stem)
+        with c3:
+            if last and st.button("Kézi szerkesztés", key=f"restyle_{folder}", icon=":material/tune:",
+                                  type="primary", width="stretch"):
+                st.session_state[f"restyleopen_{folder}"] = True
+                st.session_state[f"modopen_{folder}"] = False
+                st.session_state[f"rs_bg_{folder}"] = (read(folder, "background.txt") or "white").strip()
+        with c4:
+            if last and st.button("Módosítás kérése", key=f"mod_{folder}", icon=":material/edit:", type="primary",
+                                  width="stretch"):
+                st.session_state[f"modopen_{folder}"] = True
+                st.session_state[f"restyleopen_{folder}"] = False
+        with cost:
+            st.markdown(f'<div class="mi-cost">{cost_text}</div>', unsafe_allow_html=True)
 
 
 def run_manual(folder, bg, colors, spec=None, changes=()):
@@ -723,8 +798,8 @@ def run_manual(folder, bg, colors, spec=None, changes=()):
         with open(os.path.join(out, fn), "w", encoding="utf-8") as f:
             f.write(val + "\n")
     parts = []
-    if (bg, colors) != (old_bg, old_col):
-        parts.append(f"{BACKGROUNDS[bg][0]}, {COLOR_MODES[colors][0].lower()}")
+    if bg != old_bg:                                      # the colours are listed per element below
+        parts.append(BACKGROUNDS[bg][0])
     parts += list(changes)
     summary = "; ".join(parts) or "újrarajzolás"
     log_.append({"version": version, "kind": "manual", "cost_usd": 0.0,
@@ -733,9 +808,20 @@ def run_manual(folder, bg, colors, spec=None, changes=()):
     with open(os.path.join(out, "edits.json"), "w", encoding="utf-8") as f:
         json.dump(log_, f, ensure_ascii=False, indent=2)
     st.session_state[f"restyleopen_{folder}"] = False
-    st.session_state.pop(f"ed_rows_{folder}", None)
     save_folder(folder)
     st.rerun()
+
+
+def gray_fills(folder, spec):
+    """Which shapes the figure's black-and-white drawing actually fills (a lone shape that is simply the
+    figure is not filled there): drawn once in grey to a scratch file."""
+    import tempfile
+    import render as _render
+    from engine import process_spec
+    with tempfile.TemporaryDirectory() as tmp:
+        process_spec(spec, style_for((read(folder, "background.txt") or "white").strip(), "gray"),
+                     os.path.join(tmp, "g"), human=True)
+        return set(_render.LAST_FILLED)
 
 
 @st.fragment
@@ -746,43 +832,67 @@ def restyle_panel(folder):
     import editor
     st.caption("Kézi szerkesztés: háttér, színmód és az ábra elemei. Ingyenes, nem használ kreditet; "
                "a nagyobb változtatásokhoz ott a Módosítás gomb.")
-    bk, ck = f"rs_bg_{folder}", f"rs_col_{folder}"
+    import hashlib
+    bk = f"rs_bg_{folder}"
     st.session_state.setdefault(bk, "white")
-    st.session_state.setdefault(ck, "color")
+    spec = read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []}
+    gray = (read(folder, "colors.txt") or "color").strip() == "gray"
+    # the rows belong to this exact description: after a Módosítás the table is built afresh
+    sig = hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
+    rkey = f"ed_rows_{folder}_{sig}"
+    if rkey not in st.session_state:
+        st.session_state[rkey] = editor.rows(spec, gray_filled=gray_fills(folder, spec) if gray else None,
+                                             dots=editor.dots_of(spec, style_for("white", "color")))
+    st.session_state[f"ed_rkey_{folder}"] = rkey             # which table belongs to the figure now
+    rows = st.session_state[rkey]
+    if not rows:
+        st.info("Ezen az ábrán nincs külön szerkeszthető elem; a háttér itt is cserélhető.")
+    # three tables, so each offers only its own options: points, lines, areas
+    sel = st.column_config.SelectboxColumn
+    edited = {}
+    has_edges = any(":edge:" in r["_k"] for r in rows)
+    for kind, title, looks, colours, with_side in editor.TABLES:
+        part = editor.split(rows)[kind]
+        if not part:
+            continue
+        cols = editor.TABLE_COLUMNS + (["Felirat helye"] if with_side else [])
+        looks = [x for x in looks if x != editor.BY_VISIBILITY or has_edges]
+        df = pd.DataFrame(part, columns=["_k"] + cols).set_index("_k")[cols]
+        st.markdown(f"**{title}**")
+        config = {
+            "Elem": st.column_config.TextColumn("Elem", width="small"),
+            "Megjelenés": sel("Megjelenés", options=looks, format_func=editor.shown, help={
+                "pont": "Pöttyel vagy pötty nélkül. A pont teljes elrejtéséhez: pötty nélkül, és töröld a feliratát.",
+                "vonal": "Normál, szaggatott vagy vékony vonal; rejtett: nem látszik. Takarás szerint: a test "
+                         "takarásban lévő élei szaggatottak.",
+                "terület": "Kitöltéssel vagy anélkül. A terület teljes elrejtéséhez: kitöltés nélkül, töröld a "
+                           "nevét, és rejtsd el az oldalait a Vonalak között."}[kind]),
+            "Szín": sel("Szín", options=colours, format_func=editor.shown,
+                        help="Az elem színe: a pötty, a vonal, illetve a kitöltés színe."),
+            "Felirat": st.column_config.TextColumn("Felirat", help="Üresen hagyva nincs felirat. Görög betűk "
+                                                   "írhatók közvetlenül (α, β, δ); „(érték)” a szög mért értéke."),
+            "Felirat színe": sel("Felirat színe", options=editor.LABEL_COLOURS, format_func=editor.shown),
+        }
+        if with_side:
+            config["Felirat helye"] = sel("Felirat helye", options=editor.SIDES,
+                                          help="Egyenes vonalaknál: a felirat a vonal másik oldalára kerül.")
+        out = st.data_editor(df, key=f"ed_{kind}_{folder}", hide_index=True, width="stretch", num_rows="fixed",
+                             disabled=["Elem"], column_config=config)
+        edited.update(out.to_dict("index"))
+    st.caption("Az üres cellák az adott elemre nem vonatkoznak.")
     left, right = st.columns([3, 1.4], vertical_alignment="center")
     with left:
         with st.container(key="pillrow_rs", horizontal=True):
             pill("bgbar", BACKGROUNDS, st.session_state[bk], lambda b: st.session_state.__setitem__(bk, b),
                  f"rsbg_{folder}")
-            pill("colbar", COLOR_MODES, st.session_state[ck], lambda c: st.session_state.__setitem__(ck, c),
-                 f"rscol_{folder}")
-    spec = read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []}
-    rows = st.session_state.setdefault(f"ed_rows_{folder}", editor.rows(spec))
-    df = pd.DataFrame(rows).set_index("_i")[editor.COLUMNS]
-    sel = st.column_config.SelectboxColumn
-    edited = st.data_editor(
-        df, key=f"ed_{folder}", hide_index=True, width="stretch", num_rows="fixed",
-        disabled=["Elem", "Típus"],
-        column_config={
-            "Elem": st.column_config.TextColumn("Elem", width="small"),
-            "Típus": st.column_config.TextColumn("Típus", width="small"),
-            "Felirat": st.column_config.TextColumn("Felirat", help="Üresen hagyva nincs felirat. Görög betűk "
-                                                   "írhatók közvetlenül (α, β, δ); „(érték)” a szög mért értéke."),
-            "Felirat oldala": sel("Felirat oldala", options=editor.SIDES,
-                                  help="Szakaszoknál, egyeneseknél: melyik oldalra kerüljön a felirat."),
-            "Vonal": sel("Vonal", options=editor.LINES),
-            "Szín": sel("Szín", options=editor.COLOURS),
-            "Kitöltés": sel("Kitöltés", options=editor.FILLS, help="Sokszögeknél, köröknél, tartományoknál."),
-            "Látható": st.column_config.CheckboxColumn("Látható"),
-        })
     with right:
         with st.container(key="rsbtn"):
             if st.button("Csere (free)", key=f"rsgo_{folder}", type="primary", icon=":material/refresh:",
                          width="stretch"):
-                after = [dict(r, _i=i) for i, r in edited.reset_index().set_index("_i").to_dict("index").items()]
-                new_spec, changes = editor.apply(spec, rows, after)
-                run_manual(folder, st.session_state[bk], st.session_state[ck], new_spec, changes)
-    st.caption("Az üres cellák az adott elemre nem vonatkoznak.")
+                after = editor.merge(rows, edited)
+                # a black-and-white figure becomes an ordinary one with what the table shows (black, grey)
+                new_spec, changes = editor.apply(spec, rows, after, explicit=gray)
+                run_manual(folder, st.session_state[bk], "color", new_spec, changes)
 
 
 def show_thread(folder):
@@ -793,8 +903,8 @@ def show_thread(folder):
     out = os.path.join(RESULTS, folder)
 
     import html as _html
-    st.markdown(f'<div class="mi-task">{_html.escape((read(folder, "task.txt") or "").strip())}</div>',
-                unsafe_allow_html=True)
+    with st.container(key="taskcard"):
+        st.markdown(task_markdown(read(folder, "task.txt")))
     given = read(folder, "solution.txt")
     if given:
         with st.expander("Megadott megoldás (az ábra ennek jelöléseit és menetét követi)"):
@@ -840,7 +950,7 @@ def show_thread(folder):
         total += cost_k
         st.image(png, width="stretch")
         text = (f"Felhasznált kredit: <b>{money4(cost_k)}</b>" if k == 1 else
-                f"Újrarajzolás: ingyenes · összesen: <b>{money4(total)}</b>" if restyle else
+                f"Szerkesztés: ingyenes · összesen: <b>{money4(total)}</b>" if restyle else
                 f"Ez a módosítás: {money4(cost_k)} · összesen: <b>{money4(total)}</b>")
         actions(folder, k, png, svg, text, last=(k == n))
         if k == 1:
@@ -995,7 +1105,7 @@ def bench_page():
         name = st.text_input("A futtatás neve", value=datetime.datetime.now().strftime("futtatás %Y-%m-%d %H:%M"),
                              key="bench_name")
         avg = average_cost() or 0.10                       # no history yet: about 10 cents a figure
-        st.caption(f"Becsült költség: kb. {money(avg * len(tasks))} · egy ábra átlagosan {money(avg)}. "
+        st.caption(f"Becsült költség: kb. {md_money(money(avg * len(tasks)))} · egy ábra átlagosan {md_money(money(avg))}. "
                    "Ha a futtatás megszakad, ugyanezzel a névvel újraindítva a már elkészült feladatokat kihagyja.")
         if st.button("Benchmark indítása", type="primary", icon=":material/play_arrow:", key="bench_go"):
             bar = st.progress(0.0, text="Indul…")
@@ -1073,7 +1183,7 @@ def bench_page():
                 with st.container(border=True, key=f"bench_task_{folder}"):
                     st.markdown(f"**{t['id']}** · {FIELDS.get(t.get('mode', ''), '')}")
                     with st.expander("A feladat szövege"):
-                        st.write(t["task"])
+                        st.markdown(task_markdown(t["task"]))
                     if t.get("note"):
                         st.caption("Az ideális ábra: " + t["note"])
                     cols = st.columns(3 if other != "—" else 2)
@@ -1130,6 +1240,65 @@ def bench_page():
             st.dataframe(table, hide_index=True, width="stretch")
             st.caption("A szempontok átlaga 0 (rossz) és 2 (jó) között; az összesen az elérhető pontok százaléka. "
                        "Egy változtatás akkor javít, ha a következő futtatás összesítése magasabb.")
+            with st.expander("Régi futtatások törlése", icon=":material/delete:"):
+                def run_label(run):
+                    rr = [r for r in rows if r.get("bench_run") == run]
+                    when = min((str(r.get("created_at", ""))[:10] for r in rr), default="")
+                    size = _store.usage(rr) / 1e6
+                    return f"{run} · {len(rr)} ábra · {size:.1f} MB · {when}"
+                chosen = st.multiselect("Törlendő futtatások", runs_, format_func=run_label, key="bench_del_pick")
+                sure = st.checkbox("Igen, a kijelölt futtatások összes ábráját és pontszámát véglegesen törlöm.",
+                                   key="bench_del_sure", disabled=not chosen)
+                if st.button("Kijelöltek törlése", icon=":material/delete:", disabled=not (chosen and sure),
+                             key="bench_del_go"):
+                    folders = [r["folder"] for r in rows if r.get("bench_run") in chosen]
+                    bar = st.progress(0.0, text="Törlés…")
+                    for i, folder in enumerate(folders, 1):
+                        try:
+                            get_store().delete(folder)
+                        except _store.StoreUnavailable:
+                            pass
+                        bar.progress(i / len(folders), text=f"Törlés… {i}/{len(folders)}")
+                    _store_version()["n"] += 1
+                    for k in ("bench_del_pick", "bench_del_sure", "bench_review_run", "bench_compare_run"):
+                        st.session_state.pop(k, None)
+                    st.toast(f"{len(chosen)} futtatás törölve ({len(folders)} ábra).")
+                    st.rerun()
+
+
+def usage_donut(frac, size=86):
+    """A small donut: the used share of the storage, red when the guard is near."""
+    import math
+    r, c = 34, 2 * math.pi * 34
+    used = max(0.0, min(frac, 1.0))
+    colour = RED if used >= 0.85 else "#6B6B6B"
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 86 86" aria-label="tárhely">'
+            f'<circle cx="43" cy="43" r="{r}" fill="none" stroke="#E6E6E6" stroke-width="12"/>'
+            f'<circle cx="43" cy="43" r="{r}" fill="none" stroke="{colour}" stroke-width="12" '
+            f'stroke-dasharray="{used * c:.1f} {c:.1f}" transform="rotate(-90 43 43)"/>'
+            f'<text x="43" y="48" text-anchor="middle" font-size="16" font-weight="600" fill="#333">'
+            f'{round(100 * used)}%</text></svg>')
+
+
+def storage_panel():
+    if not get_store().remote:
+        return
+    rows = store_rows(limit=100000)
+    if ensure_sizes(rows):
+        rows = store_rows(limit=100000)
+    quota, at, to = storage_settings()
+    used = _store.usage(rows)
+    c1, c2 = st.columns([1, 6], vertical_alignment="center")
+    with c1:
+        st.markdown(usage_donut(used / quota), unsafe_allow_html=True)
+    with c2:
+        mb = used / 1e6
+        used_txt = f"{mb:.1f}".replace(".", ",") if mb < 10 else f"{mb:,.0f}".replace(",", " ")
+        quota_txt = (f"{quota / 1e9:g}" + " GB" if quota >= 1e8 else f"{quota / 1e6:g}" + " MB").replace(".", ",")
+        st.markdown(f"**Tárhely:** {used_txt} MB / {quota_txt} foglalt ({len(rows)} ábra)")
+        st.caption(f"Ha a foglaltság eléri a {round(100 * at)}%-ot, egy új ábra után a legrégebbi beszélgetések "
+                   f"automatikusan törlődnek, amíg {round(100 * to)}% alá nem csökken. A benchmark-ábrák "
+                   "megmaradnak; azokat a Benchmark oldalon lehet törölni.")
 
 
 def library():
@@ -1140,6 +1309,7 @@ def library():
         if st.button("Vissza", icon=":material/arrow_back:", width="stretch"):
             st.session_state["page"] = "main"
             st.rerun()
+    storage_panel()
     items = [r["folder"] for r in store_rows(limit=5000) if r.get("ok")]
     if not items:
         st.info("Még nincs elkészült ábra.")

@@ -49,7 +49,36 @@ class H(BaseHTTPRequestHandler):
         if u.path.startswith("/storage/v1/object/figures/"):
             FILES[urllib.parse.unquote(u.path[len("/storage/v1/object/figures/"):])] = data
             return self._send(200, b'{"Key":"ok"}')
+        if u.path == "/storage/v1/object/list/figures":    # one level: files, and sub-folders with id null
+            body = json.loads(data); prefix = body.get("prefix", "")
+            seen, items = set(), []
+            for key, val in sorted(FILES.items()):
+                if not key.startswith(prefix):
+                    continue
+                rest = key[len(prefix):]
+                if "/" in rest:
+                    sub = rest.split("/", 1)[0]
+                    if sub not in seen:
+                        seen.add(sub); items.append({"name": sub, "id": None, "metadata": None})
+                else:
+                    items.append({"name": rest, "id": "x", "metadata": {"size": len(val)}})
+            return self._send(200, json.dumps(items).encode())
         self._send(404, b"{}")
+    def do_DELETE(self):
+        LOG.append(("DELETE", self.path))
+        if not self._auth(): return self._send(401, b'{"message":"no key"}')
+        n = int(self.headers.get("Content-Length", 0) or 0)
+        data = json.loads(self.rfile.read(n)) if n else {}
+        u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path == "/storage/v1/object/figures":
+            for p in data.get("prefixes", []):
+                FILES.pop(p, None)
+            return self._send(200, b"[]")
+        if u.path == "/rest/v1/figures" and q.get("folder", "").startswith("eq."):
+            ROWS.pop(q["folder"][3:], None)
+            return self._send(204)
+        self._send(404, b"{}")
+
     def do_PATCH(self):
         LOG.append(("PATCH", self.path))
         if not self._auth(): return self._send(401, b'{"message":"no key"}')

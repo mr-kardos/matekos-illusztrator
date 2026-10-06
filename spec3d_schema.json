@@ -112,6 +112,27 @@
          "maximum": 3
         }
        },
+       "edge_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
        "vertex_labels": {
         "type": "boolean"
        },
@@ -200,6 +221,27 @@
          "type": "integer",
          "minimum": 1,
          "maximum": 3
+        }
+       },
+       "edge_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
         }
        },
        "vertex_labels": {
@@ -304,6 +346,27 @@
          "maximum": 3
         }
        },
+       "edge_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
        "vertex_labels": {
         "type": "boolean"
        },
@@ -404,6 +467,27 @@
          "type": "integer",
          "minimum": 1,
          "maximum": 3
+        }
+       },
+       "edge_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
         }
        },
        "vertex_labels": {
@@ -511,6 +595,27 @@
          "maximum": 3
         }
        },
+       "edge_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
        "vertex_labels": {
         "type": "boolean"
        },
@@ -610,6 +715,27 @@
          "type": "integer",
          "minimum": 1,
          "maximum": 3
+        }
+       },
+       "edge_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
         }
        },
        "vertex_labels": {
@@ -728,6 +854,27 @@
          "maximum": 3
         }
        },
+       "edge_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_style": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
        "vertex_labels": {
         "type": "boolean"
        },
@@ -772,6 +919,18 @@
       "properties": {
        "type": {
         "const": "cylinder"
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "vertex_roles": {
+        "type": "object"
        },
        "id": {
         "type": "string"
@@ -842,6 +1001,18 @@
        "type": {
         "const": "cone"
        },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "vertex_roles": {
+        "type": "object"
+       },
        "id": {
         "type": "string"
        },
@@ -911,6 +1082,18 @@
       "properties": {
        "type": {
         "const": "frustum_cone"
+       },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "vertex_roles": {
+        "type": "object"
        },
        "id": {
         "type": "string"
@@ -986,6 +1169,18 @@
        "type": {
         "const": "sphere"
        },
+       "vertex_names": {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "vertex_roles": {
+        "type": "object"
+       },
        "id": {
         "type": "string"
        },
@@ -1041,7 +1236,8 @@
         "enum": [
          "red",
          "green",
-         "blue"
+         "blue",
+         "gray"
         ]
        },
        "label": {
@@ -1211,6 +1407,17 @@
        "label_dir_deg": {
         "type": "number"
        },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "show": {
+        "type": "boolean"
+       },
        "of": {
         "type": "string"
        },
@@ -1261,6 +1468,17 @@
        },
        "label_dir_deg": {
         "type": "number"
+       },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "show": {
+        "type": "boolean"
        },
        "at": {
         "type": "array",
@@ -1313,6 +1531,17 @@
        "label_dir_deg": {
         "type": "number"
        },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "show": {
+        "type": "boolean"
+       },
        "of": {
         "type": "array",
         "items": {
@@ -1361,6 +1590,17 @@
        },
        "label_dir_deg": {
         "type": "number"
+       },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "show": {
+        "type": "boolean"
        },
        "of": {
         "type": "array",
@@ -1416,6 +1656,17 @@
        "label_dir_deg": {
         "type": "number"
        },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "show": {
+        "type": "boolean"
+       },
        "of": {
         "type": "array",
         "items": {
@@ -1462,6 +1713,17 @@
        },
        "label_dir_deg": {
         "type": "number"
+       },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "show": {
+        "type": "boolean"
        },
        "of": {
         "type": "string"
@@ -1520,6 +1782,17 @@
        },
        "label_dir_deg": {
         "type": "number"
+       },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "show": {
+        "type": "boolean"
        },
        "solid": {
         "type": "string"
@@ -1596,13 +1869,27 @@
          "right"
         ]
        },
+       "label_flip": {
+        "type": "boolean"
+       },
+       "label_color": {
+        "enum": [
+         "black",
+         "red",
+         "green",
+         "blue"
+        ]
+       },
+       "thin": {
+        "type": "boolean"
+       },
+       "show": {
+        "type": "boolean"
+       },
        "ticks": {
         "type": "integer",
         "minimum": 0,
         "maximum": 3
-       },
-       "show": {
-        "type": "boolean"
        }
       },
       "additionalProperties": false
@@ -1644,7 +1931,8 @@
         "enum": [
          "red",
          "green",
-         "blue"
+         "blue",
+         "gray"
         ]
        },
        "label_role": {
@@ -1705,7 +1993,8 @@
         "enum": [
          "red",
          "green",
-         "blue"
+         "blue",
+         "gray"
         ]
        },
        "label": {

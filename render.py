@@ -315,18 +315,20 @@ class Renderer:
 
     # ------------------------------------------------------------ fills
     FILL_OF_ROLE = {"highlight_green": "green", "highlight_blue": "blue"}
-    ROLE_OF_FILL = {"red": "highlight", "green": "highlight_green", "blue": "highlight_blue"}
+    ROLE_OF_FILL = {"red": "highlight", "green": "highlight_green", "blue": "highlight_blue", "gray": "given"}
 
     def fill_name(self, obj):
         """red by default; green or blue only when chosen (when one red fill is not enough, or on request).
         The area's label then takes the fill's colour."""
         name = obj.get("fill_color")
-        return name if name in ("red", "green", "blue") else "red"
+        return name if name in ("red", "green", "blue", "gray") else "red"
 
     def fill_hex(self, name):
         f = self.st["fill"]
         if self.gray:
-            return f["gray"]["primary"] if name == "red" else f["gray"]["secondary"]
+            return f["gray"]["primary"] if name in ("red", "gray") else f["gray"]["secondary"]
+        if name == "gray":                      # a grey fill chosen in the editor
+            return f["gray"]["primary"]
         return f.get("colors", {}).get(name, f["color"])
 
     def keep_fill_gray(self, obj, shape, kind):
@@ -625,7 +627,8 @@ class Renderer:
                     amb = 60 if others and dist_to(others, probe) < dist_to([p], probe) else 0
                     cands.append((centre, pen + i * 1.5 + amb + short))
         self._choose(cands, obj["label"], f"graph {gid}", self.st["labels"]["segment_gap_pt"],
-                     self.label_color(obj.get("role", "given")) if obj.get("role", "given") != "given" else None)
+                     self.label_color(self.lrole(obj, obj.get("role", "given")))
+                     if self.lrole(obj, obj.get("role", "given")) != "given" else None)
 
     # ------------------------------------------------------------ 3D: projected angle marks
     def draw_paths(self):
@@ -1080,6 +1083,12 @@ class Renderer:
                              solid_capstyle="butt", zorder=8)
             prefix += g
 
+    LABEL_ROLES = {"black": "given", "red": "highlight", "green": "highlight_green", "blue": "highlight_blue"}
+
+    def lrole(self, obj, default):
+        """The role whose colour a label takes: one set in the editor ("label_color"), else the default."""
+        return self.LABEL_ROLES.get((obj or {}).get("label_color"), default)
+
     def label_color(self, role):
         """Labels are black, except labels of highlighted elements, which share their colour."""
         return self.st["roles"][role]["color"] if role.startswith("highlight") else self.st["font"]["color"]
@@ -1152,9 +1161,18 @@ class Renderer:
                     if key in drawn or frozenset((a, b)) in own:   # shared side: once; own segment: by it
                         continue
                     drawn.add(key)
+                    sides = obj.get("sides") or {}
+                    so = next((sides[k] for k in (a + b, b + a) if k in sides), {})   # set in the editor
+                    if so.get("show") is False:
+                        continue
+                    srs = self.styled({"role": so.get("role", role), "dashed": so.get("dashed"), "thin": so.get("thin")})
                     pa, pb = self.sc.points[a], self.sc.points[b]
                     self.obstacles.append(("seg", pa, pb))
-                    self._plot([pa[0], pb[0]], [pa[1], pb[1]], dict(rs), 3)
+                    self._plot([pa[0], pb[0]], [pa[1], pb[1]], dict(srs), 3)
+                    if so.get("label"):
+                        side_obj = {"id": f"{pid}_{a}{b}", "label": so["label"], "label_flip": so.get("label_flip"),
+                                    "role": so.get("role", role), "label_color": so.get("label_color")}
+                        self.queue.append((3, self._segment_label, (side_obj, "segment", pa, pb)))
 
     def _region_label(self, obj, poly):
         """Area label (e.g. T_1) inside the polygon, as close to its centroid as possible."""
@@ -1186,7 +1204,7 @@ class Renderer:
             for name in ("red", "green", "blue"):
                 if under is not None and under == self.fill_hex(name):
                     role = self.ROLE_OF_FILL[name]
-        self._choose(cands, obj["label"], f"region {obj['id']}", 4, self.label_color(role))
+        self._choose(cands, obj["label"], f"region {obj['id']}", 4, self.label_color(self.lrole(obj, role)))
 
     def draw_lines(self):
         k, st = self.k, self.st
@@ -1317,15 +1335,18 @@ class Renderer:
         else:
             ts = [0.93, 0.87, 0.8, 0.72]
             pref = n if np.dot(b - self.centroid, n) >= 0 else -n
+        other_pen = 4
+        if obj.get("label_flip"):            # "másik oldal" in the editor: the other side of where it would go
+            pref, other_pen = -pref, 40
         cands = []
         for i, t in enumerate(ts):
-            for s, pen in ((pref, 0), (-pref, 4)):
+            for s, pen in ((pref, 0), (-pref, other_pen)):
                 for j, extra in enumerate((0, 2, 4)):   # stay within the guide's 15-25 px offset
                     base = a + t * (b - a)
                     cands.append((lambda hw, hh, base=base, s=s, e=extra * self.k:
                                   base + s * (gap + e + self._support(s, hw, hh)), pen + i * 4 + j * 2))
         self._choose(cands, obj["label"], f"segment {obj['id']}", gap_pt,
-                     self.label_color(obj.get("role", "given")), own_seg=(a, b) if kind == "segment" else None)
+                     self.label_color(self.lrole(obj, obj.get("role", "given"))), own_seg=(a, b) if kind == "segment" else None)
 
     def _angle_geometry(self, o):
         V = self.sc.point(o["vertex"])
@@ -1392,25 +1413,28 @@ class Renderer:
         acfg = st["angle"]
         radii = self._angle_radii()
         for idx, o in enumerate(sc.decor):
-            rs = self.role(o.get("role", "highlight" if o["type"] == "arc" else "given"))
+            rs = self.styled(dict(o, role=o.get("role", "highlight" if o["type"] == "arc" else "given")))
             color = rs["color"]
+            if o.get("show", True) is False:          # hidden in the editor
+                continue
             if o["type"] == "arc":
                 ctr, r = sc.circle(o["circle"])
                 t1, t2 = angle_of(sc.point(o["from"]) - ctr), angle_of(sc.point(o["to"]) - ctr)
                 sweep = (t2 - t1) % 360
                 self.ax.add_patch(Arc(ctr, 2 * r, 2 * r, theta1=t1, theta2=t2, zorder=4, color=color,
-                                      linewidth=rs["linewidth"] + st["lines"]["overdraw_pt"]))
+                                      linewidth=rs["linewidth"] + st["lines"]["overdraw_pt"], linestyle=rs["linestyle"]))
                 if o.get("label") is not None:
                     self.queue.append((2, self._arc_label, (o, ctr, r, t1, sweep)))
                 continue
 
             V, u, w, deg, start, sweep, mark, n = self._angle_geometry(o)
-            lw = st["lines"]["primary_pt"]                  # rule 48
+            lw = st["lines"]["thin_pt"] if o.get("thin") else st["lines"]["primary_pt"]   # rule 48
             base_r = radii[idx]
             for i in range(n):
                 rr = (base_r + i * acfg["mark_spacing_pt"]) * k
                 self.ax.add_patch(Arc(V, 2 * rr, 2 * rr, theta1=start, theta2=start + sweep,
-                                      color=color, linewidth=lw, capstyle="butt", zorder=5))
+                                      color=color, linewidth=lw, capstyle="butt", zorder=5,
+                                      linestyle=rs["linestyle"] if o.get("dashed") else "solid"))
                 self.obstacles.append(("arc", V, rr, start, sweep))
             if mark == "right":                             # rules 46-47: arc + centred dot
                 dot = V + _dir(start + sweep / 2) * base_r * 0.5 * k
@@ -1494,7 +1518,7 @@ class Renderer:
                                                                              - self._support(dvec, hw, hh)),
                                   abs(f - 0.5) * 6 + j * 0.8))
             self._choose(cands, label, f"angle at {o['vertex']}", self.st["angle"]["label_clearance_pt"],
-                         self.label_color(o.get("role", "given")))
+                         self.label_color(self.lrole(o, o.get("role", "given"))))
             return
         for f in np.linspace(0.1, 0.9, 17):
             dvec = _dir(start + f * sweep)
@@ -1513,7 +1537,7 @@ class Renderer:
                         cands.append((lambda hw, hh, dvec=dvec, dist=dist:
                                       V + dvec * (dist + self._support(dvec, hw, hh)), 40 + i * 2 + j * 1.5))
         self._choose(cands, label, f"angle at {o['vertex']}", self.st["angle"]["label_clearance_pt"],
-                     self.label_color(o.get("role", "given")))
+                     self.label_color(self.lrole(o, o.get("role", "given"))))
 
     def _arc_label(self, o, ctr, r, t1, sweep):
         gap_pt = self.st["labels"]["segment_gap_pt"]
@@ -1524,7 +1548,7 @@ class Renderer:
                 dist = r + (gap_pt + 2 * j) * self.k
                 cands.append((lambda hw, hh, dvec=dvec, dist=dist: ctr + dvec * (dist + self._support(dvec, hw, hh)),
                               abs(f - 0.5) * 12 + j * 0.5))
-        self._choose(cands, o["label"], "arc", gap_pt, self.label_color(o.get("role", "highlight")))
+        self._choose(cands, o["label"], "arc", gap_pt, self.label_color(self.lrole(o, o.get("role", "highlight"))))
 
     # ------------------------------------------------------------ points
     def _incident(self, pid):
@@ -1703,7 +1727,10 @@ class Renderer:
                 self.obstacles.append(("point", P, st["point"]["diameter_pt"] / 2 * self.k))
             label = obj.get("label", pid)
             if label is not None:
-                self.queue.append((0, self._point_label, (pid, label, self._point_highlight(pid))))
+                pobj = self.sc.objects.get(pid, {})
+                pcol = (self.label_color(self.LABEL_ROLES[pobj["label_color"]]) if pobj.get("label_color") in self.LABEL_ROLES
+                        else self._point_highlight(pid))
+                self.queue.append((0, self._point_label, (pid, label, pcol)))
 
     # ------------------------------------------------------------ main
     def render(self, out_base, formats=("svg", "png")):
@@ -1754,5 +1781,12 @@ class Renderer:
         return self.warnings
 
 
+LAST_FILLED = set()      # ids of the shapes the last drawing filled (the editor reads a grey drawing's fills)
+
+
 def render(sc, style, out_base, formats=("svg", "png"), scale=1.0):
-    return Renderer(sc, style, scale).render(out_base, formats)
+    global LAST_FILLED
+    R = Renderer(sc, style, scale)
+    out = R.render(out_base, formats)
+    LAST_FILLED = set(getattr(R, "filled", set()))
+    return out

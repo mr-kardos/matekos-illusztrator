@@ -21,12 +21,11 @@ FILLABLE = {"polygon", "polygon3d", "section3d", "region", "circle", "incircle",
 COLOURS = ["fekete", "piros", "zöld", "kék"]
 ROLE_OF = {"piros": "highlight", "zöld": "highlight_green", "kék": "highlight_blue"}
 COLOUR_OF = {v: k for k, v in ROLE_OF.items()}
-FILLS = ["nincs", "piros", "zöld", "kék"]
-FILL_NAME = {"piros": "red", "zöld": "green", "kék": "blue"}
+FILLS = ["nincs", "piros", "zöld", "kék", "szürke"]
+FILL_NAME = {"piros": "red", "zöld": "green", "kék": "blue", "szürke": "gray"}
 FILL_OF = {v: k for k, v in FILL_NAME.items()}
 LINES = ["normál", "szaggatott", "vékony"]
-SIDES = ["auto", "bal", "jobb"]
-SIDE_OF = {"left": "bal", "right": "jobb"}
+SIDES = ["auto", "másik oldal"]       # the other side of where the label would go
 COLUMNS = ["Elem", "Típus", "Felirat", "Felirat oldala", "Vonal", "Szín", "Kitöltés", "Látható"]
 
 
@@ -79,96 +78,404 @@ def _shown_or_labelled(o):
     return not (o.get("show", True) is False and o.get("label") is None)
 
 
-def rows(spec):
-    """The table: one row per element (index = the element's position in spec["objects"]).
-    Cells that do not apply to an element are None and are ignored when applying."""
-    out = []
+SOLID_TYPES = {"cube", "cuboid", "prism", "regular_prism", "pyramid", "regular_pyramid", "frustum"}
+ROUND_TYPES = {"cylinder", "cone", "frustum_cone", "sphere"}
+SOLID_NAMES = {"cube": "kocka", "cuboid": "téglatest", "prism": "hasáb", "regular_prism": "hasáb", "pyramid": "gúla",
+               "regular_pyramid": "gúla", "frustum": "csonkagúla", "cylinder": "henger", "cone": "kúp",
+               "frustum_cone": "csonkakúp", "sphere": "gömb"}
+
+COLUMNS = ["Elem", "Típus", "Megjelenés", "Szín", "Felirat", "Felirat színe", "Felirat helye"]
+APPEAR_POINT = ["pöttyel", "pötty nélkül"]          # hiding a point: no dot and no label
+BY_VISIBILITY = "takarás szerint"          # a solid's edge: dashed when hidden behind the solid
+APPEAR_LINE = ["normál", "szaggatott", "vékony", "rejtett", BY_VISIBILITY]
+APPEAR_AREA = ["kitöltéssel", "kitöltés nélkül"]     # hiding an area: no fill, no name, sides hidden
+APPEARANCES = APPEAR_POINT + APPEAR_LINE + APPEAR_AREA
+COLOURS = ["fekete", "piros", "zöld", "kék", "szürke"]                  # szürke: fills only
+LABEL_COLOURS = ["fekete", "piros", "zöld", "kék"]
+SIDES = ["auto", "másik oldal"]
+LABEL_COLOR_OF = {"fekete": "black", "piros": "red", "zöld": "green", "kék": "blue"}
+HU_LABEL_COLOR = {v: k for k, v in LABEL_COLOR_OF.items()}
+LINE_TYPES = {"segment", "segment3d", "line", "ray", "vector", "tangent", "circle", "incircle", "circumcircle",
+              "circle3d", "arc", "graph", "angle", "angle3d", "plane3d"}
+STRAIGHT = {"segment", "segment3d", "line", "ray", "vector", "tangent"}
+AREA_TYPES = {"polygon", "polygon3d", "section3d", "region"}
+CIRCLES = {"circle", "incircle", "circumcircle"}
+
+
+def _colour(role):
+    return COLOUR_OF.get(role, "fekete")
+
+
+def _label_colour(o, default_colour):
+    return HU_LABEL_COLOR.get(o.get("label_color"), default_colour if default_colour in LABEL_COLOURS else "fekete")
+
+
+def _line_look(d, auto=False):
+    if d.get("show", True) is False:
+        return "rejtett"
+    if auto and "dashed" not in d and not d.get("thin"):
+        return BY_VISIBILITY
+    return "szaggatott" if d.get("dashed") or d.get("role") == "auxiliary" else "vékony" if d.get("thin") else "normál"
+
+
+def _solid_parts(spec):
+    """Vertices and edges of the spec's polyhedra, named points of its round solids (built in 3D)."""
+    try:
+        import solid as _solid
+        sc = _solid.build_scene3d(spec)
+    except Exception:            # noqa: BLE001 - the table then shows the objects only
+        return {}
+    parts = {}
     for i, o in enumerate(spec.get("objects", [])):
-        t = o.get("type")
-        if t in SKIP or not _shown_or_labelled(o):
+        s = sc.solids.get(o.get("id"))
+        if s is None:
             continue
-        point = _is_point(o)
-        if "label" in o:
-            label = to_display(o["label"])
+        if o.get("type") in SOLID_TYPES:
+            parts[i] = (list(s.names), [(a, b) for a, b, _ in s.edges()])
         else:
-            label = str(o["id"]) if point else ""      # a point without a label shows its name
-        role = o.get("role", "given")
-        row = {"_i": i, "Elem": _name(o), "Típus": "pont" if point else KIND.get(t, t),
-               "Felirat": label,
-               "Felirat oldala": SIDE_OF.get(o.get("label_side"), "auto") if t in SIDED else None,
-               "Vonal": (("szaggatott" if o.get("dashed") or role == "auxiliary" else
-                          "vékony" if o.get("thin") else "normál") if t in LINE_LIKE else None),
-               "Szín": COLOUR_OF.get(role, "fekete") if t not in ("region", "plane3d") else None,
-               "Kitöltés": None,
-               "Látható": o.get("show", True) is not False}
-        if t in FILLABLE:
-            filled = o.get("fill", t in ("polygon", "polygon3d", "section3d", "region"))
-            row["Kitöltés"] = FILL_OF.get(o.get("fill_color", "red"), "piros") if filled else "nincs"
-        out.append(row)
+            names = [o[k] for k in ("base_center", "top_center", "apex", "center_name") if isinstance(o.get(k), str)]
+            parts[i] = (names, [])
+    return parts
+
+
+def rows(spec, gray_filled=None, dots=None):
+    """The table: everything the figure consists of, hidden parts too (they can be shown again), each
+    as a point (pont), a line (vonal: segments, lines, sides, edges, circles, graphs, angle marks) or an
+    area (terület: shapes to fill, circles' discs). "_k" says which part a row edits. Cells that do not
+    apply are None and are ignored. gray_filled: for a black-and-white figure, the shapes that drawing
+    filled (the table then shows what is seen); dots: the points that are drawn with a dot."""
+    dots = dots or set()
+    out = []
+    objs = spec.get("objects", [])
+    own_segments = {frozenset((o["from"], o["to"])) for o in objs if o.get("type") == "segment" and "from" in o}
+    parts = _solid_parts(spec) if spec.get("dimension") == 3 else {}
+
+    def add(k, name, kind, look, colour, label, label_colour, side):
+        out.append({"_k": k, "Elem": name, "Típus": kind, "Megjelenés": look, "Szín": colour, "Felirat": label,
+                    "Felirat színe": label_colour, "Felirat helye": side})
+
+    for i, o in enumerate(objs):
+        t = o.get("type")
+        hidden = o.get("show", True) is False
+        if t not in SKIP:
+            if "label" in o:
+                label = to_display(o["label"])
+            else:
+                label = str(o["id"]) if _is_point(o) else ""     # a point without a label shows its name
+            colour = _colour(o.get("role", "given"))
+            if _is_point(o):                                        # hidden: no dot, no label (as it is seen)
+                add(str(i), _name(o), "pont", "pöttyel" if not hidden and o.get("id") in dots else "pötty nélkül",
+                    colour, "" if hidden else label, _label_colour(o, colour), None)
+            elif t in AREA_TYPES:
+                filled = o.get("fill", True)
+                fill_colour = FILL_OF.get(o.get("fill_color", "red"), "piros")
+                if gray_filled is not None:
+                    filled, fill_colour = o.get("id") in gray_filled, "szürke"
+                add(str(i), _name(o), "terület", "kitöltéssel" if filled and not hidden else "kitöltés nélkül",
+                    fill_colour, "" if hidden else label, _label_colour(o, fill_colour), None)
+            elif t in LINE_TYPES:
+                add(str(i), _name(o) + (" (kör)" if t in CIRCLES or t == "circle3d" else ""), "vonal", _line_look(o),
+                    colour, label, _label_colour(o, colour),
+                    ("másik oldal" if o.get("label_flip") else "auto") if t in STRAIGHT else None)
+                if t in CIRCLES:                                    # its disc, as an area
+                    filled = bool(o.get("fill"))
+                    fill_colour = FILL_OF.get(o.get("fill_color", "red"), "piros")
+                    if gray_filled is not None:
+                        filled, fill_colour = o.get("id") in gray_filled, "szürke"
+                    add(f"{i}:disc", f"{_name(o)} (körlap)", "terület", "kitöltéssel" if filled else "kitöltés nélkül",
+                        fill_colour, None, None, None)
+            if t == "polygon":                                      # its sides, as lines
+                sides = o.get("sides") or {}
+                for a, b in zip(o.get("vertices", []), o.get("vertices", [])[1:] + o.get("vertices", [])[:1]):
+                    if frozenset((a, b)) in own_segments:
+                        continue                                    # the segment's own row covers it
+                    so = next((sides[k] for k in (a + b, b + a) if k in sides), {})
+                    scol = _colour(so.get("role", o.get("role", "given")))
+                    add(f"{i}:side:{a}{b}", f"{a}{b} (oldal)", "vonal",
+                        _line_look({"dashed": so.get("dashed"), "thin": so.get("thin"),
+                                    "show": so.get("show", True) and not hidden,     # a hidden shape's sides
+                                    "role": so.get("role", o.get("role"))}),
+                        scol, to_display(so.get("label")), _label_colour(so, scol),
+                        "másik oldal" if so.get("label_flip") else "auto")
+        if i in parts:                                              # a solid's vertices and edges
+            names, edges = parts[i]
+            vn, vr, vs = o.get("vertex_names") or {}, o.get("vertex_roles") or {}, o.get("vertex_style") or {}
+            for n in names:
+                shown = o.get("vertex_labels") is not False and vn.get(n, n) is not None
+                vcol = _colour(vr.get(n, "given"))
+                add(f"{i}:vertex:{n}", n, "pont", "pöttyel" if n in (o.get("dots") or []) else "pötty nélkül", vcol,
+                    to_display(vn.get(n, n)) if shown else "", _label_colour(vs.get(n) or {}, vcol), None)
+            el, er, es = o.get("edge_labels") or {}, o.get("edge_roles") or {}, o.get("edge_style") or {}
+            for a, b in edges:
+                lk = next((k for k in (a + b, b + a) if k in el), None)
+                rk = next((k for k in (a + b, b + a) if k in er), None)
+                sk = next((es[k] for k in (a + b, b + a) if k in es), {})
+                ecol = _colour(er[rk] if rk else o.get("role", "given"))
+                add(f"{i}:edge:{a}{b}", f"{a}{b} (él)", "vonal", _line_look(sk, auto=True), ecol,
+                    to_display(el[lk]) if lk else "", _label_colour(sk, ecol),
+                    "másik oldal" if sk.get("label_flip") else "auto")
+    if gray_filled is not None:                    # a black-and-white figure: black lines and labels, as seen
+        for r in out:
+            if r["Típus"] != "terület" and r["Szín"] is not None:
+                r["Szín"] = "fekete"
+            if r["Felirat színe"] is not None:
+                r["Felirat színe"] = "fekete"
     return out
 
 
-def apply(spec, before, after):
-    """The spec with the edited rows applied, and a short description of every change (Hungarian)."""
+def _settle_label_colour(target, final, element_colour):
+    """What the table shows is what you get: the label gets its own colour only if it differs from the
+    one it takes by default (its element's colour); otherwise it keeps following its element."""
+    if final not in LABEL_COLOURS:
+        return
+    default = element_colour if element_colour in LABEL_COLOURS else "fekete"
+    if final != default:
+        target["label_color"] = LABEL_COLOR_OF[final]
+    else:
+        target.pop("label_color", None)
+
+
+TABLES = [("pont", "Pontok", APPEAR_POINT, ["fekete", "piros", "zöld", "kék"], False),
+          ("vonal", "Vonalak", APPEAR_LINE, ["fekete", "piros", "zöld", "kék"], True),
+          ("terület", "Területek", APPEAR_AREA, ["piros", "zöld", "kék", "szürke"], False)]
+TABLE_COLUMNS = ["Elem", "Megjelenés", "Szín", "Felirat", "Felirat színe"]
+
+
+# what the options look like in the tables (display only: the stored values stay the plain words)
+DISPLAY = {"pöttyel": "● pöttyel", "pötty nélkül": "○ pötty nélkül",
+           "normál": "━ normál", "szaggatott": "┅ szaggatott", "vékony": "─ vékony",
+           BY_VISIBILITY: "⋯ " + BY_VISIBILITY,
+           "kitöltéssel": "■ kitöltéssel", "kitöltés nélkül": "□ kitöltés nélkül",
+           "rejtett": "⊘ rejtett",
+           "fekete": "⬛ fekete", "piros": "🟥 piros", "zöld": "🟩 zöld", "kék": "🟦 kék", "szürke": "⬜️ szürke"}
+
+
+def shown(value):
+    return DISPLAY.get(value, value)
+
+
+def split(rows_):
+    """The rows by type, for the three tables (points, lines, areas)."""
+    return {kind: [r for r in rows_ if r["Típus"] == kind] for kind, *_ in TABLES}
+
+
+def merge(rows_, edited):
+    """Put the three tables' edited cells back into whole rows (columns a table does not show keep
+    their values)."""
+    by_k = {r["_k"]: dict(r) for r in rows_}
+    for k, cells in edited.items():
+        if k in by_k:
+            by_k[k].update({c: v for c, v in cells.items() if c in COLUMNS})
+    return [by_k[r["_k"]] for r in rows_]
+
+
+def _role_of(colour):
+    return "given" if colour in ("fekete", "szürke") else ROLE_OF[colour]
+
+
+def apply(spec, before, after, explicit=False):
+    """The spec with the edited rows applied, and a short description of every change (Hungarian).
+    explicit: write every row's colours, changed or not (a black-and-white figure becomes an ordinary
+    figure with black lines and grey fills, so one element can be recoloured). A choice that does not
+    fit a row's type (a dashed point, say) is ignored."""
     new = copy.deepcopy(spec)
     changes = []
-    old_by_i = {r["_i"]: r for r in before}
+    old_by_k = {r["_k"]: r for r in before}
+    unhidden = set()                                  # hidden polygons shown again in this edit
     for r in after:
-        i = r.get("_i")
-        if i not in old_by_i:
+        k = str(r.get("_k"))
+        if k not in old_by_k:
             continue
-        old, o = old_by_i[i], new["objects"][i]
-        name = old["Elem"]
-        if (r.get("Felirat") or "") != (old.get("Felirat") or ""):
-            text = (r.get("Felirat") or "").strip()
-            o["label"] = from_display(text) if text else None
-            changes.append(f"{name}: felirat {'„' + text + '”' if text else 'nélkül'}")
-        if old["Felirat oldala"] is not None and r.get("Felirat oldala") and r["Felirat oldala"] != old["Felirat oldala"]:
-            side = r["Felirat oldala"]
-            if side == "auto":
-                o.pop("label_side", None)
-            else:
-                o["label_side"] = "left" if side == "bal" else "right"
-            changes.append(f"{name}: felirat {side} oldalon" if side != "auto" else f"{name}: felirat helye automatikus")
-        if old["Vonal"] is not None and r.get("Vonal") and r["Vonal"] != old["Vonal"]:
-            line = r["Vonal"]
-            o.pop("dashed", None)
-            o.pop("thin", None)
-            if o.get("role") == "auxiliary":      # the auxiliary role is dashed by itself
-                o["role"] = "given"
-            if line == "szaggatott":
-                o["dashed"] = True
-            elif line == "vékony":
-                o["thin"] = True
-            changes.append(f"{name}: {line} vonal")
-        if old["Szín"] is not None and r.get("Szín") and r["Szín"] != old["Szín"]:
-            colour = r["Szín"]
-            if colour == "fekete":
-                if str(o.get("role", "")).startswith("highlight"):
-                    o["role"] = "given"
-            else:
-                o["role"] = ROLE_OF[colour]
-            changes.append(f"{name}: {colour}")
-        if old["Kitöltés"] is not None and r.get("Kitöltés") and r["Kitöltés"] != old["Kitöltés"]:
-            fill = r["Kitöltés"]
-            if fill == "nincs":
-                if o.get("type") == "region":
-                    o["show"] = False
+        old = old_by_k[k]
+        name, kind = old["Elem"], old["Típus"]
+
+        def changed(col):
+            return old[col] is not None and r.get(col) is not None and r[col] != old[col]
+        look = r.get("Megjelenés")
+        valid = {"pont": APPEAR_POINT, "vonal": APPEAR_LINE, "terület": APPEAR_AREA}[kind]
+        look_changed = changed("Megjelenés") and look in valid
+        colour_now = r.get("Szín") if r.get("Szín") in COLOURS else old["Szín"]
+        colour_set = old["Szín"] is not None and colour_now != old["Szín"] or (explicit and old["Szín"] is not None)
+        text = (r.get("Felirat") or "").strip()
+        label_changed = old["Felirat"] is not None and text != (old["Felirat"] or "").strip()
+        lcol_changed = changed("Felirat színe") and r["Felirat színe"] in LABEL_COLOURS
+        parts = k.split(":")
+        o = new["objects"][int(parts[0])]
+        part = parts[1] if len(parts) > 1 else None
+
+        if part is None:                                          # an object of its own
+            was_hidden = o.get("show", True) is False
+            if kind in ("pont", "terület") and was_hidden and (look_changed or (label_changed and text)):
+                o.pop("show", None)                               # shown again: a dot or fill chosen, or a label typed
+                if kind == "pont":
+                    o["marker"] = look == "pöttyel"
                 else:
-                    o["fill"] = False
-            else:
-                o["fill"] = True
-                if o.get("type") == "region":
-                    o.pop("show", None)
-                if fill == "piros":
+                    o["fill"] = look == "kitöltéssel"
+                    if o.get("type") == "polygon":
+                        unhidden.add(parts[0])
+            if look_changed:
+                o.pop("show", None)
+                if look == "rejtett":
+                    o["show"] = False
+                elif kind == "pont":
+                    o["marker"] = look == "pöttyel"
+                elif kind == "vonal":                             # (takarás szerint: only edges; plain here)
+                    o.pop("dashed", None)
+                    o.pop("thin", None)
+                    if o.get("role") == "auxiliary":
+                        o["role"] = "given"
+                    if look == "szaggatott":
+                        o["dashed"] = True
+                    elif look == "vékony":
+                        o["thin"] = True
+                else:
+                    o["fill"] = look == "kitöltéssel"
+                    if o.get("type") == "region" and look == "kitöltés nélkül":
+                        o["show"] = False                     # a region is nothing but its fill
+            if colour_set:
+                if kind == "terület":
+                    if colour_now == "piros":
+                        o.pop("fill_color", None)
+                    else:
+                        o["fill_color"] = FILL_NAME.get(colour_now, "red") if colour_now != "fekete" else "gray"
+                elif colour_now in ROLE_OF or colour_now in ("fekete", "szürke"):
+                    if colour_now in ("fekete", "szürke"):
+                        if str(o.get("role", "")).startswith("highlight"):
+                            o["role"] = "given"
+                    else:
+                        o["role"] = ROLE_OF[colour_now]
+            if label_changed:
+                o["label"] = from_display(text) if text else None
+            if old["Felirat színe"] is not None and (lcol_changed or colour_set):
+                _settle_label_colour(o, r.get("Felirat színe"), colour_now)
+            if changed("Felirat helye"):
+                if r["Felirat helye"] == "másik oldal":
+                    o["label_flip"] = True
+                else:
+                    o.pop("label_flip", None)
+        elif part == "disc":                                      # a circle's disc
+            if look_changed and look != "rejtett":
+                o["fill"] = look == "kitöltéssel"
+            if colour_set and o.get("fill"):
+                if colour_now == "piros":
                     o.pop("fill_color", None)
                 else:
-                    o["fill_color"] = FILL_NAME[fill]
-            changes.append(f"{name}: kitöltés {fill}")
-        if bool(r.get("Látható")) != bool(old["Látható"]):
-            if r.get("Látható"):
-                o.pop("show", None)
-            else:
-                o["show"] = False
-            changes.append(f"{name}: {'látható' if r.get('Látható') else 'rejtett'}")
+                    o["fill_color"] = FILL_NAME.get(colour_now, "red") if colour_now != "fekete" else "gray"
+        elif part == "side":                                      # a polygon's side
+            ab = parts[2]
+            sides = o.setdefault("sides", {})
+            so = sides.setdefault(ab, {})
+            if look_changed:
+                so.pop("dashed", None)
+                so.pop("thin", None)
+                so["show"] = look != "rejtett"
+                if look == "szaggatott":
+                    so["dashed"] = True
+                elif look == "vékony":
+                    so["thin"] = True
+            if colour_set:
+                so["role"] = _role_of(colour_now)
+            if label_changed:
+                so["label"] = from_display(text) if text else None
+            if old["Felirat színe"] is not None and (lcol_changed or colour_set):
+                _settle_label_colour(so, r.get("Felirat színe"), colour_now)
+            if changed("Felirat helye"):
+                so["label_flip"] = r["Felirat helye"] == "másik oldal"
+            if not so:
+                sides.pop(ab)
+            if not sides:
+                o.pop("sides")
+        elif part == "edge":                                      # a solid's edge
+            ab = parts[2]
+            es = o.setdefault("edge_style", {})
+            sk = es.setdefault(ab, {})
+            if look_changed:
+                sk.pop("dashed", None)
+                sk.pop("thin", None)
+                sk["show"] = look != "rejtett"
+                if look == "normál":
+                    sk["dashed"] = False
+                elif look == "szaggatott":
+                    sk["dashed"] = True
+                elif look == "vékony":
+                    sk["thin"] = True                                 # takarás szerint: as the visibility says
+            if colour_set:
+                er = o.setdefault("edge_roles", {})
+                for kk in (ab, ab[::-1]):
+                    er.pop(kk, None)
+                er[ab] = _role_of(colour_now)
+            if label_changed:
+                el = o.setdefault("edge_labels", {})
+                for kk in (ab, ab[::-1]):
+                    el.pop(kk, None)
+                if text:
+                    el[ab] = from_display(text)
+            if old["Felirat színe"] is not None and (lcol_changed or colour_set):
+                _settle_label_colour(sk, r.get("Felirat színe"), colour_now)
+            if changed("Felirat helye"):
+                sk["label_flip"] = r["Felirat helye"] == "másik oldal"
+            if sk == {"show": True}:
+                sk.clear()
+            if not sk:
+                es.pop(ab)
+            if not es:
+                o.pop("edge_style")
+        elif part == "vertex":                                    # a solid's vertex
+            n = parts[2]
+            vn = o.setdefault("vertex_names", {})
+            if label_changed and o.get("vertex_labels") is False:
+                o.pop("vertex_labels")                            # names were off for the whole solid
+                for other in [p.split(":")[2] for p in old_by_k if p.startswith(parts[0] + ":vertex:")]:
+                    vn.setdefault(other, None)
+            if label_changed:
+                vn[n] = from_display(text) if text else None
+            if look_changed:
+                dots = [d for d in (o.get("dots") or []) if d != n]
+                if look == "pöttyel":
+                    dots.append(n)
+                o["dots"] = dots
+            if colour_set:
+                o.setdefault("vertex_roles", {})[n] = _role_of(colour_now)
+            if old["Felirat színe"] is not None and (lcol_changed or colour_set):
+                vst = o.setdefault("vertex_style", {}).setdefault(n, {})
+                _settle_label_colour(vst, r.get("Felirat színe"), colour_now)
+                if not vst:
+                    o["vertex_style"].pop(n)
+                if not o["vertex_style"]:
+                    o.pop("vertex_style")
+            if not vn:
+                o.pop("vertex_names")
+
+        if look_changed:
+            changes.append(f"{name}: {look}")
+        if old["Szín"] is not None and colour_now != old["Szín"]:
+            changes.append(f"{name}: {colour_now}")
+        if label_changed:
+            changes.append(f"{name}: felirat {'„' + text + '”' if text else 'nélkül'}")
+        if lcol_changed:
+            changes.append(f"{name}: felirat {r['Felirat színe']}")
+        if changed("Felirat helye"):
+            changes.append(f"{name}: felirat {'a másik oldalon' if r['Felirat helye'] == 'másik oldal' else 'helye automatikus'}")
+    finals = {str(r.get("_k")): r for r in after}
+    for i in unhidden:
+        o = new["objects"][int(i)]
+        for k, r in finals.items():
+            if k.startswith(f"{i}:side:") and r.get("Megjelenés") == "rejtett":
+                o.setdefault("sides", {}).setdefault(k.split(":")[2], {})["show"] = False
     return new, changes
+
+
+def dots_of(spec, style):
+    """Which points the figure draws with a dot (the renderer's own rules), for the Megjelenés column."""
+    try:
+        import render as _render
+        if spec.get("dimension") == 3:
+            import solid as _solid
+            _, sc = _solid.solve3d(spec, style["checks"])
+        else:
+            import engine as _engine
+            _, sc = _engine.solve(spec, style["checks"])
+        R = _render.Renderer(sc, style)
+        return {pid for pid in sc.points if sc.visible(pid) and R._wants_dot(pid)}
+    except Exception:            # noqa: BLE001 - then points show "pötty nélkül" until set
+        return set()

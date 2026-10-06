@@ -524,5 +524,24 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  rows saved before the new columns are repaired from the files")
 all_ok = all_ok and bool(ok)
 
+# 29. storage: failed attempts' images stay out of the store; the 90% guard keeps benchmark figures
+srv = fake_supabase.start(8812)
+fake_supabase.ROWS.clear(); fake_supabase.FILES.clear()
+try:
+    s_ = store.SupabaseStore("http://127.0.0.1:8812", fake_supabase.KEY)
+    ok = (not store.uploaded("attempts/abra.attempt2.png") and store.uploaded("attempts/abra.attempt2.response.txt")
+          and store.uploaded("versions/v1/abra.png"))
+    rows = [{"folder": f"f{d}", "created_at": f"2026-09-0{d}", "bytes": 100} for d in range(1, 8)]
+    rows[0]["bench_run"] = "b"
+    for r in rows:
+        fake_supabase.ROWS[r["folder"]] = dict(r, user_name="x")
+        fake_supabase.FILES[r["folder"] + "/abra.png"] = b"x" * 100
+    gone = store.cleanup(s_, rows, quota=760, at=0.9, to=0.8, keep={"f7"})
+    ok = ok and gone == ["f2"] and "f1" in fake_supabase.ROWS and "f2/abra.png" not in fake_supabase.FILES
+finally:
+    srv.shutdown(); srv.server_close()
+print(f"{'PASS' if ok else 'FAIL'}  storage: attempt images not stored; the 90% guard deletes the oldest, keeps benchmarks")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

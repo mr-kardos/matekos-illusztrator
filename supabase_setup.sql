@@ -26,3 +26,4 @@ alter table public.figures add column if not exists score jsonb;
 alter table public.figures add column if not exists score_total double precision;
 alter table public.figures add column if not exists bench_run text;
 alter table public.figures add column if not exists bench_task text;
+alter table public.figures add column if not exists bytes bigint;            -- the figure's size (storage guard)

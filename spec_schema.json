@@ -482,6 +482,9 @@
        "right"
       ]
      },
+     "label_flip": {
+      "type": "boolean"
+     },
      "marker": {
       "oneOf": [
        {
@@ -514,6 +517,21 @@
      },
      "fill_color": {
       "enum": [
+       "red",
+       "green",
+       "blue",
+       "gray"
+      ]
+     },
+     "sides": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object"
+      }
+     },
+     "label_color": {
+      "enum": [
+       "black",
        "red",
        "green",
        "blue"

@@ -20,10 +20,15 @@ solid = {"id": ref, "vertices": names, "origin": vec3, "role": role,
          "edge_labels": {"type": "object", "additionalProperties": {"type": "string"}},
          "edge_roles": {"type": "object", "additionalProperties": {"enum": roles}}, "dots": names,
          "edge_ticks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 3}},
+         "edge_style": {"type": "object", "additionalProperties": {"type": "object"}},
+         "vertex_style": {"type": "object", "additionalProperties": {"type": "object"}},
+         "vertex_names": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
          "vertex_labels": {"type": "boolean"}}
-rnd = {"id": ref, "r": num, "origin": vec3, "center": {"type": "array", "items": num, "minItems": 2, "maxItems": 3},
+rnd = {"vertex_names": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+       "vertex_roles": {"type": "object"}, "id": ref, "r": num, "origin": vec3, "center": {"type": "array", "items": num, "minItems": 2, "maxItems": 3},
        "role": role}
-pt = {"id": ref, "label": label, "role": role, "marker": {"type": "boolean"}, "label_dir_deg": {"type": "number"}}
+pt = {"id": ref, "label": label, "role": role, "marker": {"type": "boolean"}, "label_dir_deg": {"type": "number"},
+      "label_color": {"enum": ["black", "red", "green", "blue"]}, "show": {"type": "boolean"}}
 
 
 def obj(t, req, props):
@@ -46,7 +51,7 @@ OBJECTS = [
     obj("frustum_cone", ["id", "r", "r_top", "height"], rnd | {"r_top": num, "height": num, "base_center": ref,
                                                                 "top_center": ref}),
     obj("sphere", ["id", "r"], rnd | {"center_name": ref, "equator": {"type": "boolean"}, "fill": {"type": "boolean"},
-                                      "fill_color": {"enum": ["red", "green", "blue"]},
+                                      "fill_color": {"enum": ["red", "green", "blue", "gray"]},
                                       "label": label, "label_role": role}),
     obj("plane3d", ["id", "x", "y"], {"id": ref, "z": num, "x": {"type": "array", "items": num, "minItems": 2, "maxItems": 2},
                                        "y": {"type": "array", "items": num, "minItems": 2, "maxItems": 2},
@@ -63,16 +68,18 @@ OBJECTS = [
                                                      "angle_deg": {"oneOf": [{"type": "number"},
                                                                              {"enum": ["left", "right", "front", "back"]}]}}),
     obj("segment3d", ["id", "from", "to"], {"id": ref, "from": ref, "to": ref, "role": role, "label": label,
-                                            "dashed": {"type": "boolean"}, "label_side": {"enum": ["left", "right"]},
+                                            "dashed": {"type": "boolean"}, "label_side": {"enum": ["left", "right"]}, "label_flip": {"type": "boolean"},
+                                            "label_color": {"enum": ["black", "red", "green", "blue"]}, "thin": {"type": "boolean"},
+                                            "show": {"type": "boolean"},
                                             "ticks": {"type": "integer", "minimum": 0,
                                                                                      "maximum": 3},
                                             "show": {"type": "boolean"}}),
     obj("polygon3d", ["id", "vertices"], {"id": ref, "vertices": {"type": "array", "items": ref, "minItems": 3},
                                           "fill": {"type": "boolean"}, "outline": {"type": "boolean"}, "label": label,
-                                          "fill_color": {"enum": ["red", "green", "blue"]},
+                                          "fill_color": {"enum": ["red", "green", "blue", "gray"]},
                                           "label_role": role, "role": role}),
     obj("section3d", ["id", "solid", "plane"], {"id": ref, "solid": ref, "plane": triple, "fill": {"type": "boolean"},
-                                                "fill_color": {"enum": ["red", "green", "blue"]},
+                                                "fill_color": {"enum": ["red", "green", "blue", "gray"]},
                                                 "label": label, "label_role": role, "role": role}),
     obj("angle3d", ["vertex", "from", "to"], {"id": ref, "vertex": ref, "from": ref, "to": ref, "label": label,
                                               "role": role, "mark": {"enum": ["auto", "arc", "right"]}}),

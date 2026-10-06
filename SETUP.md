@@ -120,13 +120,23 @@ in the wrong tab, the page says which tab it belongs to and offers to run it the
 Modifications use the tab's rules too. On the command line:
 `python pipeline.py tasks/14_fuggveny_parabola.txt --mode functions`, `--mode 3d` for solids.
 
-**Kézi szerkesztés (free):** the button under the latest figure opens the background and colour
-selectors and a table of the figure's elements (points, segments, lines, circles, vectors, angles,
-filled shapes, graphs). For each you can change the label text (Greek letters typed directly, words
-with spaces shown as upright text), the label's side (segments and lines), the line type (normál,
-szaggatott, vékony), the colour, the fill and the visibility. "Csere (free)" redraws the figure from
-its saved description: no model call, no credits; the result is a new version, the previous one is
-kept. Positions never move, so the figure stays mathematically correct. Larger changes: Módosítás.
+**Kézi szerkesztés (free):** the button under the latest figure opens everything the figure consists
+of, hidden parts included, in three tables, each offering only its own options:
+- **Pontok** (points, a solid's vertices): Megjelenés pöttyel / pötty nélkül. To hide a point
+  completely: no dot, and clear its label.
+- **Vonalak** (segments, lines, polygon sides, solid edges, circles, graphs, angle marks): Megjelenés
+  normál / szaggatott / vékony / rejtett, for a solid's edges also takarás szerint (dashed when hidden
+  behind the solid); Felirat helye (straight lines): auto or másik oldal.
+- **Területek** (shapes to fill, circles' discs): Megjelenés kitöltéssel / kitöltés nélkül. To hide
+  an area completely: no fill, clear its name, and hide its sides among the Vonalak.
+Hidden elements are listed as they look (no dot or fill, no label); choosing a dot or fill or typing a
+label shows them again.
+Every table also has Szín (the dot's, line's or fill's colour, grey for fills), Felirat (the label:
+Greek letters typed directly, words with spaces shown as upright text) and Felirat színe (the label's
+own colour). What the tables show is what you get. A black-and-white figure appears as it is seen.
+Below the tables: the background selector and "Csere (free)", which redraws the figure from its saved
+description: no model call, no credits; the result is a new version, the previous one is kept.
+Positions never move. Larger changes: Módosítás kérése.
 
 **Scoring and the benchmark:** under the first version of every figure there is a short scoring
 panel: five criteria (all needed elements present, nothing superfluous, colouring, label placement,

@@ -37,6 +37,12 @@ def _read(folder, fname, as_json=False):
         return json.load(f) if as_json else f.read()
 
 
+def uploaded(rel):
+    """Which files are kept in the shared store: everything except the failed attempts' images (about
+    nine tenths of a new figure's size; only their text, the model's answers and the checks, is kept)."""
+    return not (rel.startswith("attempts/") and rel.lower().endswith((".png", ".svg")))
+
+
 def folder_row(folder):
     """The index row of a local folder: who, what, whether a figure exists, what it cost."""
     task = " ".join((_read(folder, "task.txt") or "").split())
@@ -52,9 +58,14 @@ def folder_row(folder):
                 pass
     files = []
     root = os.path.join(RESULTS, folder)
+    size = 0
     for base, _, names in os.walk(root):
         for n in names:
-            files.append(os.path.relpath(os.path.join(base, n), root).replace(os.sep, "/"))
+            rel = os.path.relpath(os.path.join(base, n), root).replace(os.sep, "/")
+            if not uploaded(rel):
+                continue
+            files.append(rel)
+            size += os.path.getsize(os.path.join(base, n))
     try:
         created = datetime.datetime.strptime(folder[:15], "%Y%m%d-%H%M%S").isoformat()
     except ValueError:
@@ -67,7 +78,7 @@ def folder_row(folder):
             "mode": (_read(folder, "mode.txt") or "geometry").strip(), "title": task[:200],
             "ok": os.path.exists(os.path.join(root, f"{NAME}.png")), "cost_usd": round(cost, 5),
             "versions": len(edits) + 1, "demo": os.path.exists(os.path.join(root, "demo.txt")),
-            "files": sorted(files), "created_at": created}
+            "files": sorted(files), "bytes": size, "created_at": created}
 
 
 # ---------------------------------------------------------------- local files only
@@ -91,6 +102,9 @@ class LocalStore:
 
     def save(self, folder):
         pass
+
+    def delete(self, folder):
+        delete_figure(self, folder)
 
 
 # ---------------------------------------------------------------- Supabase
@@ -124,7 +138,7 @@ class SupabaseStore:
 
     # the index
     BASE_COLS = "folder,user_name,mode,title,ok,cost_usd,versions,demo,created_at"
-    NEW_COLS = ",score,score_total,bench_run,bench_task"      # scores and benchmark runs (added later)
+    NEW_COLS = ",score,score_total,bench_run,bench_task,bytes"   # scores, benchmark runs, sizes (added later)
     old_table = False                                         # created before the new columns existed
 
     def list(self, user=None, limit=500):
@@ -168,6 +182,9 @@ class SupabaseStore:
             self.fetch(folder, rel)
         return bool(files)
 
+    def delete(self, folder):
+        delete_figure(self, folder)
+
     def save(self, folder):
         """Upload the folder's files and update its index row. A figure keeps the owner its index row
         already has (it may have been reassigned there), so modifying it later does not move it back."""
@@ -191,9 +208,77 @@ class SupabaseStore:
             if "column" not in str(e).lower():
                 raise
             self.old_table = True                             # the files (with score.json) are saved anyway
-            short = {k: v for k, v in row.items() if k not in ("score", "score_total", "bench_run", "bench_task")}
+            short = {k: v for k, v in row.items() if k not in ("score", "score_total", "bench_run", "bench_task", "bytes")}
             self._req("POST", f"/rest/v1/{self.table}?on_conflict=folder", short,
                       headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+
+def _list_objects(st_, prefix):
+    """Every stored object under a folder, with its size (the storage API lists one level at a time)."""
+    out = []
+    items = st_._req("POST", f"/storage/v1/object/list/{st_.bucket}",
+                     {"prefix": prefix, "limit": 1000, "offset": 0}) or []
+    for it in items:
+        name = it.get("name")
+        if not name:
+            continue
+        if it.get("id") is None:                       # a sub-folder (attempts/, versions/v1/...)
+            out += _list_objects(st_, f"{prefix}{name}/")
+        else:
+            out.append((f"{prefix}{name}", int((it.get("metadata") or {}).get("size") or 0)))
+    return out
+
+
+def delete_objects(st_, paths):
+    for i in range(0, len(paths), 100):
+        st_._req("DELETE", f"/storage/v1/object/{st_.bucket}", {"prefixes": paths[i:i + 100]})
+
+
+def delete_figure(st_, folder):
+    """A figure's files and its index row; the local copy too."""
+    import shutil
+    if getattr(st_, "remote", False):
+        paths = [p for p, _ in _list_objects(st_, folder + "/")]
+        if paths:
+            delete_objects(st_, paths)
+        st_._req("DELETE", f"/rest/v1/{st_.table}?folder=eq.{urllib.parse.quote(folder)}")
+    shutil.rmtree(os.path.join(RESULTS, folder), ignore_errors=True)
+
+
+def measure_and_slim(st_, folder):
+    """A figure saved before sizes were recorded: remove its failed attempts' images from the store and
+    record its real size. Returns the size in bytes."""
+    objs = _list_objects(st_, folder + "/")
+    drop = [p for p, _ in objs if not uploaded(p[len(folder) + 1:])]
+    if drop:
+        delete_objects(st_, drop)
+    keep = [(p, n) for p, n in objs if p not in set(drop)]
+    size = sum(n for _, n in keep)
+    st_._req("PATCH", f"/rest/v1/{st_.table}?folder=eq.{urllib.parse.quote(folder)}",
+             {"bytes": size, "files": sorted(p[len(folder) + 1:] for p, _ in keep)}, headers={"Prefer": "return=minimal"})
+    return size
+
+
+def usage(rows):
+    return sum(int(r.get("bytes") or 0) for r in rows)
+
+
+def cleanup(st_, rows, quota, at=0.9, to=0.8, keep=()):
+    """The storage guard: above `at` of the quota, the oldest conversations are deleted until usage is
+    below `to`. Benchmark figures and the folders in `keep` are never deleted. Returns the deleted folders."""
+    used = usage(rows)
+    if used <= at * quota:
+        return []
+    gone = []
+    for r in sorted(rows, key=lambda r: (str(r.get("created_at", "")), r["folder"])):
+        if used <= to * quota:
+            break
+        if r.get("bench_run") or r["folder"] in keep:
+            continue
+        delete_figure(st_, r["folder"])
+        used -= int(r.get("bytes") or 0)
+        gone.append(r["folder"])
+    return gone
 
 
 def _repair_fields(fetch_json):
