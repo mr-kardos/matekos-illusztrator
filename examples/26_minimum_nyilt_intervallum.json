@@ -1,7 +1,7 @@
 {
   "task": "Határozza meg az f: ]−4; −1[ → ℝ, f(x) = −x³/3 + x²/2 + 12x + 20 függvény minimumhelyét és a minimális függvényértéket!",
   "solution": "f′(x) = −x² + x + 12 = −(x + 3)(x − 4). A ]−4; −1[ intervallumon f′ < 0, ha x < −3, és f′ > 0, ha x > −3, így x = −3 minimumhely. f(−3) = 9 + 4,5 − 36 + 20 = −2,5.",
-  "color_plan": "the minimum point is sought: red (with its coordinates on the axes in red); the given graph stays black",
+  "color_plan": "the minimum point is sought: red; its coordinates on the axes stay black like all axis numbers; the given graph stays black",
   "objects": [
     {
       "type": "axes",

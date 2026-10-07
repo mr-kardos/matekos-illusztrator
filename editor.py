@@ -3,13 +3,14 @@ rows applied back to the spec. Only display properties change (label text and si
 colour, fill, visibility); positions never move, so the figure's mathematical checks stay valid.
 """
 import copy
+import os
 
 # kinds of elements, by spec type (2D and 3D)
 KIND = {
     "segment": "szakasz", "segment3d": "szakasz", "line": "egyenes", "ray": "félegyenes", "vector": "vektor",
     "tangent": "érintő", "circle": "kör", "incircle": "kör", "circumcircle": "kör", "circle3d": "kör", "arc": "ív",
     "polygon": "sokszög", "polygon3d": "sokszög", "section3d": "metszet", "region": "tartomány",
-    "graph": "grafikon", "angle": "szög", "angle3d": "szög", "plane3d": "sík",
+    "graph": "grafikon", "angle": "szög", "angle3d": "szög", "plane3d": "sík", "interval": "intervallum", "number_points": "pontok",
 }
 SKIP = {"axes", "venn", "cube", "cuboid", "prism", "regular_prism", "pyramid", "regular_pyramid", "frustum",
         "cylinder", "cone", "frustum_cone", "sphere"}
@@ -96,7 +97,7 @@ SIDES = ["auto", "másik oldal"]
 LABEL_COLOR_OF = {"fekete": "black", "piros": "red", "zöld": "green", "kék": "blue"}
 HU_LABEL_COLOR = {v: k for k, v in LABEL_COLOR_OF.items()}
 LINE_TYPES = {"segment", "segment3d", "line", "ray", "vector", "tangent", "circle", "incircle", "circumcircle",
-              "circle3d", "arc", "graph", "angle", "angle3d", "plane3d"}
+              "circle3d", "arc", "graph", "angle", "angle3d", "plane3d", "interval", "number_points"}
 STRAIGHT = {"segment", "segment3d", "line", "ray", "vector", "tangent"}
 AREA_TYPES = {"polygon", "polygon3d", "section3d", "region"}
 CIRCLES = {"circle", "incircle", "circumcircle"}
@@ -138,7 +139,7 @@ def _solid_parts(spec):
     return parts
 
 
-def rows(spec, gray_filled=None, dots=None):
+def rows(spec, gray_filled=None, dots=None, axes=None):
     """The table: everything the figure consists of, hidden parts too (they can be shown again), each
     as a point (pont), a line (vonal: segments, lines, sides, edges, circles, graphs, angle marks) or an
     area (terület: shapes to fill, circles' discs). "_k" says which part a row edits. Cells that do not
@@ -156,6 +157,22 @@ def rows(spec, gray_filled=None, dots=None):
 
     for i, o in enumerate(objs):
         t = o.get("type")
+        if t == "venn":                                         # a set figure: names, unknowns, the shading
+            labels = o.get("set_labels") or {}
+            for s in o.get("sets", []):
+                add(f"{i}:set:{s}", f"{s} halmaz", "halmaz", None, None, to_display(labels.get(s, s)), None, None)
+            if o.get("universe"):
+                add(f"{i}:universe", "alaphalmaz", "halmaz", None, None,
+                    to_display(o.get("universe_label", o["universe"])), None, None)
+            for code, entry in (o.get("regions") or {}).items():
+                text = entry.get("text") if isinstance(entry, dict) else entry
+                if text is None or not any(ch.isalpha() for ch in str(text)):
+                    continue                                    # numbers and elements are the given data
+                where = "∩".join(code) if code else "a halmazokon kívül"
+                add(f"{i}:region:{code}", f"{text} ({where})", "halmaz", None, None, to_display(text), None, None)
+            add(f"{i}:shade", "kitöltés", "halmaz", None, FILL_OF.get(o.get("fill_color", "red"), "piros"),
+                None, None, None)
+            continue
         hidden = o.get("show", True) is False
         if t not in SKIP:
             if "label" in o:
@@ -214,6 +231,28 @@ def rows(spec, gray_filled=None, dots=None):
                 add(f"{i}:edge:{a}{b}", f"{a}{b} (él)", "vonal", _line_look(sk, auto=True), ecol,
                     to_display(el[lk]) if lk else "", _label_colour(sk, ecol),
                     "másik oldal" if sk.get("label_flip") else "auto")
+    if axes:                                       # function figures: domain ends and axis marks
+        ids = {o.get("id"): i for i, o in enumerate(objs)}
+        seen = set()
+        for gid, x in axes.get("domain_ends", []):
+            i = ids.get(gid)
+            if i is None or (gid, mark_key(x)) in seen:
+                continue
+            seen.add((gid, mark_key(x)))
+            ds = (objs[i].get("domain_lines") or {}).get(mark_key(x)) or {}
+            add(f"{i}:dline:{mark_key(x)}", f"x = {mark_key(x).replace('.', ',')} ({gid} határa)", "határ",
+                "rejtett" if ds.get("show") is False else "látható", _colour(ds.get("role", "given")), None, None, None)
+        ai = next((i for i, o in enumerate(objs) if o.get("type") == "axes"), None)
+        if ai is not None:
+            marks = objs[ai].get("marks") or {}
+            for axis, val, default_colour in axes.get("marks", []):
+                key = f"{axis}:{mark_key(val)}"
+                m = marks.get(key) or {}
+                shown_val = mark_key(val).replace(".", ",")
+                add(f"{ai}:mark:{key}", f"{axis} = {shown_val}", "tengely",
+                    "rejtett" if m.get("tick") is False else "látható",
+                    HU_LABEL_COLOR.get(m.get("tick_color"), "fekete"),
+                    to_display(m.get("text", shown_val)), HU_LABEL_COLOR.get(m.get("label_color"), default_colour), None)
     if gray_filled is not None:                    # a black-and-white figure: black lines and labels, as seen
         for r in out:
             if r["Típus"] != "terület" and r["Szín"] is not None:
@@ -235,9 +274,13 @@ def _settle_label_colour(target, final, element_colour):
         target.pop("label_color", None)
 
 
-TABLES = [("pont", "Pontok", APPEAR_POINT, ["fekete", "piros", "zöld", "kék"], False),
+APPEAR_SHOWN = ["látható", "rejtett"]
+TABLES = [("halmaz", "Halmazábra", None, ["piros", "zöld", "kék", "szürke"], False),
+          ("pont", "Pontok", APPEAR_POINT, ["fekete", "piros", "zöld", "kék"], False),
           ("vonal", "Vonalak", APPEAR_LINE, ["fekete", "piros", "zöld", "kék"], True),
-          ("terület", "Területek", APPEAR_AREA, ["piros", "zöld", "kék", "szürke"], False)]
+          ("terület", "Területek", APPEAR_AREA, ["piros", "zöld", "kék", "szürke"], False),
+          ("határ", "Határvonalak", APPEAR_SHOWN, ["fekete", "piros", "zöld", "kék"], False),
+          ("tengely", "Tengelypontok", APPEAR_SHOWN, ["fekete", "piros", "zöld", "kék"], False)]
 TABLE_COLUMNS = ["Elem", "Megjelenés", "Szín", "Felirat", "Felirat színe"]
 
 
@@ -246,7 +289,7 @@ DISPLAY = {"pöttyel": "● pöttyel", "pötty nélkül": "○ pötty nélkül",
            "normál": "━ normál", "szaggatott": "┅ szaggatott", "vékony": "─ vékony",
            BY_VISIBILITY: "⋯ " + BY_VISIBILITY,
            "kitöltéssel": "■ kitöltéssel", "kitöltés nélkül": "□ kitöltés nélkül",
-           "rejtett": "⊘ rejtett",
+           "rejtett": "⊘ rejtett", "látható": "◉ látható",
            "fekete": "⬛ fekete", "piros": "🟥 piros", "zöld": "🟩 zöld", "kék": "🟦 kék", "szürke": "⬜️ szürke"}
 
 
@@ -265,7 +308,9 @@ def merge(rows_, edited):
     by_k = {r["_k"]: dict(r) for r in rows_}
     for k, cells in edited.items():
         if k in by_k:
-            by_k[k].update({c: v for c, v in cells.items() if c in COLUMNS})
+            # an empty cell comes back from the table as NaN (a float): it means "nothing"
+            by_k[k].update({c: (None if isinstance(v, float) and v != v else v)
+                            for c, v in cells.items() if c in COLUMNS})
     return [by_k[r["_k"]] for r in rows_]
 
 
@@ -291,6 +336,73 @@ def apply(spec, before, after, explicit=False):
 
         def changed(col):
             return old[col] is not None and r.get(col) is not None and r[col] != old[col]
+        if kind in ("határ", "tengely"):
+            parts = k.split(":")
+            o = new["objects"][int(parts[0])]
+            if kind == "határ":                                 # a domain-end line: shown or hidden, colour
+                d = o.setdefault("domain_lines", {}).setdefault(parts[2], {})
+                if changed("Megjelenés") and r["Megjelenés"] in APPEAR_SHOWN:
+                    d["show"] = r["Megjelenés"] == "látható"
+                    changes.append(f"{name}: {r['Megjelenés']}")
+                if changed("Szín") and r["Szín"] in LABEL_COLOURS:
+                    d["role"] = _role_of(r["Szín"]) if r["Szín"] != "fekete" else "auxiliary"
+                    changes.append(f"{name}: {r['Szín']}")
+                if d.get("role") == "auxiliary":
+                    d.pop("role")
+                if d.get("show") is True:
+                    d.pop("show")
+                if not d:
+                    o["domain_lines"].pop(parts[2])
+                if not o["domain_lines"]:
+                    o.pop("domain_lines")
+            else:                                               # an axis mark: its tick and its label
+                key = ":".join(parts[2:])
+                m = o.setdefault("marks", {}).setdefault(key, {})
+                if changed("Megjelenés") and r["Megjelenés"] in APPEAR_SHOWN:
+                    m["tick"] = r["Megjelenés"] == "látható"
+                    changes.append(f"{name}: jelölés {r['Megjelenés']}")
+                if changed("Szín") and r["Szín"] in LABEL_COLOURS:
+                    m["tick_color"] = LABEL_COLOR_OF[r["Szín"]]
+                    changes.append(f"{name}: jelölés {r['Szín']}")
+                text = (r.get("Felirat") or "").strip()
+                if text != (old.get("Felirat") or "").strip():
+                    m["text"] = from_display(text)
+                    changes.append(f"{name}: felirat {'„' + text + '”' if text else 'nélkül'}")
+                if changed("Felirat színe") and r["Felirat színe"] in LABEL_COLOURS:
+                    m["label_color"] = LABEL_COLOR_OF[r["Felirat színe"]]
+                    changes.append(f"{name}: felirat {r['Felirat színe']}")
+                if m.get("tick") is True:
+                    m.pop("tick")
+                if not m:
+                    o["marks"].pop(key)
+                if not o["marks"]:
+                    o.pop("marks")
+            continue
+        if kind == "halmaz":                                    # a set figure's names, unknowns, shading
+            parts = k.split(":")
+            o = new["objects"][int(parts[0])]
+            text = (r.get("Felirat") or "").strip()
+            if old["Felirat"] is not None and text != (old["Felirat"] or "").strip():
+                value = from_display(text)
+                if parts[1] == "set":
+                    o.setdefault("set_labels", {})[parts[2]] = value
+                elif parts[1] == "universe":
+                    o["universe_label"] = value
+                elif parts[1] == "region":
+                    code = parts[2] if len(parts) > 2 else ""
+                    entry = o["regions"][code]
+                    if isinstance(entry, dict):
+                        entry["text"] = value
+                    else:
+                        o["regions"][code] = value
+                changes.append(f"{name}: felirat {'„' + text + '”' if text else 'nélkül'}")
+            if parts[1] == "shade" and changed("Szín") and r["Szín"] in FILL_NAME:
+                if r["Szín"] == "piros":
+                    o.pop("fill_color", None)
+                else:
+                    o["fill_color"] = FILL_NAME[r["Szín"]]
+                changes.append(f"kitöltés: {r['Szín']}")
+            continue
         look = r.get("Megjelenés")
         valid = {"pont": APPEAR_POINT, "vonal": APPEAR_LINE, "terület": APPEAR_AREA}[kind]
         look_changed = changed("Megjelenés") and look in valid
@@ -463,6 +575,30 @@ def apply(spec, before, after, explicit=False):
             if k.startswith(f"{i}:side:") and r.get("Megjelenés") == "rejtett":
                 o.setdefault("sides", {}).setdefault(k.split(":")[2], {})["show"] = False
     return new, changes
+
+
+def mark_key(v):
+    v = float(v)
+    return str(int(round(v))) if abs(v - round(v)) < 1e-9 else f"{v:g}"
+
+
+def axis_info(spec, style):
+    """What a function figure puts on its axes, as the renderer draws it: the numbered marks (with their
+    default label colour) and the domain-end lines. Drawn once to a scratch file."""
+    import tempfile
+    try:
+        import render as _render
+        from engine import process_spec
+        with tempfile.TemporaryDirectory() as tmp:
+            process_spec(spec, style, os.path.join(tmp, "a"), human=True)
+        drawn = dict(_render.LAST_DRAWN)
+    except Exception:            # noqa: BLE001 - then no axis tables
+        return {"marks": [], "domain_ends": []}
+    roles = style["roles"]
+    by_hex = {roles[r]["color"].lower(): name for r, name in (("highlight", "piros"), ("highlight_green", "zöld"),
+                                                               ("highlight_blue", "kék"))}
+    marks = [(axis, val, by_hex.get(str(col).lower(), "fekete") if col else "fekete") for axis, val, col in drawn["marks"]]
+    return {"marks": marks, "domain_ends": drawn["domain_ends"]}
 
 
 def dots_of(spec, style):

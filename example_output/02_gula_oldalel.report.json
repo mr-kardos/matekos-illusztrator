@@ -54,10 +54,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "out3d/02_gula_oldalel.png",
-    "out3d/02_gula_oldalel.svg"
+    "/tmp/all3/02_gula_oldalel.png",
+    "/tmp/all3/02_gula_oldalel.svg"
   ]
 }

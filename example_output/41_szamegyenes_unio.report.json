@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "interval",
+        "interval": "M1",
+        "ends": [
+          "-inf",
+          -2
+        ]
+      },
+      "ok": true,
+      "actual": -2.0,
+      "expected": -2.0
+    },
+    {
+      "check": {
+        "type": "interval",
+        "interval": "M2",
+        "ends": [
+          2,
+          "inf"
+        ]
+      },
+      "ok": true,
+      "actual": Infinity,
+      "expected": Infinity
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "/tmp/allex/41_szamegyenes_unio.png",
+    "/tmp/allex/41_szamegyenes_unio.svg"
+  ]
+}

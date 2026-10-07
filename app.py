@@ -23,18 +23,43 @@ from types import SimpleNamespace
 
 import streamlit as st
 
-import store as _store
-from billing import balance
-from fields import FIELD_HELP, FIELDS
-from pipeline_core import edit_figure, illustrate_task, load_config
+
+def _reload_changed_modules():
+    """After an update is pushed, the server reruns this page but keeps the program's own modules in
+    memory in their old version until a restart; a new page calling a new function of an old module then
+    fails. So: if any of them changed on disk since it was loaded, reload them all (in dependency order)."""
+    import importlib
+    import sys
+    here = os.path.dirname(os.path.abspath(__file__))
+    order = ["expr", "geometry", "constraints", "fields", "render", "venn", "solid", "engine", "store", "editor",
+             "billing", "llm_providers", "pipeline_core"]
+    seen = getattr(sys, "_mi_module_mtimes", {})
+    stamps = {m: os.path.getmtime(os.path.join(here, m + ".py")) for m in order
+              if os.path.exists(os.path.join(here, m + ".py"))}
+    stale = [m for m in order if m in sys.modules and m in seen and stamps.get(m) != seen[m]]
+    if stale:
+        for m in order:
+            if m in sys.modules:
+                importlib.reload(sys.modules[m])
+        st.session_state.pop("store", None)            # built from the old module
+    sys._mi_module_mtimes = stamps
+
+
+_reload_changed_modules()
+
+import store as _store                                  # noqa: E402
+from billing import balance                             # noqa: E402
+from fields import FIELD_HELP, FIELDS                   # noqa: E402
+from pipeline_core import edit_figure, illustrate_task, load_config   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "results", "web")
 NAME = "abra"
 RED = "#DA291C"
-FIELD_ORDER = ["geometry", "3d", "functions", "graphs", "sets"]
+FIELD_ORDER = ["geometry", "3d", "functions", "numberline", "graphs", "sets"]
 FIELD_ICON = {"geometry": ":material/change_history:", "3d": ":material/deployed_code:",
-              "functions": ":material/show_chart:", "graphs": ":material/hub:", "sets": ":material/join_inner:"}
+              "functions": ":material/show_chart:", "numberline": ":material/linear_scale:",
+              "graphs": ":material/hub:", "sets": ":material/join_inner:"}
 
 st.set_page_config(page_title="Matekos Illusztrátor", page_icon=":material/functions:", layout="wide")
 
@@ -422,14 +447,13 @@ def header():
                             f'<div class="lbl">elérhető kreditek</div></div>', unsafe_allow_html=True)
             with help_col:
                 with st.popover("?", help="Mit jelent ez a szám?"):
-                    avg = average_cost()
+                    # a fixed, stated cost per figure (config: figure_cost_usd), not recomputed on every load
+                    per_figure = float(load_config().get("figure_cost_usd", 0.06))
                     since = info["since"] if info else "–"
-                    src = ("a szervezet számlázott költségei alapján" if info and info["source"] == "admin"
-                           else "az ábrakészítő saját naplói alapján (becslés)")
                     st.markdown(
-                        f"**Ez a teljes szervezet számára elérhető kreditösszeg**, {src}.\n\n"
+                        "**Ez a teljes szervezet számára elérhető kreditösszeg.**\n\n"
                         f"Utolsó kreditfeltöltés: **{since.replace('-', '.')}.**\n\n"
-                        f"Egy ábra elkészítése átlagosan kb. **{md_money(money4(avg) if avg else '$0,10')}**; "
+                        f"Egy ábra elkészítése átlagosan kb. **{md_money(money(per_figure))}**; "
                         "egy módosítás ennél jóval kevesebb.\n\n"
                         "A pontos egyenleg a Claude Console Billing oldalán látható.")
 
@@ -841,8 +865,10 @@ def restyle_panel(folder):
     sig = hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
     rkey = f"ed_rows_{folder}_{sig}"
     if rkey not in st.session_state:
+        has_axes = any(o.get("type") in ("axes", "graph") for o in spec.get("objects", []))
         st.session_state[rkey] = editor.rows(spec, gray_filled=gray_fills(folder, spec) if gray else None,
-                                             dots=editor.dots_of(spec, style_for("white", "color")))
+                                             dots=editor.dots_of(spec, style_for("white", "color")),
+                                             axes=editor.axis_info(spec, style_for("white", "color")) if has_axes else None)
     st.session_state[f"ed_rkey_{folder}"] = rkey             # which table belongs to the figure now
     rows = st.session_state[rkey]
     if not rows:
@@ -855,8 +881,10 @@ def restyle_panel(folder):
         part = editor.split(rows)[kind]
         if not part:
             continue
-        cols = editor.TABLE_COLUMNS + (["Felirat helye"] if with_side else [])
-        looks = [x for x in looks if x != editor.BY_VISIBILITY or has_edges]
+        cols = (["Elem", "Felirat", "Szín"] if kind == "halmaz"
+                else ["Elem", "Megjelenés", "Szín"] if kind == "határ"
+                else editor.TABLE_COLUMNS + (["Felirat helye"] if with_side else []))
+        looks = [x for x in (looks or []) if x != editor.BY_VISIBILITY or has_edges]
         df = pd.DataFrame(part, columns=["_k"] + cols).set_index("_k")[cols]
         st.markdown(f"**{title}**")
         config = {
@@ -866,13 +894,30 @@ def restyle_panel(folder):
                 "vonal": "Normál, szaggatott vagy vékony vonal; rejtett: nem látszik. Takarás szerint: a test "
                          "takarásban lévő élei szaggatottak.",
                 "terület": "Kitöltéssel vagy anélkül. A terület teljes elrejtéséhez: kitöltés nélkül, töröld a "
-                           "nevét, és rejtsd el az oldalait a Vonalak között."}[kind]),
+                           "nevét, és rejtsd el az oldalait a Vonalak között."}.get(kind, "")),
             "Szín": sel("Szín", options=colours, format_func=editor.shown,
                         help="Az elem színe: a pötty, a vonal, illetve a kitöltés színe."),
             "Felirat": st.column_config.TextColumn("Felirat", help="Üresen hagyva nincs felirat. Görög betűk "
                                                    "írhatók közvetlenül (α, β, δ); „(érték)” a szög mért értéke."),
             "Felirat színe": sel("Felirat színe", options=editor.LABEL_COLOURS, format_func=editor.shown),
         }
+        if kind == "határ":
+            config = {"Elem": config["Elem"],
+                      "Megjelenés": sel("Megjelenés", options=looks, format_func=editor.shown,
+                                        help="Az értelmezési tartomány végén álló szaggatott függőleges vonal."),
+                      "Szín": sel("Szín", options=colours, format_func=editor.shown)}
+        if kind == "tengely":
+            config["Megjelenés"] = sel("Jelölés", options=looks, format_func=editor.shown,
+                                       help="A kiemelt szám jelölése a tengelyen (a rövid vonás).")
+            config["Szín"] = sel("Jelölés színe", options=colours, format_func=editor.shown)
+            config["Felirat"] = st.column_config.TextColumn("Felirat", help="A szám a tengely mellett; üresen "
+                                                            "hagyva nem látszik.")
+        if kind == "halmaz":
+            config = {"Elem": config["Elem"],
+                      "Felirat": st.column_config.TextColumn("Felirat", help="A halmazok neve, az alaphalmaz neve és "
+                                                             "az ismeretlenek jele; üresen hagyva nem látszik."),
+                      "Szín": sel("Szín", options=colours, format_func=editor.shown,
+                                  help="A kiemelt (satírozott) halmaz kitöltésének színe.")}
         if with_side:
             config["Felirat helye"] = sel("Felirat helye", options=editor.SIDES,
                                           help="Egyenes vonalaknál: a felirat a vonal másik oldalára kerül.")
@@ -1074,6 +1119,47 @@ def figure_image(folder, row=None):
             pass
     png = os.path.join(RESULTS, folder, rel)
     return png if os.path.exists(png) else None
+
+
+def admin_ok():
+    """The Benchmark page needs the admin password (ADMIN_PASSWORD). Remembered like the login: a token
+    in the address, signed with the admin password (changing it locks everyone out again). Without any
+    password set (local use) the page is open; online without ADMIN_PASSWORD it stays locked."""
+    import hmac
+    admin_pw = setting("ADMIN_PASSWORD")
+    if not admin_pw:
+        if not setting("APP_PASSWORD"):
+            return True                                    # local use without passwords
+        st.subheader("Benchmark")
+        st.info("A Benchmark oldal admin jelszóval védett. Állítsd be az ADMIN_PASSWORD titkot az alkalmazás "
+                "beállításaiban (Settings → Secrets).")
+        return False
+    if st.session_state.get("admin"):
+        return True
+    bid = (st.query_params.get("t", "").split(".", 1)[0]) or "helyi"
+    sig = _sign("admin:" + bid, admin_pw)
+    if hmac.compare_digest(st.query_params.get("adm", ""), sig):
+        st.session_state["admin"] = True
+        return True
+    import time as _time
+    fails = _failed_logins()
+    now = _time.time()
+    fails[:] = [t_ for t_ in fails if now - t_ < 600]
+    st.subheader("Benchmark")
+    if len(fails) >= 8:
+        st.error("Túl sok sikertelen belépési kísérlet. Próbáld újra néhány perc múlva.")
+        return False
+    with st.form("admin_login"):
+        entered = st.text_input("Admin jelszó", type="password", key="admin_pw")
+        ok = st.form_submit_button("Belépés", type="primary")
+    if ok:
+        if hmac.compare_digest(entered.encode(), admin_pw.encode()):
+            st.session_state["admin"] = True
+            st.query_params["adm"] = sig
+            st.rerun()
+        fails.append(now)
+        st.error("Hibás admin jelszó.")
+    return False
 
 
 def bench_page():
@@ -1377,7 +1463,12 @@ if st.session_state.get("page") == "library":
     library()
     st.stop()
 if st.session_state.get("page") == "bench":
-    bench_page()
+    if admin_ok():
+        bench_page()
+    else:
+        if st.button("Vissza", icon=":material/arrow_back:", key="bench_locked_back"):
+            st.session_state["page"] = "main"
+            st.rerun()
     st.stop()
 
 category_bar()

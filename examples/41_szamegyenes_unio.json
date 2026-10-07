@@ -1,0 +1,66 @@
+{
+  "task": "Oldja meg a valós számok halmazán: x² ≥ 4.",
+  "solution": "x² ≥ 4 ⇔ |x| ≥ 2 ⇔ x ≤ −2 vagy x ≥ 2. A megoldáshalmaz: ]−∞; −2] ∪ [2; ∞[.",
+  "color_plan": "the solution set is one result made of two intervals: both red, on the same level; the ends −2 and 2 belong to it (filled dots); the row labelled M once (one label per row)",
+  "objects": [
+    {
+      "type": "axes",
+      "numberline": true,
+      "window": [
+        -5,
+        5,
+        0,
+        0
+      ],
+      "tick": 1
+    },
+    {
+      "id": "M1",
+      "type": "interval",
+      "ends": [
+        "-inf",
+        -2
+      ],
+      "closed": [
+        false,
+        true
+      ],
+      "level": 1,
+      "role": "highlight",
+      "label": "M"
+    },
+    {
+      "id": "M2",
+      "type": "interval",
+      "ends": [
+        2,
+        "inf"
+      ],
+      "closed": [
+        true,
+        false
+      ],
+      "level": 1,
+      "role": "highlight"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "interval",
+      "interval": "M1",
+      "ends": [
+        "-inf",
+        -2
+      ]
+    },
+    {
+      "type": "interval",
+      "interval": "M2",
+      "ends": [
+        2,
+        "inf"
+      ]
+    }
+  ]
+}

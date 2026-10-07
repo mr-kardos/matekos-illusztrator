@@ -88,7 +88,8 @@
     "examples/15_parabola_egyenes_terulet.json",
     "examples/20_emblema_szakaszos_fuggveny.json",
     "examples/21_parameteres_harmadfoku.json",
-    "examples/26_minimum_nyilt_intervallum.json"
+    "examples/26_minimum_nyilt_intervallum.json",
+    "examples/42_szinusz_pi_tengely.json"
   ],
   "examples_sets": [
     "examples/34_halmaz_nyelvek.json",
@@ -112,5 +113,13 @@
     "cleanup_at": 0.9,
     "cleanup_to": 0.8,
     "_note": "Supabase free plan: 1 GB of file storage. Above cleanup_at of the quota the oldest conversations are deleted until usage is below cleanup_to (benchmark figures are kept)."
-  }
+  },
+  "figure_cost_usd": 0.06,
+  "_figure_cost_note": "the cost per figure stated in the credit info popover",
+  "examples_numberline": [
+    "examples/40_szamegyenes_egy_intervallum.json",
+    "examples/41_szamegyenes_unio.json",
+    "examples/39_szamegyenes_intervallumok.json",
+    "examples/43_szamegyenes_pontok.json"
+  ]
 }

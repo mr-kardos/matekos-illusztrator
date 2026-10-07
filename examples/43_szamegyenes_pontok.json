@@ -1,0 +1,60 @@
+{
+  "task": "Oldja meg: x² = 4, ha x ≠ 1.",
+  "solution": "x² = 4 ⇔ x = −2 vagy x = 2.",
+  "color_plan": "two rows counted backwards from the result: the condition green (an excluded number: hollow circle), the solution set {−2; 2} red, as single points; each row labelled in line with it, the final one M",
+  "objects": [
+    {
+      "type": "axes",
+      "numberline": true,
+      "window": [
+        -4,
+        4,
+        0,
+        0
+      ],
+      "tick": 1
+    },
+    {
+      "id": "D",
+      "type": "number_points",
+      "values": [
+        1
+      ],
+      "closed": [
+        false
+      ],
+      "level": 1,
+      "role": "highlight_green",
+      "label": "x \\ne 1"
+    },
+    {
+      "id": "M",
+      "type": "number_points",
+      "values": [
+        -2,
+        2
+      ],
+      "level": 2,
+      "role": "highlight",
+      "label": "M"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "number_points",
+      "of_points": "M",
+      "values": [
+        -2,
+        2
+      ]
+    },
+    {
+      "type": "number_points",
+      "of_points": "D",
+      "values": [
+        1
+      ]
+    }
+  ]
+}

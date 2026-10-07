@@ -66,6 +66,12 @@ def _clip(p, d, box, ray=False):
     return None if tmin >= tmax else (p + tmin * d, p + tmax * d)
 
 
+def mark_key(v):
+    """How an axis value is named in "marks" and "domain_lines": -5, 2.5 (no trailing zeros)."""
+    v = float(v)
+    return str(int(round(v))) if abs(v - round(v)) < 1e-9 else f"{v:g}"
+
+
 def _unit(v):
     n = float(np.hypot(*v))
     return v / n if n > 1e-15 else v
@@ -123,6 +129,11 @@ def tex(label, style):
     # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
     s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign
+    # inequality signs in every spelling: \le, \ge, ≤, ≥, ≠ (the formula engine knows \leq, \geq, \neq)
+    s = re.sub(r"\\le(?![a-zA-Z])", r"\\leq", s)
+    s = re.sub(r"\\ge(?![a-zA-Z])", r"\\geq", s)
+    s = re.sub(r"\\ne(?![a-zA-Z])", r"\\neq", s)
+    s = s.replace("≤", r"\leq ").replace("≥", r"\geq ").replace("≠", r"\neq ")
     s = re.sub(r"(\d),(\d)", r"\1{,}\2", s)         # a decimal comma typed directly: no punctuation space
     if " " in s.strip() and "\\" not in s:
         # words typed with spaces (e.g. "12 cm" in the editor): words upright, spaces kept
@@ -143,8 +154,66 @@ def tex(label, style):
     if style["labels"].get("paren_family"):        # slimmer, taller brackets from a second font (via \mathsf)
         s = s.replace("(", r"\mathsf{(}").replace(")", r"\mathsf{)}")
     s = re.sub(r"(\\;=\\;)-", r"\1{-}", s)            # "p = -3": a sign, not a subtraction
+    if style["labels"].get("paren_family"):
+        s = symbols_font(s)
     s = s.replace(r"\frac", r"\dfrac")
     return s
+
+
+_AUTO = {"=", "<", ">", ":"}                         # the formula engine spaces these itself, also in another font
+_SPACED = {"+": "+", "-": "−", r"\cdot": "·", r"\times": "×", r"\div": "÷", r"\pm": "±", r"\mp": "∓",
+           r"\neq": "≠", r"\leq": "≤", r"\geq": "≥", r"\approx": "≈"}
+_OPENERS = {None, "{", r"\mathsf{(}", "^", "_", "=", "<", ">", ":", r"\;", r"\:", r"\,", "{;}", r"\!"} | set(_SPACED)
+
+
+def symbols_font(s):
+    """Every operator, relation sign and parenthesis from the symbol font (labels.paren_family, via \\mathsf),
+    evenly spaced: a medium space around operations and relations, none around a sign (a minus or plus at
+    the start, after an opening bracket, a relation or an operation), none in exponents and indices."""
+    toks = re.findall(r"\\mathsf\{[()]\}|\\[a-zA-Z]+|\\[^a-zA-Z]|\{-\}|.", s)
+    out, prev, depth, script_depths = [], None, 0, []
+    pending_script = False
+    for tok in toks:
+        if tok == " ":
+            out.append(tok)
+            continue
+        if tok in ("^", "_"):
+            pending_script = True
+            out.append(tok)
+            prev = tok
+            continue
+        if tok == "{":
+            depth += 1
+            if pending_script:
+                script_depths.append(depth)
+            pending_script = False
+            out.append(tok)
+            prev = tok
+            continue
+        pending_script = False
+        if tok == "}":
+            if script_depths and script_depths[-1] == depth:
+                script_depths.pop()
+            depth -= 1
+            out.append(tok)
+            prev = tok
+            continue
+        in_script = bool(script_depths)
+        if tok == "{-}":                                   # already marked as a sign
+            out.append(r"{\mathsf{−}}")
+        elif tok in ("-", "+") and (prev in _OPENERS or in_script):
+            out.append("{\\mathsf{" + _SPACED[tok] + "}}")  # a sign, or inside an exponent: no space
+        elif tok in _SPACED:
+            sym = "\\mathsf{" + _SPACED[tok] + "}"
+            out.append(sym if in_script else r"\:" + sym + r"\:")
+        elif tok in _AUTO:
+            out.append("\\mathsf{" + tok + "}")
+        elif tok == "/":
+            out.append(r"\mathsf{/}")
+        else:
+            out.append(tok)
+        prev = tok
+    return "".join(out)
 
 def is_polygon_angle(sc, o):
     """True if the angle is an interior angle of a drawn polygon (both arms are sides).
@@ -225,6 +294,8 @@ class Renderer:
         self.sc, self.st, self.scale = sc, style, scale
         self.gray = bool(style["canvas"].get("grayscale"))
         self.join_lines = []    # straight solid lines, for sharp corners where they meet
+        self.marks_drawn = []   # (axis, value, default label colour) of the numbered axis marks
+        self.domain_ends_drawn = []   # (graph id, x) of the domain-end lines
         self.fill_colors = []   # (matplotlib Path, colour) of every fill, for the labels' halo
         self.ysc = 1.0
         self.font = style["font"]["size_pt"]
@@ -240,11 +311,15 @@ class Renderer:
             rs["linewidth"] = self.st["lines"]["thin_pt"]
         if obj.get("dashed"):
             rs["linestyle"] = (0, tuple(self.st["roles"]["auxiliary"]["dash_pt"]))
+            if self.sc.graphs:                         # function figures: dashed lines are thin
+                rs["linewidth"] = self.st["lines"]["thin_pt"]
         return rs
 
     def role(self, name):
         r = self.st["roles"][name]
         lw = self.st["lines"][r["weight"] + "_pt"]
+        if getattr(self.sc, "graphs", None) and r.get("linestyle", "solid") != "solid":
+            lw = self.st["lines"]["thin_pt"]           # function figures: dashed lines are thin
         ls = "solid" if r.get("linestyle", "solid") == "solid" else (0, tuple(r["dash_pt"]))
         return {"color": r["color"], "linewidth": lw, "linestyle": ls,
                 "color_on_fill": r.get("color_on_fill", r["color"])}
@@ -359,6 +434,9 @@ class Renderer:
         for path, color in reversed(self.fill_colors):
             if path.contains_point(x):
                 return color
+        for g, colour in getattr(self, "shade_colours", []):      # Venn shading, in its own colour
+            if g.contains(_ShPoint(x[0], x[1])):
+                return colour
         if any(g.contains(_ShPoint(x[0], x[1])) for g in getattr(self, "fill_shapes", [])):
             return self.fill_hex("red")
         return None
@@ -424,10 +502,24 @@ class Renderer:
                 if sc.visible(lid):
                     pts += list(L["draw"])
         self.window = None
-        if sc.axes is not None and "window" in sc.axes:
+        xtick = sc.axes.get("tick", 1) if sc.axes is not None else 1
+        xtick = float(xtick.get("x", 1) if isinstance(xtick, dict) else xtick)
+        self.interval_step = st["interval"]["spacing"] * xtick       # the height between interval levels
+        if sc.intervals and sc.axes is not None and "window" in sc.axes:
+            # rows far enough apart for a label in line with each (about two text heights), estimated from
+            # the drawing's scale: the window's width across the canvas
+            w_ = [float(v) for v in sc.axes["window"]]
+            per_pt = (w_[1] - w_[0]) * 1.2 / (st["canvas"]["width_cm"] / 2.54 * 72)
+            self.interval_step = max(self.interval_step, 1.7 * self.font * self.scale * per_pt)
+        levels = max((int(o.get("level", 1)) for o in sc.intervals), default=0)
+        if sc.axes is not None and sc.axes.get("numberline") and "window" in sc.axes:
+            w = [float(v) for v in sc.axes["window"]]
+            self.window = (w[0], w[1], -0.9 * self.interval_step, (levels + 0.9) * self.interval_step)
+        elif sc.axes is not None and "window" in sc.axes:
             w = [float(v) for v in sc.axes["window"]]
             w[2], w[3] = w[2] * self.ysc, w[3] * self.ysc
-            self.window = (min(w[0], 0), max(w[1], 0), min(w[2], 0), max(w[3], 0))
+            self.window = (min(w[0], 0), max(w[1], 0), min(w[2], 0), max(w[3], max(0, (levels + 0.6) * self.interval_step)))
+        if self.window is not None:
             pts += [np.array([self.window[0], self.window[2]]), np.array([self.window[1], self.window[3]])]
         self.graph_paths = {gid: self._sample_graph(gid) for gid in sc.graphs}
         for gid, paths in self.graph_paths.items():
@@ -562,6 +654,99 @@ class Renderer:
                 self.queue.append((3, self._graph_label, (obj, paths, rs["color"])))
             self._domain_ends(gid)
 
+    def _interval_end_xs(self):
+        from geometry import interval_end
+        out = []
+        for o in self.sc.intervals:
+            if not self.sc.visible(o.get("id", "")) and o.get("id"):
+                continue
+            values = [float(v) for v in o["values"]] if o["type"] == "number_points" else \
+                [interval_end(o["ends"][0]), interval_end(o["ends"][1])]
+            for v in values:
+                if math.isfinite(v):
+                    v = int(round(v)) if abs(v - round(v)) < 1e-9 else round(v, 6)
+                    if v not in out:
+                        out.append(v)
+        return out
+
+    def draw_intervals(self):
+        """Intervals and single points slightly above the x axis, one level each: an interval's segment in
+        its colour, a filled dot at an end that belongs to it, a hollow one at an end that does not, none at
+        an infinite end (the segment runs to the edge); single points as dots only; a thin dashed line from
+        the axis up to each finite end. Every row's label (what it represents; M for the final solution)
+        goes in line with the row: to its right, to its left, or in a gap between its pieces."""
+        from geometry import interval_end
+        if not self.sc.intervals:
+            return
+        st, k = self.st, self.k
+        x0, x1 = self.axes_ext[0], self.axes_ext[1]
+        L = st["axes"]["arrow_length_pt"] * k
+        dash = (0, tuple(st["roles"]["auxiliary"]["dash_pt"]))
+        d_pt = st["point"]["diameter_pt"] * 1.25
+        shown = [o for o in self.sc.intervals if o.get("show", True) is not False]
+        rows = {}                                      # level -> [(left, right, left finite, right finite, obj)]
+        tops = {}                                      # the highest piece at each finite end
+        for o in shown:
+            y = int(o.get("level", 1)) * self.interval_step
+            if o["type"] == "number_points":
+                for v in o["values"]:
+                    v = float(v)
+                    rows.setdefault(y, []).append((v, v, True, True, o))
+                    tops[round(v, 9)] = max(tops.get(round(v, 9), 0), y)
+            else:
+                a, b = interval_end(o["ends"][0]), interval_end(o["ends"][1])
+                xa = a if math.isfinite(a) else x0 + 0.3 * L
+                xb = b if math.isfinite(b) else x1 - 1.6 * L
+                rows.setdefault(y, []).append((xa, xb, math.isfinite(a), math.isfinite(b), o))
+                for v in (a, b):
+                    if math.isfinite(v):
+                        tops[round(v, 9)] = max(tops.get(round(v, 9), 0), y)
+        aux = dict(self.role("auxiliary"), linewidth=st["lines"]["thin_pt"], linestyle=dash)
+        for v, y in tops.items():
+            self._line(np.array([v, 0.0]), np.array([v, y]), dict(aux), z=2.4, join=False)
+
+        def dot(v, y, colour, filled):
+            self.ax.plot(v, y, "o", markersize=d_pt, zorder=6, color=colour,
+                         markerfacecolor=colour if filled else st["canvas"]["background"],
+                         markeredgecolor=colour, markeredgewidth=st["lines"]["primary_pt"])
+            self.obstacles.append(("point", np.array([v, y]), d_pt / 2 * k))
+        for o in shown:
+            rs = self.role(o.get("role", "highlight"))
+            y = int(o.get("level", 1)) * self.interval_step
+            if o["type"] == "number_points":
+                closed = o.get("closed") or [True] * len(o["values"])
+                for v, inc in zip(o["values"], closed):
+                    dot(float(v), y, rs["color"], inc)
+                continue
+            a, b = interval_end(o["ends"][0]), interval_end(o["ends"][1])
+            xa = a if math.isfinite(a) else x0 + 0.3 * L
+            xb = b if math.isfinite(b) else x1 - 1.6 * L
+            self._line(np.array([xa, y]), np.array([xb, y]), dict(rs, linestyle="solid"), z=3.5, join=False)
+            closed = o.get("closed", [True, True])
+            for v, inc in ((a, closed[0]), (b, closed[1])):
+                if math.isfinite(v):
+                    dot(v, y, rs["color"], inc)
+        gap = 1.2 * st["labels"]["point_gap_pt"] * k + d_pt / 2 * k
+        for y, pieces in rows.items():
+            owner = next((p[4] for p in pieces if p[4].get("label")), None)
+            if owner is None:
+                continue
+            pieces = sorted(pieces, key=lambda p: p[0])
+            cands = []
+            if pieces[-1][3]:                          # room after a finite right end
+                xr = pieces[-1][1]
+                cands.append((lambda hw, hh, xr=xr, y=y: np.array([xr + gap + hw, y]), 0))
+            if pieces[0][2]:                           # room before a finite left end
+                xl = pieces[0][0]
+                cands.append((lambda hw, hh, xl=xl, y=y: np.array([xl - gap - hw, y]), 1))
+            for (_, r1, _, f1, _), (l2, _, f2, _, _) in zip(pieces, pieces[1:]):   # in a gap of the row
+                if f1 and f2:
+                    cands.append((lambda hw, hh, r1=r1, l2=l2, y=y: np.array([(r1 + l2) / 2, y]), 2))
+            if not cands:                              # a row from edge to edge: just above it
+                cands.append((lambda hw, hh, y=y: np.array([(x0 + x1) / 2, y + hh + 3 * k]), 3))
+            self.queue.append((3, self._choose, (cands, owner["label"], f"row {owner.get('id')}", 1,
+                                                 self.label_color(self.lrole(owner, owner.get("role", "highlight"))))))
+
     def _graph_end_xs(self):
         out = []
         if self.window is None:
@@ -584,9 +769,18 @@ class Renderer:
         g = self.sc.graphs[gid]
         if not g["domain"] or self.window is None:
             return
-        rs = self.role("auxiliary")
+        styles = self.sc.objects.get(gid, {}).get("domain_lines") or {}
         for x in g["domain"]:
             if not (self.window[0] < x < self.window[1]) or abs(x) < 1e-12:   # x = 0 would repeat the y axis
+                continue
+            ds = styles.get(mark_key(x)) or {}
+            rs = self.role(ds.get("role", "auxiliary"))
+            if ds.get("role"):                            # a colour chosen in the editor: still dashed and thin
+                rs["linestyle"] = (0, tuple(self.st["roles"]["auxiliary"]["dash_pt"]))
+                rs["linewidth"] = self.st["lines"]["thin_pt"]
+            self.domain_ends_drawn.append((gid, x))           # for the editor (also the hidden ones)
+            if ds.get("show") is False:
+                self.domain_numbers.add(round(float(x), 9))
                 continue
             y = g["f"](x)
             if not (np.isfinite(y) and self.window[2] <= y <= self.window[3]):
@@ -705,8 +899,9 @@ class Renderer:
                         codes += [MPath.MOVETO] + [MPath.LINETO] * (len(xy) - 2) + [MPath.CLOSEPOLY]
                 path = MPath(verts, codes)
                 from matplotlib.patches import PathPatch
-                self.ax.add_patch(PathPatch(path, facecolor=self.fill_hex(v.get("fill_color", "red")), edgecolor="none",
-                                            zorder=0.5))
+                shade_colour = self.fill_hex(v.get("fill_color", "red"))
+                self.ax.add_patch(PathPatch(path, facecolor=shade_colour, edgecolor="none", zorder=0.5))
+                self.shade_colours = getattr(self, "shade_colours", []) + [(shade, shade_colour)]
                 self.fill_shapes = getattr(self, "fill_shapes", []) + [shade]
             rs = self.role("given")
             centres, rad = _venn.layout(v)
@@ -718,7 +913,8 @@ class Renderer:
                 corners = [np.array(p) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]
                 self._plot([p[0] for p in corners], [p[1] for p in corners], rs, 2)
                 self.obstacles += [("seg", a, b) for a, b in zip(corners, corners[1:])]
-                self.queue.append((0, self._venn_universe_label, (v["universe"],)))
+                if v.get("universe_label", v["universe"]):
+                    self.queue.append((0, self._venn_universe_label, (v.get("universe_label", v["universe"]),)))
             for i, s in enumerate(v["sets"]):
                 self.queue.append((0, self._venn_set_label, (v, s, i)))
             for code in _venn.region_codes(v["sets"]):
@@ -736,7 +932,9 @@ class Renderer:
         for j, da in enumerate((0, 12, -12, 24, -24)):
             d = _dir(base + da)
             cands.append((lambda hw, hh, d=d: c + d * (rad + gap + self._support(d, hw, hh)), j * 3))
-        self._choose(cands, s, f"set {s}", 2)
+        shown = (v.get("set_labels") or {}).get(s, s)         # a display name set in the editor
+        if shown:
+            self._choose(cands, shown, f"set {s}", 2)
 
     def _venn_universe_label(self, name):
         import venn as _venn
@@ -760,9 +958,53 @@ class Renderer:
                     cands.append((lambda hw, hh, q=q: q, ring * 2))
         color = self.label_color(role) if role else None
         t = str(text).replace("∅", r"\emptyset").replace(" ", "")
+        t = self._wrap_list(t, geom, p)
         self._choose(cands, t, "venn region", 2, color, raw=True)
 
+    def _wrap_list(self, t, geom, p):
+        """A list of elements ("1;3;5;7;9") wider than its region goes on several balanced lines, each
+        line but the last ending with its semicolon."""
+        from shapely.geometry import Point as _P
+        items = [x for x in t.split(";") if x]
+        if len(items) < 3:
+            return t
+        room = 2 * geom.boundary.distance(_P(*p)) * 0.9          # across the region at the label's point
+        width = 2 * self._measure(t)[0]
+        if width <= room:
+            return t
+        def split(n):
+            per = math.ceil(len(items) / n)
+            lines = [items[i:i + per] for i in range(0, len(items), per)]
+            return [";".join(line) + (";" if j < len(lines) - 1 else "") for j, line in enumerate(lines)]
+        # more lines until the widest one fits (two-digit numbers are wider than their count says)
+        n = max(2, math.ceil(width / max(room, 1e-9)))
+        lines = split(n)
+        while n < len(items) and max(2 * self._measure(line)[0] for line in lines) > room:
+            n += 1
+            lines = split(n)
+        return "\n".join(lines)
+
     # ------------------------------------------------------------ axes (rules 58-63)
+    def pi_axis(self):
+        """Trigonometric functions: the x axis in units of π (ticks every π/2, numbers as fractions of π).
+        Automatic when a graph uses sin, cos, tan or cot; axes "pi_units" decides explicitly."""
+        ax_spec = self.sc.axes or {}
+        if "pi_units" in ax_spec:
+            return bool(ax_spec["pi_units"])
+        return any(re.search(r"\b(sin|cos|tan|cot|ctg|tg)\s*\(", str(g.get("expr", ""))) for g in self.sc.graphs.values())
+
+    @staticmethod
+    def pi_label(v):
+        """A value as a multiple of π: π/2, -π, 3π/2, 2π (a decimal if it is not a simple multiple)."""
+        from fractions import Fraction
+        q = Fraction(v / math.pi).limit_denominator(12)
+        if abs(float(q) * math.pi - v) > 1e-6 or q.denominator not in (1, 2, 3, 4, 6, 12):
+            return f"{v:g}"
+        sign = "-" if q < 0 else ""
+        n, d = abs(q.numerator), q.denominator
+        top = "\\pi" if n == 1 else f"{n}\\pi"
+        return f"{sign}{top}" if d == 1 else f"{sign}\\frac{{{top}}}{{{d}}}"
+
     def draw_axes(self):
         ax_spec, st, k = self.sc.axes, self.st, self.k
         if ax_spec is None:
@@ -773,9 +1015,12 @@ class Renderer:
         L, hw = acfg["arrow_length_pt"] * k, acfg["arrow_width_pt"] / 2 * k
         tick_spec = ax_spec.get("tick", 1)
         tl = acfg["tick_length_pt"] / 2 * k
-        for axis in ("x", "y"):
+        for axis in (("x",) if ax_spec.get("numberline") else ("x", "y")):      # a number line: one axis
             e = np.array([1.0, 0.0]) if axis == "x" else np.array([0.0, 1.0])
             tick = tick_spec.get(axis, 1) if isinstance(tick_spec, dict) else tick_spec
+            pi_x = axis == "x" and self.pi_axis()
+            if pi_x:                                       # trigonometry: a tick every π/2
+                tick = math.pi / 2 * float(ax_spec.get("pi_tick", 1))
             sa = 1.0 if axis == "x" else self.ysc      # drawn length of one unit on this axis
             n = rot90(e)
             lo, hi = (x0, x1) if axis == "x" else (y0, y1)
@@ -796,17 +1041,38 @@ class Renderer:
             labels = ax_spec.get("labels", "auto" if acfg["numbers"] else [])
             if isinstance(labels, dict):            # per axis: {"x": [2], "y": [1]}
                 labels = labels.get(axis, [])
+            if labels != "auto":                    # values may be written as formulas: "pi/2", "sqrt(2)"
+                from expr import compile_expr
+                labels = [float(compile_expr(v)(0.0)) if isinstance(v, str) else v for v in labels]
+            given_x = isinstance(ax_spec.get("labels"), list) or \
+                (isinstance(ax_spec.get("labels"), dict) and "x" in ax_spec["labels"])
+            if pi_x and (labels == "auto" or not given_x):   # every multiple of π/2 in the window
+                labels = [m * math.pi / 2 for m in range(math.ceil(lo / (math.pi / 2)), math.floor((hi - 1.5 * L) / (math.pi / 2)) + 1)
+                          if m != 0]
+            if axis == "x" and self.sc.intervals:      # the intervals' ends get their numbers
+                labels = [] if labels == "auto" else list(labels)
+                labels += sorted(v for v in self._interval_end_xs()
+                                 if not any(abs(v - u) < 1e-6 * (1 + abs(u)) for u in labels))
             if axis == "x" and labels != "auto":
-                labels = list(labels) + sorted(v for v in self._graph_end_xs() if v not in labels)
+                labels = list(labels) + sorted(v for v in self._graph_end_xs()
+                                               if not any(abs(v - u) < 1e-6 * (1 + abs(u)) for u in labels))
             if labels == "auto":
                 # label one tick to show the scale: the first free positive tick, on the usual side
                 cand = [m * tick for m in range(1, int((hi - 1.5 * L) / sa / tick) + 1)]
                 cand += [-m * tick for m in range(1, int(-lo / sa / tick) + 1)]   # negatives only if no positive fits
                 self.queue.append((5, self._auto_tick_label, (cand, e, d, off, sa)))   # last: pick a free tick
             else:
+                marks = ax_spec.get("marks") or {}
                 for val in labels:
-                    self.queue.append((-1, self._fixed_label, (str(val), val * sa * e, d, off, True,
-                                                                self._axis_value_color(axis, val))))
+                    m = marks.get(f"{axis}:{mark_key(val)}") or {}          # set in the editor
+                    text = m.get("text", self.pi_label(val) if pi_x else str(val))
+                    color = (self.label_color(self.LABEL_ROLES[m["label_color"]]) if m.get("label_color") in self.LABEL_ROLES
+                             else self._axis_value_color(axis, val))
+                    tick_color = (self.role(self.LABEL_ROLES[m["tick_color"]])["color"]
+                                  if m.get("tick_color") in self.LABEL_ROLES else None)
+                    self.queue.append((-1, self._fixed_label, (text, val * sa * e, d, off, True, color, True,
+                                                                m.get("tick", True) is not False, tick_color)))
+                    self.marks_drawn.append((axis, val, self._axis_value_color(axis, val)))   # for the editor
             # axis names: x beneath the right arrowhead, y left of the upward arrowhead
             name_anchor = tip - 0.5 * L * e
             self.queue.append((-2, self._fixed_label, (axis, name_anchor, -n if axis == "x" else n, off,
@@ -839,7 +1105,10 @@ class Renderer:
             self._fixed_label(fmt(values[0]), values[0] * sa * e, d, off, True)
 
     def _axis_value_color(self, axis, val):
-        """An axis number that is the coordinate of a highlighted point takes that point's colour."""
+        """An axis number that is the coordinate of a highlighted point takes that point's colour (not in
+        function figures: there the axes' numbers and ticks are always black)."""
+        if self.sc.graphs:
+            return None
         found = set()
         for pid, P in self.sc.points.items():
             if not self.sc.visible(pid):
@@ -850,7 +1119,7 @@ class Renderer:
                 found.add(col)
         return found.pop() if len(found) == 1 else None
 
-    def _fixed_label(self, text, anchor, d, off, flip=False, color=None, number=True):
+    def _fixed_label(self, text, anchor, d, off, flip=False, color=None, number=True, tick=True, tick_color=None):
         """Number or name at a fixed place next to an axis. With flip, it may also go to the other
         side of the axis or beside its tick (e.g. next to a zero, where the curve crosses)."""
         e = np.array([abs(d[1]), abs(d[0])])       # along the axis
@@ -868,11 +1137,14 @@ class Renderer:
         if number:     # mark a numbered position with a longer tick across the axis
             acfg = self.st["axes"]
             tl = acfg["number_tick_length_pt"] / 2 * self.k
-            rs = {"color": acfg["color"], "linewidth": self.st["lines"][acfg["weight"] + "_pt"], "linestyle": "solid"}
-            self._plot([anchor[0] - tl * d[0], anchor[0] + tl * d[0]], [anchor[1] - tl * d[1], anchor[1] + tl * d[1]],
-                       rs, 1.3)
+            rs = {"color": tick_color or acfg["color"], "linewidth": self.st["lines"][acfg["weight"] + "_pt"],
+                  "linestyle": "solid"}
+            if tick:
+                self._plot([anchor[0] - tl * d[0], anchor[0] + tl * d[0]], [anchor[1] - tl * d[1], anchor[1] + tl * d[1]],
+                           rs, 1.3, join=False)
             off = off + (acfg["number_tick_length_pt"] - acfg["tick_length_pt"]) / 2 * self.k
-        self._choose(cands if flip else cands[:1], text, f"axis label {text}", 1, color)
+        if text:
+            self._choose(cands if flip else cands[:1], text, f"axis label {text}", 1, color)
 
     # ------------------------------------------------------------ fills (rules 23-27)
     def draw_fills(self):
@@ -931,7 +1203,14 @@ class Renderer:
         bb = TextPath((0, 0), f"${t}$", size=self.font, prop=FontProperties(family=self.family)).get_extents()
         return (bb.x0, bb.y0, bb.x1, bb.y1)
 
+    LINE_SPACING = 1.25
+
     def _measure(self, t):
+        if "\n" in t:                     # several lines (a long Venn list): the widest, and all heights together
+            sizes = [self._measure(line) for line in t.split("\n")]
+            hw = max(w for w, _ in sizes)
+            line_h = max(h for _, h in sizes) * 2
+            return hw, (line_h * self.LINE_SPACING * (len(sizes) - 1) + line_h) / 2
         x0, y0, x1, y1 = self._ink(t)
         pad = self.st["labels"]["halo_pt"] / 2
         return ((x1 - x0) / 2 + pad) * self.k, ((y1 - y0) / 2 + pad) * self.k
@@ -1037,7 +1316,9 @@ class Renderer:
                 patch.set_path_effects([pe.withStroke(linewidth=self.st["labels"]["halo_pt"], foreground=halo_color)])
             self.ax.add_patch(patch)
             return
-        txt = self.ax.text(best[0], best[1], f"${t}$", ha="center", va="center", fontsize=self.font,
+        shown_text = "\n".join(f"${line}$" for line in t.split("\n"))
+        txt = self.ax.text(best[0], best[1], shown_text, ha="center", va="center", fontsize=self.font,
+                           multialignment="center", linespacing=self.LINE_SPACING,
                            color=color or self.st["font"]["color"], zorder=8, rotation=rotation,
                            rotation_mode="anchor")
         if self.st["labels"]["halo_pt"]:
@@ -1219,6 +1500,14 @@ class Renderer:
             rs = self.role(obj.get("role", "given"))
             if obj.get("thin"):          # dense graphs: thinner edges (asked for explicitly)
                 rs["linewidth"] = self.st["lines"]["thin_pt"]
+            if self.sc.graphs and L["kind"] in ("segment", "line", "ray") \
+                    and not str(obj.get("role", "")).startswith("highlight"):
+                dvec = L["q"] - L["p"]
+                if abs(dvec[0]) < 1e-9 * (1 + abs(dvec[1])) or abs(dvec[1]) < 1e-9 * (1 + abs(dvec[0])):
+                    # function figures: vertical and horizontal helper lines (asymptotes, boundaries,
+                    # projections to the axes) are dashed, at the axes' width
+                    rs["linestyle"] = (0, tuple(self.st["roles"]["auxiliary"]["dash_pt"]))
+                    rs["linewidth"] = self.st["lines"]["thin_pt"]
             if obj.get("dashed"):        # e.g. a game not played, an uncoloured edge: dashed in the role's colour
                 rs["linestyle"] = (0, tuple(self.st["roles"]["auxiliary"]["dash_pt"]))
             d = unit(L["q"] - L["p"])
@@ -1621,8 +1910,13 @@ class Renderer:
         ohw, ohh = self._measure(tex(label if isinstance(label, str) else "".join(p[0] for p in label), self.st))
 
         def crowded(c):    # right next to another label (e.g. an axis number), it would read as one label
-            return any(max(abs(c[0] - b[0]) - bw - ohw, abs(c[1] - b[1]) - bh - ohh) < 0.5 * self.font * self.k
-                       for b, bw, bh in self.boxes)
+            for b, bw, bh in self.boxes:
+                dx, dy = abs(c[0] - b[0]) - bw - ohw, abs(c[1] - b[1]) - bh - ohh
+                if dy < 0 and dx < 1.2 * self.font * self.k:      # on the same line: "H_min −1" reads as a formula
+                    return True
+                if max(dx, dy) < 0.5 * self.font * self.k:
+                    return True
+            return False
         cands = []
         for d in dirs:
             ang = min((math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(d, o)))))) for o in occ),
@@ -1632,7 +1926,7 @@ class Renderer:
             for j, extra in enumerate((0, 5, 10)):
                 centre = P + d * self._box_offset(d, ohw, ohh, base + extra * self.k)
                 cands.append((lambda hw, hh, d=d, e=extra * self.k: P + d * self._box_offset(d, hw, hh, base + e),
-                              -bonus * 0.3 + j * 8 + (25 if crowded(centre) else 0)))
+                              -bonus * 0.3 + j * 8 + (60 if crowded(centre) else 0)))
         self._choose(cands, label, f"point {pid}", gap_pt, color)
 
     def _wants_dot(self, pid):
@@ -1764,6 +2058,7 @@ class Renderer:
         self.draw_circles()
         self.draw_polygons()
         self.draw_graphs()
+        self.draw_intervals()
         self.draw_lines()
         self.draw_decor()
         self.draw_paths()
@@ -1782,6 +2077,7 @@ class Renderer:
 
 
 LAST_FILLED = set()      # ids of the shapes the last drawing filled (the editor reads a grey drawing's fills)
+LAST_DRAWN = {"marks": [], "domain_ends": []}   # what the last drawing put on the axes (for the editor)
 
 
 def render(sc, style, out_base, formats=("svg", "png"), scale=1.0):
@@ -1789,4 +2085,5 @@ def render(sc, style, out_base, formats=("svg", "png"), scale=1.0):
     R = Renderer(sc, style, scale)
     out = R.render(out_base, formats)
     LAST_FILLED = set(getattr(R, "filled", set()))
+    LAST_DRAWN.update(marks=list(R.marks_drawn), domain_ends=list(R.domain_ends_drawn))
     return out

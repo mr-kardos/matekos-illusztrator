@@ -61,6 +61,28 @@ def evaluate(sc, c):
         except _venn.SetExprError as e:
             raise GeometryError(str(e)) from None
         return act - c["value"], abs(act - c["value"]), act, c["value"]
+    if t == "number_points":                 # single numbers on a number line, as the solution found them
+        obj = next((o for o in sc.intervals if o.get("id") == c["of_points"]), None)
+        if obj is None:
+            raise GeometryError(f"unknown number_points '{c['of_points']}'")
+        got, want = sorted(float(v) for v in obj["values"]), sorted(float(v) for v in c["values"])
+        if len(got) != len(want):
+            return 1.0, 1.0, float(len(got)), float(len(want))
+        for g_, w_ in zip(got, want):
+            if abs(g_ - w_) >= 1e-6:
+                return 1.0, 1.0, g_, w_
+        return 0.0, 0.0, got[-1], want[-1]
+    if t == "interval":                      # an interval's ends, as the solution found them
+        from geometry import interval_end
+        obj = next((o for o in sc.intervals if o.get("id") == c["interval"]), None)
+        if obj is None:
+            raise GeometryError(f"unknown interval '{c['interval']}'")
+        got = tuple(interval_end(v) for v in obj["ends"])
+        want = tuple(interval_end(v) for v in c["ends"])
+        for g_, w_ in zip(got, want):                       # the first end that differs, as numbers
+            if ((g_ != w_) if math.isinf(w_) or math.isinf(g_) else abs(g_ - w_) >= 1e-6):
+                return 1.0, 1.0, g_, w_
+        return 0.0, 0.0, got[1], want[1]
     if t == "function_value":
         act = float(sc.graph(c["graph"])["f"](c["x"]))
         return act - c["value"], abs(act - c["value"]), act, c["value"]

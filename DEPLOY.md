@@ -43,6 +43,7 @@ The `.gitignore` file makes sure results, local secrets and caches are never upl
    ```toml
    ANTHROPIC_API_KEY = "sk-ant-..."
    APP_PASSWORD = "a shared password for colleagues"
+   ADMIN_PASSWORD = "a different password for the Benchmark page"
    SUPABASE_URL = "https://xxxxxxxx.supabase.co"
    SUPABASE_SERVICE_KEY = "sb_secret_..."
    ```

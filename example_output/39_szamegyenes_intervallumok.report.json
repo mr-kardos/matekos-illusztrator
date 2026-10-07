@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "interval",
+        "interval": "I1",
+        "ends": [
+          -2,
+          4
+        ]
+      },
+      "ok": true,
+      "actual": 4.0,
+      "expected": 4.0
+    },
+    {
+      "check": {
+        "type": "interval",
+        "interval": "M",
+        "ends": [
+          0,
+          4
+        ]
+      },
+      "ok": true,
+      "actual": 4.0,
+      "expected": 4.0
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "/tmp/allex/39_szamegyenes_intervallumok.png",
+    "/tmp/allex/39_szamegyenes_intervallumok.svg"
+  ]
+}

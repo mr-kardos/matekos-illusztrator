@@ -184,9 +184,59 @@ Graph colours follow the colour rules below: given graphs are black, told apart 
 (f, g); a graph is coloured only if the graph itself is what is sought (e.g. the parameter
 of a family: blue, green, red, the last one red). Pieces of one piecewise function share one colour. Zeros are
 labelled with their values, `"x_1=-4"`, `"x_2=4"` (and those values are then not repeated as
-axis numbers); asymptotes are `auxiliary` lines.
+axis numbers); asymptotes are `auxiliary` lines. In function figures every vertical or horizontal
+helper line (asymptotes, domain boundaries, lines to the axes) is drawn dashed and thin automatically;
+only a highlighted one (a sought distance) stays solid.
 Axis numbers follow the rule in "Coordinate geometry" (coordinates in the label, or
 marked on the axes, never both, never other numbers).
+
+## Trigonometric functions and axis numbers
+
+- When a graph uses sin, cos, tan or cot, the x axis is in units of π automatically: a tick every π/2
+  and the numbers as fractions of π (π/2, π, 3π/2...); without `"labels"` every multiple of π/2 in the
+  window is numbered. Choose the window in multiples of π/2 (e.g. `[-0.5, 6.8, -1.6, 1.6]` for 0..2π),
+  and give special numbers as formulas: `"labels": {"x": ["pi/6", "5*pi/6"]}`.
+- In function figures the axes' numbers and ticks are always black, also where they mark a
+  highlighted point's coordinate (the program draws them so).
+
+## Number line and intervals
+
+- In the Függvények tab a task is illustrated with a function graph; intervals are added over the graph
+  only when the teacher asks for graph and intervals together. A number line alone belongs to the
+  Számegyenes tab: if the teacher asks for one in the Függvények tab, return {"wrong_field": "numberline"}.
+- An interval: `{"id": "I1", "type": "interval", "ends": [-2, 4], "closed": [true, false], "level": 1,
+  "role": "highlight"}`. Ends are numbers, or `"-inf"` / `"inf"`. `closed`: true when the end belongs
+  to the interval (a filled dot), false when it does not (a hollow circle). An infinite end gets no dot
+  and runs to the edge of the picture (its `closed` value is false).
+- Each interval on its own level, 1, 2, 3… from the bottom up, in the order of the solution; the final
+  solution on top. One interval is red; with several, the final solution is red, the one before it
+  green, the one before that blue (the colour rules count backwards from the result).
+- Single numbers (a solution set like {−2; 2}, or excluded points): `{"id": "P", "type":
+  "number_points", "values": [-2, 2], "level": 1, "role": "highlight"}`, dots only, on their own row like
+  an interval; `"closed": [true, false]` per value gives a hollow circle for an excluded number.
+- Every row has a label, in line with it (the program puts it to the right, the left or in a gap of the
+  row): the condition or what the row represents, e.g. `"x>0"`, `"|x-1|≤3"`, `"D"`; give it to one
+  interval or number_points of the row. The final solution's row is labelled `"M"`.
+- The ends' numbers on the axis and the thin dashed lines from the axis up to the ends are drawn
+  automatically: do not add axis labels or points for them.
+- A number line's window: `"window": [xmin, xmax, 0, 0]`, all finite ends inside with a margin of about
+  one tick; `"tick": 1` unless the numbers are large.
+- Check every interval: `{"type": "interval", "interval": "I1", "ends": [-2, 4]}`, and single numbers:
+  `{"type": "number_points", "of_points": "P", "values": [-2, 2]}`.
+
+## Number line tab
+
+In the Számegyenes tab every figure is a number line: an `axes` object with `"numberline": true` and
+the intervals, nothing else (no function graphs, no y axis), whatever the task's wording. A task that
+is solved graphically elsewhere is still shown here by its solution set (and its steps) on the number
+line. The program rejects a spec without a number line or with a function graph.
+
+## Functions of one variable only
+
+Draw functions of one variable in the plane (y = f(x)) only. Never draw a surface, a function of two
+variables or a 3D graph, not even imitated with an oblique drawing. If a task involves one, draw only
+what belongs in the plane (a function of one variable, a section) and say in the solution that the
+function of two variables is not drawn.
 
 ## Parameter families
 

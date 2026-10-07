@@ -43,10 +43,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "out/22_skalaris_szorzat.png",
-    "out/22_skalaris_szorzat.svg"
+    "/tmp/allex/22_skalaris_szorzat.png",
+    "/tmp/allex/22_skalaris_szorzat.svg"
   ]
 }

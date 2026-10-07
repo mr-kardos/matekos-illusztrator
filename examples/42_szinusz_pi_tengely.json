@@ -1,0 +1,42 @@
+{
+  "task": "Ábrázolja az f(x) = sin(x) függvényt a [0; 2π] intervallumon!",
+  "solution": "f zérushelyei 0, π, 2π; maximuma π/2-ben 1, minimuma 3π/2-ben −1.",
+  "color_plan": "the graph is given: black; the maximum point red; the x axis in units of π automatically (numbers π/2, π, 3π/2, 2π), black",
+  "objects": [
+    {
+      "type": "axes",
+      "window": [
+        -0.6,
+        6.9,
+        -1.6,
+        1.6
+      ]
+    },
+    {
+      "id": "f",
+      "type": "graph",
+      "expr": "sin(x)",
+      "domain": [
+        0,
+        "2*pi"
+      ],
+      "label": "f"
+    },
+    {
+      "id": "P",
+      "type": "point_on_graph",
+      "graph": "f",
+      "x": "pi/2",
+      "role": "highlight"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "function_value",
+      "graph": "f",
+      "x": 1.5707963,
+      "value": 1
+    }
+  ]
+}

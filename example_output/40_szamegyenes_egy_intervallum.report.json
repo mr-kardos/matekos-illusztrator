@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "interval",
+        "interval": "M",
+        "ends": [
+          4,
+          "inf"
+        ]
+      },
+      "ok": true,
+      "actual": Infinity,
+      "expected": Infinity
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "/tmp/allex/40_szamegyenes_egy_intervallum.png",
+    "/tmp/allex/40_szamegyenes_egy_intervallum.svg"
+  ]
+}

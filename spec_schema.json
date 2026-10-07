@@ -78,6 +78,8 @@
        "angle",
        "arc",
        "axes",
+       "interval",
+       "number_points",
        "venn"
       ]
      },
@@ -357,6 +359,53 @@
       "type": "number",
       "exclusiveMinimum": 0
      },
+     "numberline": {
+      "type": "boolean"
+     },
+     "ends": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "oneOf": [
+        {
+         "type": "number"
+        },
+        {
+         "enum": [
+          "-inf",
+          "inf"
+         ]
+        }
+       ]
+      }
+     },
+     "closed": {
+      "type": "array",
+      "items": {
+       "type": "boolean"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "level": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "values": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "number"
+      }
+     },
+     "pi_units": {
+      "type": "boolean"
+     },
+     "pi_tick": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
      "labels": {
       "oneOf": [
        {
@@ -365,7 +414,14 @@
        {
         "type": "array",
         "items": {
-         "type": "number"
+         "oneOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "string"
+          }
+         ]
         }
        },
        {
@@ -374,13 +430,27 @@
          "x": {
           "type": "array",
           "items": {
-           "type": "number"
+           "oneOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "string"
+            }
+           ]
           }
          },
          "y": {
           "type": "array",
           "items": {
-           "type": "number"
+           "oneOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "string"
+            }
+           ]
           }
          }
         },
@@ -1502,6 +1572,42 @@
       "if": {
        "properties": {
         "type": {
+         "const": "interval"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "ends",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "number_points"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "values",
+        "id"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
          "const": "venn"
         }
        },
@@ -1528,6 +1634,37 @@
      "type"
     ],
     "properties": {
+     "of_points": {
+      "type": "string"
+     },
+     "values": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "number"
+      }
+     },
+     "interval": {
+      "type": "string"
+     },
+     "ends": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "oneOf": [
+        {
+         "type": "number"
+        },
+        {
+         "enum": [
+          "-inf",
+          "inf"
+         ]
+        }
+       ]
+      }
+     },
      "type": {
       "enum": [
        "angle",
@@ -1546,7 +1683,9 @@
        "slope",
        "degree",
        "edge_count",
-       "set_count"
+       "set_count",
+       "interval",
+       "number_points"
       ]
      },
      "vertex": {
@@ -1949,6 +2088,42 @@
         "venn",
         "expr",
         "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "interval"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "interval",
+        "ends"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "number_points"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of_points",
+        "values"
        ]
       }
      }
@@ -1963,6 +2138,37 @@
      "type"
     ],
     "properties": {
+     "of_points": {
+      "type": "string"
+     },
+     "values": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "number"
+      }
+     },
+     "interval": {
+      "type": "string"
+     },
+     "ends": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "oneOf": [
+        {
+         "type": "number"
+        },
+        {
+         "enum": [
+          "-inf",
+          "inf"
+         ]
+        }
+       ]
+      }
+     },
      "type": {
       "enum": [
        "angle",
@@ -1981,7 +2187,9 @@
        "slope",
        "degree",
        "edge_count",
-       "set_count"
+       "set_count",
+       "interval",
+       "number_points"
       ]
      },
      "vertex": {
@@ -2384,6 +2592,42 @@
         "venn",
         "expr",
         "value"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "interval"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "interval",
+        "ends"
+       ]
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "number_points"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      "then": {
+       "required": [
+        "of_points",
+        "values"
        ]
       }
      }

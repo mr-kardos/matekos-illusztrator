@@ -76,7 +76,8 @@
         0
       ],
       "role": "highlight",
-      "label": "H_{\\mathrm{min}}"
+      "label": "H_{\\mathrm{min}}",
+      "label_dir_deg": 110
     },
     {
       "id": "Hmax",

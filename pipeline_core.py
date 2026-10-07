@@ -85,14 +85,42 @@ def extract_json(text):
     return obj
 
 
+def field_problems(spec, mode):
+    """Rules that belong to a tab, checked by the program (not left to the model)."""
+    if mode != "numberline" or not isinstance(spec, dict) or "wrong_field" in spec:
+        return []
+    objs = spec.get("objects") or []
+    out = []
+    if not any(o.get("type") == "axes" and o.get("numberline") for o in objs):
+        out.append('Számegyenes tab: draw a number line, an axes object with "numberline": true')
+    if not any(o.get("type") == "interval" for o in objs):
+        out.append("Számegyenes tab: show the solution set as intervals (at least one interval object)")
+    if any(o.get("type") in ("graph", "point_on_graph", "tangent_to_graph") for o in objs):
+        out.append("Számegyenes tab: no function graphs here, only the number line and its intervals")
+    rows = {}
+    for o in objs:
+        if o.get("type") in ("interval", "number_points"):
+            rows.setdefault(int(o.get("level", 1)), []).append(o)
+    for level, items in sorted(rows.items()):
+        if not any(str(o.get("label") or "").strip() for o in items):
+            out.append(f"Számegyenes tab: row {level} needs a label saying what it is (the condition, e.g. "
+                       "\"x>0\", or what it represents); give it to one interval or number_points of the row")
+    if rows:
+        top = max(rows)
+        if not any(str(o.get("label") or "").strip() == "M" for o in rows[top]):
+            out.append(f"Számegyenes tab: the final solution (row {top}, the top row) is labelled \"M\"")
+    return out
+
+
 def schema_problems(spec, mode=None):
+    field_out = field_problems(spec, mode)
     mode = mode or ("3d" if isinstance(spec, dict) and spec.get("dimension") == 3 else "2d")
     mode = "3d" if mode == "3d" else "2d"            # all 2D tabs share one format
     out = []
     for e in sorted(schema_validator(mode).iter_errors(spec), key=lambda e: list(e.absolute_path)):
         where = "/".join(str(p) for p in e.absolute_path) or "(top level)"
         out.append(f"format error at {where}: {e.message}")
-    return out[:15]
+    return (field_out + out)[:15]
 
 
 def feedback_message(problems, layout):

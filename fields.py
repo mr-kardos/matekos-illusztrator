@@ -6,6 +6,7 @@ import re
 FIELDS = {
     "geometry": "Síkgeometria",
     "functions": "Függvények",
+    "numberline": "Számegyenes",
     "sets": "Halmazok",
     "graphs": "Gráfok",
     "3d": "Térgeometria",
@@ -13,11 +14,12 @@ FIELDS = {
 FIELD_HELP = {
     "geometry": "síkgeometria, koordinátageometria, vektorok, transzformációk",
     "functions": "függvénygrafikonok, zérushelyek, szélsőértékek, területek, paraméteres függvények",
+    "numberline": "számegyenes, intervallumok, egyenlőtlenségek megoldáshalmaza",
     "sets": "halmazok, Venn-diagramok",
     "graphs": "gráfelmélet",
     "3d": "testek frontális axonometriában",
 }
-ALL_2D = ("geometry", "functions", "sets", "graphs")
+ALL_2D = ("geometry", "functions", "numberline", "sets", "graphs")
 
 # sections of SCHEMA.md that only some fields need (all others go to every field)
 SECTION_FIELDS = {
@@ -26,6 +28,10 @@ SECTION_FIELDS = {
     "Vectors": ("geometry",),
     "Function graphs": ("functions",),
     "Parameter families": ("functions",),
+    "Number line and intervals": ("functions", "numberline"),
+    "Functions of one variable only": ("functions",),
+    "Trigonometric functions and axis numbers": ("functions",),
+    "Number line tab": ("numberline",),
     "Graph theory": ("graphs",),
     "Set theory": ("sets",),
     "Solving rules": ("geometry", "functions"),
@@ -40,10 +46,11 @@ TYPE_FIELDS = {
     "centroid": GEO, "incenter": GEO, "circumcenter": GEO, "orthocenter": GEO, "center": GEO,
     "incircle": GEO, "circumcircle": GEO, "angle_bisector": GEO, "vector": GEO, "polygon": GEO,
     "line": GEO_FN, "ray": GEO, "tangent_line": GEO, "perpendicular": GEO, "parallel": GEO, "arc": GEO,
-    "angle": GEO, "region": GEO_FN, "axes": GEO_FN,
+    "angle": GEO, "region": GEO_FN, "axes": ("geometry", "functions", "numberline"),
     "point_on_circle": ("geometry", "graphs"), "circle": ("geometry", "graphs"),
     "graph": ("functions",), "point_on_graph": ("functions",), "tangent_to_graph": ("functions",),
-    "function_value": ("functions",), "slope": ("functions",),
+    "function_value": ("functions",), "slope": ("functions",), "interval": ("functions", "numberline"),
+    "number_points": ("functions", "numberline"),
     "venn": ("sets",), "set_count": ("sets",),
     "degree": ("graphs",), "edge_count": ("graphs",),
     "length": GEO_FN, "equal_length": GEO, "on_circle": GEO, "tangent": GEO, "collinear": GEO,

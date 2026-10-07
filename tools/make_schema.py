@@ -57,6 +57,8 @@ OBJECTS = {
     "angle": (["vertex", "from", "to"], {}),
     "arc": (["circle", "from", "to"], {}),
     "axes": ([], {}),
+    "interval": (["ends"], {}),
+    "number_points": (["values"], {}),
     "venn": (["sets"], {}),
 }
 NO_ID = {"angle", "arc", "axes"}
@@ -83,9 +85,16 @@ PROPS = {
                                                          "y": {"type": "number", "exclusiveMinimum": 0}},
                         "additionalProperties": False}]},
     "y_scale": {"type": "number", "exclusiveMinimum": 0},
-    "labels": {"oneOf": [{"const": "auto"}, {"type": "array", "items": {"type": "number"}},
-                         {"type": "object", "properties": {"x": {"type": "array", "items": {"type": "number"}},
-                                                           "y": {"type": "array", "items": {"type": "number"}}},
+    "numberline": {"type": "boolean"},                                       # axes: only the x axis
+    "ends": {"type": "array", "minItems": 2, "maxItems": 2,                  # interval: numbers, "-inf", "inf"
+             "items": {"oneOf": [{"type": "number"}, {"enum": ["-inf", "inf"]}]}},
+    "closed": {"type": "array", "items": {"type": "boolean"}, "minItems": 2, "maxItems": 2},
+    "level": {"type": "integer", "minimum": 1},
+    "values": {"type": "array", "minItems": 1, "items": {"type": "number"}},     # number_points: the numbers
+    "pi_units": {"type": "boolean"}, "pi_tick": {"type": "number", "exclusiveMinimum": 0},   # axes: x in units of π
+    "labels": {"oneOf": [{"const": "auto"}, {"type": "array", "items": {"oneOf": [{"type": "number"}, {"type": "string"}]}},
+                         {"type": "object", "properties": {"x": {"type": "array", "items": {"oneOf": [{"type": "number"}, {"type": "string"}]}},
+                                                           "y": {"type": "array", "items": {"oneOf": [{"type": "number"}, {"type": "string"}]}}},
                           "additionalProperties": False}]},
     "window": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
     "role": {"enum": roles},
@@ -121,8 +130,13 @@ CONSTRAINTS = {
     "function_value": ["graph", "x", "value"], "slope": ["line", "value"],
     "degree": ["point", "value"], "edge_count": ["value"],
     "set_count": ["venn", "expr", "value"],
+    "interval": ["interval", "ends"],
+    "number_points": ["of_points", "values"],
 }
 CON_PROPS = {
+    "of_points": ref, "values": {"type": "array", "minItems": 1, "items": {"type": "number"}},
+    "interval": ref, "ends": {"type": "array", "minItems": 2, "maxItems": 2,
+                              "items": {"oneOf": [{"type": "number"}, {"enum": ["-inf", "inf"]}]}},
     "type": {"enum": list(CONSTRAINTS)}, "vertex": ref, "from": ref, "to": ref, "deg": {"type": "number"},
     "of": {"type": "array"}, "value": {"oneOf": [{"type": "number"}, {"type": "array", "items": {"type": "number"},
                                                                        "minItems": 2, "maxItems": 2}]},

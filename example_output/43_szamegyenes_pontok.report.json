@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "number_points",
+        "of_points": "M",
+        "values": [
+          -2,
+          2
+        ]
+      },
+      "ok": true,
+      "actual": 2.0,
+      "expected": 2.0
+    },
+    {
+      "check": {
+        "type": "number_points",
+        "of_points": "D",
+        "values": [
+          1
+        ]
+      },
+      "ok": true,
+      "actual": 1.0,
+      "expected": 1.0
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "/tmp/allex/43_szamegyenes_pontok.png",
+    "/tmp/allex/43_szamegyenes_pontok.svg"
+  ]
+}

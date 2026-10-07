@@ -1,0 +1,1 @@
+Oldja meg a valós számok halmazán: x² ≥ 4.

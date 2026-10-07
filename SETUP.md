@@ -120,6 +120,19 @@ in the wrong tab, the page says which tab it belongs to and offers to run it the
 Modifications use the tab's rules too. On the command line:
 `python pipeline.py tasks/14_fuggveny_parabola.txt --mode functions`, `--mode 3d` for solids.
 
+**Számegyenes (its own tab, right after Függvények):** every figure in this tab is a number line with
+the intervals and single points of the solution, whatever the task's wording; the program rejects a
+function graph here. Each row (an interval, several intervals of one result, or single points) sits on
+its own level above the axis, the final solution on top in red (earlier steps green, then blue); a
+filled dot where the end belongs, a hollow circle where it does not, no dot at an infinite end. Every row
+has a label in line with it saying what it is (a condition such as x > 0), the final solution's row is
+labelled M; the program enforces both. The ends' numbers and thin dashed lines are drawn automatically.
+
+**Függvények:** tasks are drawn as graphs (graph and intervals together when asked for). With sin, cos,
+tan or cot the x axis is in units of π automatically (π/2, π, 3π/2...). The axes' numbers and ticks are
+always black. Vertical and horizontal helper lines (asymptotes, boundaries) are thin and dashed.
+Functions of two variables (surfaces) are never drawn.
+
 **Kézi szerkesztés (free):** the button under the latest figure opens everything the figure consists
 of, hidden parts included, in three tables, each offering only its own options:
 - **Pontok** (points, a solid's vertices): Megjelenés pöttyel / pötty nélkül. To hide a point
@@ -131,6 +144,10 @@ of, hidden parts included, in three tables, each offering only its own options:
   an area completely: no fill, clear its name, and hide its sides among the Vonalak.
 Hidden elements are listed as they look (no dot or fill, no label); choosing a dot or fill or typing a
 label shows them again.
+Function figures also get **Határvonalak** (the dashed lines at the ends of a domain: látható /
+rejtett, colour) and **Tengelypontok** (the numbered marks on the axes: the tick shown or hidden and
+its colour, the number's text and colour; an empty text hides the number). Set figures get one table,
+**Halmazábra**: the sets' and the universe's names, the unknowns (x, y...) and the shading's colour.
 Every table also has Szín (the dot's, line's or fill's colour, grey for fills), Felirat (the label:
 Greek letters typed directly, words with spaces shown as upright text) and Felirat színe (the label's
 own colour). What the tables show is what you get. A black-and-white figure appears as it is seen.

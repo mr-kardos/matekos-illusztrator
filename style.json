@@ -93,7 +93,8 @@
     "underline_gap_pt": 1.6,
     "underline_pt": 0.9,
     "coordinate_gap": "\\:",
-    "paren_family": "DejaVu Serif"
+    "paren_family": "TeX Gyre Bonum Math",
+    "_paren_note": "operators, relation signs and parentheses come from this font (TeX Gyre Bonum Math, GUST Font License)"
   },
   "ticks": {
     "length_pt": 8,
@@ -141,5 +142,9 @@
     "head_width_pt": 6.5,
     "start_tick_pt": 7
   },
-  "_note_labels": "coordinate_gap: space between a point's name and its coordinates (\\: = 2/9 of the font size); paren_family: brackets in labels come from this font (DejaVu Serif ships with matplotlib)"
+  "_note_labels": "coordinate_gap: space between a point's name and its coordinates (\\: = 2/9 of the font size); paren_family: brackets in labels come from this font (DejaVu Serif ships with matplotlib)",
+  "interval": {
+    "spacing": 0.55,
+    "_note": "number line: the height between interval levels, in x-tick units"
+  }
 }

@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": {
+        "type": "function_value",
+        "graph": "f",
+        "x": 1.5707963,
+        "value": 1
+      },
+      "ok": true,
+      "actual": 1.0,
+      "expected": 1
+    }
+  ],
+  "style_errors": [],
+  "variables": {},
+  "constraints": [],
+  "warnings": [],
+  "rendered": true,
+  "images": [
+    "/tmp/allex/42_szinusz_pi_tengely.png",
+    "/tmp/allex/42_szinusz_pi_tengely.svg"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "task": "Oldja meg a valós számok halmazán: 2x − 3 > 5.",
+  "solution": "2x − 3 > 5 ⇔ 2x > 8 ⇔ x > 4. A megoldáshalmaz: ]4; ∞[.",
+  "color_plan": "one interval, the solution set: red; the end 4 does not belong to it (hollow circle), the other end is infinite (no dot); the final solution's row labelled M",
+  "objects": [
+    {
+      "type": "axes",
+      "numberline": true,
+      "window": [
+        -1,
+        8,
+        0,
+        0
+      ],
+      "tick": 1
+    },
+    {
+      "id": "M",
+      "type": "interval",
+      "ends": [
+        4,
+        "inf"
+      ],
+      "closed": [
+        false,
+        false
+      ],
+      "level": 1,
+      "role": "highlight",
+      "label": "M"
+    }
+  ],
+  "constraints": [],
+  "checks": [
+    {
+      "type": "interval",
+      "interval": "M",
+      "ends": [
+        4,
+        "inf"
+      ]
+    }
+  ]
+}

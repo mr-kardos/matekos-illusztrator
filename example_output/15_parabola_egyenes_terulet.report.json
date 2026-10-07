@@ -56,11 +56,11 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "out/15_parabola_egyenes_terulet.png",
-    "out/15_parabola_egyenes_terulet.svg"
+    "/tmp/allex/15_parabola_egyenes_terulet.png",
+    "/tmp/allex/15_parabola_egyenes_terulet.svg"
   ]
 }

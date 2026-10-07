@@ -59,6 +59,7 @@ class Scene:
         self.decor = []    # angle / arc spec dicts
         self.objects = {}  # id -> spec dict
         self.axes = None   # coordinate axes spec, if any
+        self.intervals = []   # intervals over the x axis (number line)
         self.graphs = {}   # id -> {"f": callable, "domain": (a, b) or None, "expr": str}
         self.regions = {}  # id -> polygon (list of points) approximating a region under/between graphs
         self.venns = {}    # id -> venn spec (set theory)
@@ -103,6 +104,18 @@ class Scene:
 
     def visible(self, oid):
         return self.objects.get(oid, {}).get("show", True)
+
+
+def interval_end(v):
+    """An interval's end: a number, or -inf / inf (also written −∞, ∞)."""
+    if isinstance(v, str):
+        s = v.strip().replace("−", "-").replace("∞", "inf").replace("+", "")
+        if s in ("inf", "-inf"):
+            return float(s)
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        raise GeometryError(f"interval end {v!r}: a number, -inf or inf") from None
 
 
 # ---------------------------------------------------------------- primitives
@@ -346,9 +359,16 @@ def build_scene(spec, values=None):
 
     def num(x):
         if isinstance(x, str):
-            if x not in variables:
+            if x in variables:
+                return float(variables[x])
+            try:                                   # a formula of numbers and the variables: "2*pi", "pi/2"
+                from expr import compile_expr
+                v = float(compile_expr(x, {k: float(v) for k, v in variables.items()})(0.0))
+            except Exception:                      # noqa: BLE001
+                raise GeometryError(f"unknown variable '{x}'") from None
+            if v != v:
                 raise GeometryError(f"unknown variable '{x}'")
-            return float(variables[x])
+            return v
         return float(x)
 
     sc = Scene(spec)
@@ -359,6 +379,24 @@ def build_scene(spec, values=None):
             continue
         if t == "axes":
             sc.axes = obj
+            continue
+        if t == "interval":                   # an interval over the x axis, drawn slightly above it
+            ends = obj.get("ends") or [None, None]
+            a, b = interval_end(ends[0]), interval_end(ends[1])
+            if not a < b:
+                raise GeometryError(f"interval {obj.get('id')}: 'from' must be less than 'to'")
+            sc.intervals.append(obj)
+            if obj.get("id"):
+                sc.objects[obj["id"]] = obj
+            continue
+        if t == "number_points":              # single numbers on a number line row (dots only)
+            try:
+                [float(v) for v in obj["values"]]
+            except (KeyError, TypeError, ValueError):
+                raise GeometryError(f"number_points {obj.get('id')}: 'values' must be a list of numbers") from None
+            sc.intervals.append(obj)
+            if obj.get("id"):
+                sc.objects[obj["id"]] = obj
             continue
         if t == "venn":
             import venn as _venn

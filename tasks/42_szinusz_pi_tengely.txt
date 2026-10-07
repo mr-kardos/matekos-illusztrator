@@ -1,0 +1,1 @@
+Ábrázolja az f(x) = sin(x) függvényt a [0; 2π] intervallumon!
