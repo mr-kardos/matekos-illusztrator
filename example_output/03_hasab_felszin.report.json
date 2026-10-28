@@ -37,10 +37,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.5x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/all3/03_hasab_felszin.png",
-    "/tmp/all3/03_hasab_felszin.svg"
+    "/tmp/gh3D/03_hasab_felszin.png",
+    "/tmp/gh3D/03_hasab_felszin.svg"
   ]
 }

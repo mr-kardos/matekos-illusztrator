@@ -56,11 +56,14 @@
   "variables": {},
   "constraints": [],
   "warnings": [
+    "label 'x' (axis label x) overlaps the drawing by 3.2 pt",
+    "label 'P(-4;10)' (point P) overlaps the drawing by 12.3 pt",
+    "label 'Q(4;-6)' (point Q) overlaps the drawing by 17.4 pt",
     "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/allex/15_parabola_egyenes_terulet.png",
-    "/tmp/allex/15_parabola_egyenes_terulet.svg"
+    "/tmp/gh2D/15_parabola_egyenes_terulet.png",
+    "/tmp/gh2D/15_parabola_egyenes_terulet.svg"
   ]
 }

@@ -59,13 +59,14 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "label '16' (segment P_CA) is closer to another line than to its own",
+    "label '16' (segment P_CA) overlaps the drawing by 1.6 pt",
     "label 'r' (segment TE) is closer to another line than to its own",
-    "label 'R' (segment OA) is closer to another line than to its own"
+    "label 'R' (segment OA) is closer to another line than to its own",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/all3/18_gula_beirt_korulirt_kup.png",
-    "/tmp/all3/18_gula_beirt_korulirt_kup.svg"
+    "/tmp/gh3D/18_gula_beirt_korulirt_kup.png",
+    "/tmp/gh3D/18_gula_beirt_korulirt_kup.svg"
   ]
 }

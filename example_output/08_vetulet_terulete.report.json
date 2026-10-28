@@ -68,11 +68,13 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "label '40' (segment AB) overlaps the drawing by 3.1 pt",
+    "label 'T'' (region ABC1) overlaps the drawing by 1.2 pt",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/all3/08_vetulet_terulete.png",
-    "/tmp/all3/08_vetulet_terulete.svg"
+    "/tmp/gh3D/08_vetulet_terulete.png",
+    "/tmp/gh3D/08_vetulet_terulete.svg"
   ]
 }

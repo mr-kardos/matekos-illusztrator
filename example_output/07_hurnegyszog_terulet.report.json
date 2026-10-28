@@ -149,10 +149,12 @@
       "target": 0.0
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/07_hurnegyszog_terulet.png",
-    "/tmp/allex/07_hurnegyszog_terulet.svg"
+    "/tmp/gh2D/07_hurnegyszog_terulet.png",
+    "/tmp/gh2D/07_hurnegyszog_terulet.svg"
   ]
 }

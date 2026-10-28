@@ -86,11 +86,13 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.75x to fit the labels"
+    "label 'x_1=1' (point X1) overlaps the drawing by 10.4 pt",
+    "label 'x_2=3' (point X2) overlaps the drawing by 4.7 pt",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/allex/14_fuggveny_parabola.png",
-    "/tmp/allex/14_fuggveny_parabola.svg"
+    "/tmp/gh2D/14_fuggveny_parabola.png",
+    "/tmp/gh2D/14_fuggveny_parabola.svg"
   ]
 }

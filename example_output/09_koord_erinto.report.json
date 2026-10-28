@@ -43,10 +43,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.5x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/09_koord_erinto.png",
-    "/tmp/allex/09_koord_erinto.svg"
+    "/tmp/gh2D/09_koord_erinto.png",
+    "/tmp/gh2D/09_koord_erinto.svg"
   ]
 }

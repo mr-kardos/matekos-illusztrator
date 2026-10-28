@@ -1,17 +1,17 @@
 {
   "_note": "Matekos graphics guide. Pixel values in the guide are relative to a 1000 px wide image; on the 12 cm (340 pt) canvas 1 px = 0.34 pt.",
   "canvas": {
-    "width_cm": 12,
-    "max_height_cm": 11,
-    "padding_frac_of_width": 0.1,
+    "width_cm": 6,
+    "max_height_cm": 5.5,
+    "padding_frac_of_width": 0.05,
     "background": "#FFFFFF",
-    "dpi": 300,
+    "dpi": 600,
     "scale_steps": [
       1.0,
       1.25,
-      1.5,
-      1.75
-    ]
+      1.5
+    ],
+    "_size_note": "printed size: 6 cm wide (at most 5.5 cm tall); all *_pt sizes (lines, text, dots, arrows) are relative to this, so halving it doubled them in proportion; 600 dpi keeps the PNG's pixels"
   },
   "font": {
     "families": [

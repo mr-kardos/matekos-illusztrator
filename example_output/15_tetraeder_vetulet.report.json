@@ -100,10 +100,14 @@
       "target": 7.6
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "label 'b' (segment P_CD) is closer to another line than to its own",
+    "label 'r' (segment D1A) is closer to another line than to its own",
+    "label 'r' (segment D1B) is closer to another line than to its own"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/all3/15_tetraeder_vetulet.png",
-    "/tmp/all3/15_tetraeder_vetulet.svg"
+    "/tmp/gh3D/15_tetraeder_vetulet.png",
+    "/tmp/gh3D/15_tetraeder_vetulet.svg"
   ]
 }

@@ -32,10 +32,12 @@
       "target": 40
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/03_tangent_chord.png",
-    "/tmp/allex/03_tangent_chord.svg"
+    "/tmp/gh2D/03_tangent_chord.png",
+    "/tmp/gh2D/03_tangent_chord.svg"
   ]
 }

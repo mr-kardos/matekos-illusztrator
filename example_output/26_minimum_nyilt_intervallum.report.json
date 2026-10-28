@@ -35,10 +35,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "label '-2.5' (axis label -2.5) overlaps the drawing by 7.8 pt"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/26_minimum_nyilt_intervallum.png",
-    "/tmp/allex/26_minimum_nyilt_intervallum.svg"
+    "/tmp/gh2D/26_minimum_nyilt_intervallum.png",
+    "/tmp/gh2D/26_minimum_nyilt_intervallum.svg"
   ]
 }

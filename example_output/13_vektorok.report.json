@@ -51,11 +51,14 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "label '\\underline{b}(1;2)' (segment b) overlaps the drawing by 7.5 pt",
+    "label '\\underline{a}+\\underline{b}' (segment sum) is closer to another line than to its own",
+    "label '\\underline{a}-\\underline{b}' (segment diff) is closer to another line than to its own",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/allex/13_vektorok.png",
-    "/tmp/allex/13_vektorok.svg"
+    "/tmp/gh2D/13_vektorok.png",
+    "/tmp/gh2D/13_vektorok.svg"
   ]
 }

@@ -151,10 +151,13 @@
       "target": 10
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "label '6' (axis label 6) overlaps the drawing by 2.3 pt",
+    "label '8' (axis label 8) overlaps the drawing by 2.3 pt"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/16_negyzet_tengelyeken.png",
-    "/tmp/allex/16_negyzet_tengelyeken.svg"
+    "/tmp/gh2D/16_negyzet_tengelyeken.png",
+    "/tmp/gh2D/16_negyzet_tengelyeken.svg"
   ]
 }

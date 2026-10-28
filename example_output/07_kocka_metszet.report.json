@@ -17,10 +17,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/all3/07_kocka_metszet.png",
-    "/tmp/all3/07_kocka_metszet.svg"
+    "/tmp/gh3D/07_kocka_metszet.png",
+    "/tmp/gh3D/07_kocka_metszet.svg"
   ]
 }

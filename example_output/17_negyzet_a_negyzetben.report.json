@@ -73,10 +73,12 @@
       "target": 0.714285714
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/17_negyzet_a_negyzetben.png",
-    "/tmp/allex/17_negyzet_a_negyzetben.svg"
+    "/tmp/gh2D/17_negyzet_a_negyzetben.png",
+    "/tmp/gh2D/17_negyzet_a_negyzetben.svg"
   ]
 }

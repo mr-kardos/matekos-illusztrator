@@ -79,10 +79,14 @@
       "target": 24
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "label 'F(20;-4)' (point F) overlaps the drawing by 7.8 pt",
+    "label '4\\sqrt{2}' (segment HF) overlaps the drawing by 2.8 pt",
+    "canvas enlarged to 1.5x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/33_hajotores_jeladas.png",
-    "/tmp/allex/33_hajotores_jeladas.svg"
+    "/tmp/gh2D/33_hajotores_jeladas.png",
+    "/tmp/gh2D/33_hajotores_jeladas.svg"
   ]
 }

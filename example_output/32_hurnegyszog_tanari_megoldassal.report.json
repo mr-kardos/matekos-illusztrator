@@ -161,10 +161,12 @@
       "target": 0.0
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/32_hurnegyszog_tanari_megoldassal.png",
-    "/tmp/allex/32_hurnegyszog_tanari_megoldassal.svg"
+    "/tmp/gh2D/32_hurnegyszog_tanari_megoldassal.png",
+    "/tmp/gh2D/32_hurnegyszog_tanari_megoldassal.svg"
   ]
 }

@@ -63,11 +63,13 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "label '18' (segment H_AB) overlaps the drawing by 4.1 pt",
+    "label 'm' (segment H_CF) is closer to another line than to its own",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/all3/14_hasab_metszet_szog.png",
-    "/tmp/all3/14_hasab_metszet_szog.svg"
+    "/tmp/gh3D/14_hasab_metszet_szog.png",
+    "/tmp/gh3D/14_hasab_metszet_szog.svg"
   ]
 }

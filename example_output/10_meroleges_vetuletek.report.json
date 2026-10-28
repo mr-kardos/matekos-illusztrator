@@ -61,10 +61,14 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "label 'b' (segment b) is closer to another line than to its own",
+    "label 'b'' (segment b1) overlaps the drawing by 1.2 pt",
+    "canvas enlarged to 1.5x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/all3/10_meroleges_vetuletek.png",
-    "/tmp/all3/10_meroleges_vetuletek.svg"
+    "/tmp/gh3D/10_meroleges_vetuletek.png",
+    "/tmp/gh3D/10_meroleges_vetuletek.svg"
   ]
 }

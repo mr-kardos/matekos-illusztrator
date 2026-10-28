@@ -509,8 +509,8 @@ class Renderer:
             # rows far enough apart for a label in line with each (about two text heights), estimated from
             # the drawing's scale: the window's width across the canvas
             w_ = [float(v) for v in sc.axes["window"]]
-            per_pt = (w_[1] - w_[0]) * 1.2 / (st["canvas"]["width_cm"] / 2.54 * 72)
-            self.interval_step = max(self.interval_step, 1.7 * self.font * self.scale * per_pt)
+            per_pt = (w_[1] - w_[0]) * 1.2 / (st["canvas"]["width_cm"] * self.scale / 2.54 * 72)
+            self.interval_step = max(self.interval_step, 1.7 * self.font * per_pt)   # a larger canvas: relatively lower rows
         levels = max((int(o.get("level", 1)) for o in sc.intervals), default=0)
         if sc.axes is not None and sc.axes.get("numberline") and "window" in sc.axes:
             w = [float(v) for v in sc.axes["window"]]
@@ -668,6 +668,24 @@ class Renderer:
                     if v not in out:
                         out.append(v)
         return out
+
+    def _fit_labels(self, fig):
+        """No label is ever cut off: where one sticks out of the canvas, the canvas grows on that side, just
+        enough (the scale stays, so lines and text keep their sizes)."""
+        if not self.boxes:
+            return
+        pad = 3 * self.k
+        x0, x1, y0, y1 = self.box
+        nx0 = min(x0, min(b[0] - bw for b, bw, bh in self.boxes) - pad)
+        nx1 = max(x1, max(b[0] + bw for b, bw, bh in self.boxes) + pad)
+        ny0 = min(y0, min(b[1] - bh for b, bw, bh in self.boxes) - pad)
+        ny1 = max(y1, max(b[1] + bh for b, bw, bh in self.boxes) + pad)
+        if (nx0, nx1, ny0, ny1) == (x0, x1, y0, y1):
+            return
+        fig.set_size_inches((nx1 - nx0) / self.k / 72, (ny1 - ny0) / self.k / 72)
+        self.ax.set_xlim(nx0, nx1)
+        self.ax.set_ylim(ny0, ny1)
+        self.box = (nx0, nx1, ny0, ny1)
 
     def draw_intervals(self):
         """Intervals and single points slightly above the x axis, one level each: an interval's segment in
@@ -2066,6 +2084,7 @@ class Renderer:
         self.draw_points()
         for _, fn, args in sorted(self.queue, key=lambda q: q[0]):
             fn(*args)
+        self._fit_labels(fig)
         for fmt in formats:
             clear = bool(st["canvas"].get("transparent"))       # the user's choice: white or transparent
             fig.savefig(f"{out_base}.{fmt}", dpi=st["canvas"]["dpi"],

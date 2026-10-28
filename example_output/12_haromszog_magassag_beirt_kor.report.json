@@ -73,10 +73,12 @@
       "target": 8
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/12_haromszog_magassag_beirt_kor.png",
-    "/tmp/allex/12_haromszog_magassag_beirt_kor.svg"
+    "/tmp/gh2D/12_haromszog_magassag_beirt_kor.png",
+    "/tmp/gh2D/12_haromszog_magassag_beirt_kor.svg"
   ]
 }

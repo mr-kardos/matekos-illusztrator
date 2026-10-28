@@ -44,11 +44,13 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "label 'H_{\\mathrm{min}}' (point Hmin) overlaps the drawing by 4.1 pt",
+    "label 'H_{\\mathrm{max}}=Q(6;0)' (point Hmax) overlaps the drawing by 9.8 pt",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/allex/22_skalaris_szorzat.png",
-    "/tmp/allex/22_skalaris_szorzat.svg"
+    "/tmp/gh2D/22_skalaris_szorzat.png",
+    "/tmp/gh2D/22_skalaris_szorzat.svg"
   ]
 }

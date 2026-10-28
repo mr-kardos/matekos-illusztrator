@@ -31,10 +31,13 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "label '|x-1| \\le 3' (row I1) overlaps the drawing by 2.9 pt",
+    "canvas enlarged to 1.5x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/39_szamegyenes_intervallumok.png",
-    "/tmp/allex/39_szamegyenes_intervallumok.svg"
+    "/tmp/gh2D/39_szamegyenes_intervallumok.png",
+    "/tmp/gh2D/39_szamegyenes_intervallumok.svg"
   ]
 }

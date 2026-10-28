@@ -123,10 +123,12 @@
       "target": 120
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.5x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/06_hurnegyszog.png",
-    "/tmp/allex/06_hurnegyszog.svg"
+    "/tmp/gh2D/06_hurnegyszog.png",
+    "/tmp/gh2D/06_hurnegyszog.svg"
   ]
 }

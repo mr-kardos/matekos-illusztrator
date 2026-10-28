@@ -63,10 +63,12 @@
       "target": 2.5
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/05_intersecting_chords.png",
-    "/tmp/allex/05_intersecting_chords.svg"
+    "/tmp/gh2D/05_intersecting_chords.png",
+    "/tmp/gh2D/05_intersecting_chords.svg"
   ]
 }

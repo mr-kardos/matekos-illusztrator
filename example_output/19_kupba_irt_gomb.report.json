@@ -42,11 +42,12 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "label 'm=8' (segment OC) overlaps the drawing by 7.1 pt",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/all3/19_kupba_irt_gomb.png",
-    "/tmp/all3/19_kupba_irt_gomb.svg"
+    "/tmp/gh3D/19_kupba_irt_gomb.png",
+    "/tmp/gh3D/19_kupba_irt_gomb.svg"
   ]
 }

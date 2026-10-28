@@ -60,10 +60,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/21_parameteres_harmadfoku.png",
-    "/tmp/allex/21_parameteres_harmadfoku.svg"
+    "/tmp/gh2D/21_parameteres_harmadfoku.png",
+    "/tmp/gh2D/21_parameteres_harmadfoku.svg"
   ]
 }

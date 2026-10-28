@@ -94,10 +94,13 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "label '1' (segment BP) is closer to another line than to its own",
+    "label '1' (segment AR) is closer to another line than to its own"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/31_routh_haromszog.png",
-    "/tmp/allex/31_routh_haromszog.svg"
+    "/tmp/gh2D/31_routh_haromszog.png",
+    "/tmp/gh2D/31_routh_haromszog.svg"
   ]
 }

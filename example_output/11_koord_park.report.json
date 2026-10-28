@@ -30,10 +30,12 @@
   "style_errors": [],
   "variables": {},
   "constraints": [],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/11_koord_park.png",
-    "/tmp/allex/11_koord_park.svg"
+    "/tmp/gh2D/11_koord_park.png",
+    "/tmp/gh2D/11_koord_park.svg"
   ]
 }

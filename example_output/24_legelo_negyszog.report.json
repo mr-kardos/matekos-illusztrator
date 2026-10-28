@@ -100,10 +100,12 @@
       "target": 90
     }
   ],
-  "warnings": [],
+  "warnings": [
+    "canvas enlarged to 1.25x to fit the labels"
+  ],
   "rendered": true,
   "images": [
-    "/tmp/allex/24_legelo_negyszog.png",
-    "/tmp/allex/24_legelo_negyszog.svg"
+    "/tmp/gh2D/24_legelo_negyszog.png",
+    "/tmp/gh2D/24_legelo_negyszog.svg"
   ]
 }

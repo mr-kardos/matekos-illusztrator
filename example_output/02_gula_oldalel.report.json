@@ -55,11 +55,12 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "label 'm=6' (segment ET) overlaps the drawing by 3.1 pt",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/all3/02_gula_oldalel.png",
-    "/tmp/all3/02_gula_oldalel.svg"
+    "/tmp/gh3D/02_gula_oldalel.png",
+    "/tmp/gh3D/02_gula_oldalel.svg"
   ]
 }

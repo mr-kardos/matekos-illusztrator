@@ -133,6 +133,11 @@ tan or cot the x axis is in units of π automatically (π/2, π, 3π/2...). The 
 always black. Vertical and horizontal helper lines (asymptotes, boundaries) are thin and dashed.
 Functions of two variables (surfaces) are never drawn.
 
+**Figure size (style.json → canvas):** the figures are drawn for a 6 cm wide print (at most 5.5 cm
+tall) at 600 dpi, with 5% padding; all line widths, text sizes, dots and arrows in `style.json` are
+relative to that width. Where labels do not fit, the canvas is enlarged up to 1.5x (`scale_steps`),
+so lines and text stay large; in the densest figures a label may then touch a line.
+
 **Kézi szerkesztés (free):** the button under the latest figure opens everything the figure consists
 of, hidden parts included, in three tables, each offering only its own options:
 - **Pontok** (points, a solid's vertices): Megjelenés pöttyel / pötty nélkül. To hide a point

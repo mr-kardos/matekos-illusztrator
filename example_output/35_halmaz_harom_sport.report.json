@@ -116,11 +116,12 @@
   "variables": {},
   "constraints": [],
   "warnings": [
-    "canvas enlarged to 1.25x to fit the labels"
+    "label 'U' (set U) overlaps the drawing by 4.2 pt",
+    "canvas enlarged to 1.5x to fit the labels"
   ],
   "rendered": true,
   "images": [
-    "/tmp/allex/35_halmaz_harom_sport.png",
-    "/tmp/allex/35_halmaz_harom_sport.svg"
+    "/tmp/gh2D/35_halmaz_harom_sport.png",
+    "/tmp/gh2D/35_halmaz_harom_sport.svg"
   ]
 }
