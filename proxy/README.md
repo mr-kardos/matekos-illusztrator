@@ -242,7 +242,7 @@ packages) and approves them all:
 node admin.mjs allow-prompts
 ```
 
-It prints something like `Accepted 14 system prompts (v1.2.0).`
+It prints something like `Accepted 14 system prompts (v2.0.0).`
 
 You have to repeat this after every app release that changes the system prompt. See
 [step 13](#13-after-every-app-release).

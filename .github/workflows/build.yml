@@ -1,11 +1,15 @@
 # Builds the Windows installer (setup wizard) and the macOS app (.dmg) on GitHub's
 # computers and publishes them on the repository's "Releases" page.
-# Start it from the "Actions" tab: Build installers → Run workflow.
+# Start it from the "Actions" tab: Build installers → Run workflow, or by pushing a version tag
+# (git tag v2.0.0 && git push origin v2.0.0; the tag must match the app's version), which also
+# works from a branch that is not merged into main yet.
 # The uv binary bundled in the app is downloaded by `npm run build` (scripts/fetch-uv.mjs).
 name: Build installers
 
 on:
   workflow_dispatch:
+  push:
+    tags: ['v*']
 
 permissions:
   contents: write

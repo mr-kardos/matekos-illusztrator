@@ -7,8 +7,8 @@
 //   node admin.mjs limit "Kiss Anna" --daily 3 --monthly 30     change limits ("none" = unlimited)
 //   node admin.mjs revoke "Kiss Anna" / unrevoke "Kiss Anna"
 //   node admin.mjs new-code "Kiss Anna"                         replace a lost / leaked code
-//   node admin.mjs allow-prompts [--note v1.2.0]                accept all the app's system prompts (every release!)
-//   node admin.mjs allow-prompt <file> [--note v1.2.0]          accept one system prompt file
+//   node admin.mjs allow-prompts [--note v2.0.0]                accept all the app's system prompts (every release!)
+//   node admin.mjs allow-prompt <file> [--note v2.0.0]          accept one system prompt file
 //   node admin.mjs prompts                                      accepted prompt hashes
 //   node admin.mjs set-group-code matek2026                     turn on self sign-up in the app ("off" = turn it off)
 //   node admin.mjs set global-daily 10                          change a setting ("none" = no limit), see `settings`
