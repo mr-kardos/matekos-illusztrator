@@ -1,0 +1,30 @@
+[project]
+name = "mi-engine"
+version = "1.2.0"
+description = "Matekos Illusztrátor: the Python engine of the desktop app (verified math figures)"
+requires-python = ">=3.10"
+dependencies = [
+    # pinned: its math typesetting changes between versions, and figures must look identical everywhere
+    "matplotlib==3.10.8",
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "jsonschema>=4.20",
+    "shapely==2.1.2",          # exact regions of Venn diagrams (set theory)
+    # anthropic 2.x sends the API key as "Authorization: Bearer"; the proxy accepts both forms
+    "anthropic>=1.11",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["mi_engine"]
+
+# core/ is not a package: its modules import each other by name, and mi_engine puts it on the path
+[tool.setuptools.package-data]
+mi_engine = [
+    "core/*.py", "core/*.json", "core/*.md",
+    "core/examples/*.json", "core/examples3d/*.json", "core/benchmark/*.json",
+    "core/fonts/*", "core/example_output/*.png",
+]

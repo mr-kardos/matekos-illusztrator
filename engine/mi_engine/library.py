@@ -1,0 +1,703 @@
+"""The figures on this computer, and everything the window does with them.
+
+Every figure is a folder under <home>/abrak/<folder>/ (home: Documents/Matekos Illusztrátor, set by the
+app as APP_ENGINE_HOME):
+
+    task.txt, solution.txt (optional), mode.txt, background.txt, colors.txt
+    abra.png / .svg / .spec.json / .report.json / .run.json      the current version
+    edits.json, edit<k>.run.json                                  modifications and manual edits
+    versions/v<k>/abra.*                                          earlier versions
+    score.json, bench.json (benchmark figures), attempts/         every response of the model
+    demo.txt                                                      made with the stand-in model (no cost)
+
+The functions here return plain data for the bridge (bridge.py); nothing in this module knows about
+the window. Interface texts are Hungarian; code and logs English.
+"""
+from __future__ import annotations
+
+import base64
+import csv
+import datetime
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import tempfile
+import uuid
+import zipfile
+from types import SimpleNamespace
+
+from . import CORE
+
+import editor                                                   # noqa: E402  (core modules, on sys.path)
+import render as _render                                        # noqa: E402
+from engine import load_style, process_spec                     # noqa: E402
+from fields import FIELD_HELP, FIELDS                           # noqa: E402
+from pipeline_core import edit_figure, illustrate_task, load_config   # noqa: E402
+
+NAME = "abra"
+FIELD_ORDER = ["geometry", "3d", "functions", "numberline", "graphs", "sets"]
+BACKGROUNDS = {"white": "Fehér háttér", "transparent": "Átlátszó háttér"}
+SCORE_CRITERIA = [
+    ("complete", "Teljesség: minden szükséges elem megvan"),
+    ("nothing_extra", "Nincs fölösleges elem"),
+    ("colors", "Színezés (kiemelések, kitöltés)"),
+    ("labels", "Feliratok elhelyezése"),
+    ("marks", "Szögívek, jelölések"),
+]
+
+
+class UserError(Exception):
+    """A problem the window shows as it is (Hungarian text)."""
+
+
+# ---------------------------------------------------------------- where things are
+def home() -> str:
+    h = os.environ.get("APP_ENGINE_HOME") or os.path.join(os.path.expanduser("~"), "Documents", "Matekos Illusztrátor")
+    return h
+
+
+def results() -> str:
+    path = os.path.join(home(), "abrak")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def _folder_path(folder: str) -> str:
+    if not folder or not re.fullmatch(r"[A-Za-z0-9._-]+", folder) or folder.startswith("."):
+        raise UserError("Ismeretlen ábra.")
+    return os.path.join(results(), folder)
+
+
+def _rel_path(folder: str, rel: str) -> str:
+    root = _folder_path(folder)
+    path = os.path.normpath(os.path.join(root, rel))
+    if not path.startswith(root + os.sep):
+        raise UserError("Ismeretlen fájl.")
+    return path
+
+
+def read(folder, fname, as_json=False):
+    path = os.path.join(_folder_path(folder), fname)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f) if as_json else f.read()
+
+
+def write(folder, fname, content):
+    with open(os.path.join(_folder_path(folder), fname), "w", encoding="utf-8") as f:
+        if isinstance(content, str):
+            f.write(content)
+        else:
+            json.dump(content, f, ensure_ascii=False, indent=2)
+
+
+def config():
+    cfg = load_config()
+    model = os.environ.get("APP_ENGINE_MODEL")
+    if model and model in (cfg.get("prices_by_model") or {}):
+        cfg["model"] = model
+    return cfg
+
+
+def style_for(background="white", colors="color"):
+    """The house style, with a white or a transparent background, in colour or in grayscale."""
+    s = load_style()
+    s["canvas"]["transparent"] = background == "transparent"
+    s["canvas"]["grayscale"] = colors == "gray"
+    return s
+
+
+def make_client():
+    """None (the real Claude client, made by the pipeline); or, for tests and demos, a stand-in that
+    replays stored replies (MATH_ILLUSTRATOR_FAKE_SPEC, MATH_ILLUSTRATOR_FAKE_EDIT): no cost."""
+    fake = os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC")
+    if not fake:
+        return None
+    with open(fake, encoding="utf-8") as f:
+        text = f.read()
+
+    class Fake:
+        def __init__(self):
+            self.messages = self
+
+        def create(self, **kw):
+            reply = text
+            if "You modify an existing" in kw["system"][0]["text"]:
+                edit = os.environ.get("MATH_ILLUSTRATOR_FAKE_EDIT")
+                reply = open(edit, encoding="utf-8").read() if edit else '{"edits": []}'
+            usage = SimpleNamespace(input_tokens=300, output_tokens=400 if reply is not text else 4000,
+                                    cache_creation_input_tokens=0, cache_read_input_tokens=6000)
+            return SimpleNamespace(content=[SimpleNamespace(type="text", text=reply)], usage=usage,
+                                   stop_reason="end_turn")
+    return Fake()
+
+
+# ---------------------------------------------------------------- small helpers
+def plain_math(text):
+    """A task's formulas as plain text, for short titles: $12\\text{ cm}$ -> 12 cm, 35^\\circ -> 35°."""
+    s = re.sub(r"\^\s*\{?\\circ\}?", "°", text)
+    s = re.sub(r"\\(?:text|mathrm|mathit|textrm|operatorname)\s*\{([^{}]*)\}", r"\1", s)
+    s = re.sub(r"\\(?:cdot|times)", "·", s)
+    s = re.sub(r"\\(?:,|;|:|!|quad|qquad)", " ", s)
+    s = re.sub(r"\\([A-Za-z]+)", r"\1", s)
+    s = s.replace("$", "").replace("{", "").replace("}", "")
+    return " ".join(s.split())
+
+
+def title_of(folder, n=60):
+    task = plain_math(re.sub(r"\s+", " ", (read(folder, "task.txt") or "").strip()))
+    return (task[:n] + "…") if len(task) > n else (task or folder)
+
+
+def when_of(folder):
+    try:
+        return datetime.datetime.strptime(folder[:15], "%Y%m%d-%H%M%S").strftime("%Y.%m.%d. %H:%M")
+    except ValueError:
+        path = _folder_path(folder)
+        return datetime.datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y.%m.%d. %H:%M")
+
+
+def field_of(folder):
+    f = (read(folder, "mode.txt") or "geometry").strip()
+    return "geometry" if f == "2d" else f
+
+
+def folder_cost(folder):
+    """The figure's cost and every modification's, also failed ones."""
+    run = read(folder, f"{NAME}.run.json", as_json=True) or {}
+    cost = float(run.get("cost_usd", 0) or 0)
+    root = _folder_path(folder)
+    for fn in os.listdir(root):
+        if fn.startswith("edit") and fn.endswith(".run.json"):
+            try:
+                with open(os.path.join(root, fn), encoding="utf-8") as f:
+                    cost += float(json.load(f).get("cost_usd", 0) or 0)
+            except (OSError, ValueError):
+                pass
+    return cost
+
+
+def image_b64(folder, rel):
+    path = _rel_path(folder, rel)
+    if not os.path.exists(path):
+        return None
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode("ascii")
+
+
+def _new_folder():
+    # time plus a short random code: two figures in the same second get separate folders
+    return datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
+
+
+# ---------------------------------------------------------------- the list (history, library, benchmark)
+def row(folder):
+    run = read(folder, f"{NAME}.run.json", as_json=True)
+    edits = read(folder, "edits.json", as_json=True) or []
+    bench = read(folder, "bench.json", as_json=True) or {}
+    score = read(folder, "score.json", as_json=True)
+    root = _folder_path(folder)
+    return {
+        "folder": folder,
+        "title": title_of(folder, 90),
+        "mode": field_of(folder),
+        "when": when_of(folder),
+        "ok": os.path.exists(os.path.join(root, f"{NAME}.png")),
+        "done": run is not None,
+        "cost_usd": round(folder_cost(folder), 5),
+        "versions": len(edits) + 1,
+        "bench_run": bench.get("run"),
+        "bench_task": bench.get("task"),
+        "score": score,
+        "demo": os.path.exists(os.path.join(root, "demo.txt")),
+        "mtime": os.path.getmtime(root),
+    }
+
+
+def list_rows():
+    """Every figure, newest first."""
+    out = []
+    for folder in os.listdir(results()):
+        if os.path.isdir(os.path.join(results(), folder)) and os.path.exists(os.path.join(results(), folder, "task.txt")):
+            try:
+                out.append(row(folder))
+            except (OSError, ValueError, UserError):
+                continue
+    out.sort(key=lambda r: (r["folder"][:15] if r["folder"][:8].isdigit() else "", r["mtime"]), reverse=True)
+    return out
+
+
+def spent():
+    """What the figures on this computer cost: today, this month, in total (demo runs excluded)."""
+    today = datetime.date.today()
+    day = month = total = 0.0
+    for r in list_rows():
+        if r["demo"]:
+            continue
+        when = datetime.date.fromtimestamp(r["mtime"])
+        total += r["cost_usd"]
+        if when.year == today.year and when.month == today.month:
+            month += r["cost_usd"]
+            if when == today:
+                day += r["cost_usd"]
+    return {"today": round(day, 4), "month": round(month, 4), "total": round(total, 4)}
+
+
+# ---------------------------------------------------------------- making a figure
+def make_figure(task, own, mode, bg, colors, log, folder=None, extra=None):
+    """One figure into its folder (task, settings, run). folder=None starts a new entry in the history;
+    an existing folder (a task run again in the right category) is made afresh. extra: more files to
+    write first, e.g. the benchmark tag. Returns (folder, result)."""
+    if mode not in FIELDS:
+        raise UserError("Ismeretlen kategória.")
+    if not (task or "").strip():
+        raise UserError("Írd be vagy illeszd be a feladat szövegét.")
+    folder = folder or _new_folder()
+    out = _folder_path(folder)
+    if os.path.isdir(out):                                    # run again: the earlier attempt's files go
+        for fn in os.listdir(out):
+            p = os.path.join(out, fn)
+            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+    os.makedirs(out, exist_ok=True)
+    files = {"task.txt": task.strip(), "mode.txt": mode, "background.txt": bg if bg in BACKGROUNDS else "white",
+             "colors.txt": "gray" if colors == "gray" else "color"}
+    if own and own.strip():
+        files["solution.txt"] = own.strip()
+    if os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC"):
+        files["demo.txt"] = "demo run, not counted in the costs"
+    for fname, content in files.items():
+        write(folder, fname, content + "\n")
+    for fname, data in (extra or {}).items():
+        write(folder, fname, data)
+    res = illustrate_task(task, out, name=NAME, config=config(), client=make_client(), log=log,
+                          style=style_for(files["background.txt"], files["colors.txt"]), solution_text=own or "",
+                          mode=mode)
+    if res.wrong_field:                       # remembered for the "run it in the right category" button
+        run = read(folder, f"{NAME}.run.json", as_json=True)
+        run["wrong_field"] = res.wrong_field
+        write(folder, f"{NAME}.run.json", run)
+    return folder, res
+
+
+def _keep_current(folder, version):
+    """The current figure, kept as version <version - 1> before a change."""
+    out = _folder_path(folder)
+    keep = os.path.join(out, "versions", f"v{version - 1}")
+    os.makedirs(keep, exist_ok=True)
+    for ext in (".png", ".svg", ".spec.json", ".report.json"):
+        src = os.path.join(out, NAME + ext)
+        if os.path.exists(src):
+            shutil.copyfile(src, os.path.join(keep, NAME + ext))
+    return keep
+
+
+def run_edit(folder, request, log):
+    """A modification: cheap (the model edits the finished figure), every success a new version.
+    Returns {ok, message, cost_usd}."""
+    if not (request or "").strip():
+        raise UserError("Írd le, mit változtassak az ábrán.")
+    out = _folder_path(folder)
+    spec = read(folder, f"{NAME}.spec.json", as_json=True)
+    if not spec:
+        raise UserError("Ehhez a beszélgetéshez nincs módosítható ábra.")
+    log_ = read(folder, "edits.json", as_json=True) or []
+    version = len(log_) + 2                                  # the original figure is version 1
+    keep = _keep_current(folder, version)
+    field = field_of(folder)
+    res = edit_figure(spec, request, out, name=NAME, config=config(), client=make_client(),
+                      style=style_for((read(folder, "background.txt") or "white").strip(),
+                                      (read(folder, "colors.txt") or "color").strip()),
+                      log=log, field=field if field in FIELDS else "2d")
+    write(folder, f"edit{version}.run.json", {"cost_usd": res.cost_usd, "request": request, "ok": res.ok,
+                                              "attempts": res.attempts, "message": res.message})
+    if res.ok:
+        log_.append({"version": version, "request": request.strip(), "cost_usd": res.cost_usd,
+                     "time": datetime.datetime.now().isoformat(timespec="seconds")})
+        write(folder, "edits.json", log_)
+        return {"ok": True, "message": "", "cost_usd": res.cost_usd}
+    shutil.rmtree(keep, ignore_errors=True)
+    msg = res.message[len("no change: "):] if res.message.startswith("no change: ") else res.message
+    return {"ok": False, "message": "A módosítás nem készült el, az ábra változatlan. " + msg, "cost_usd": res.cost_usd}
+
+
+# ---------------------------------------------------------------- one figure's thread
+def failure(run):
+    """Why no figure was made, as the window shows it: (kind, text)."""
+    msg = run.get("message", "")
+    other = run.get("wrong_field")
+    if other in FIELDS:
+        return "wrong_field", (f"Ez a feladat inkább a(z) {FIELDS[other]} kategóriába tartozik, "
+                               "ezért itt nem készült ábra.")
+    if not run:
+        return "error", "A futás megszakadt, nem készült ábra."
+    if msg.startswith("no figure: ") and "unavailable" not in msg and "API error" not in msg:
+        return "warning", "Ehhez a szöveghez nem készült ábra. Indoklás: " + msg[len("no figure: "):]
+    if "unavailable" in msg:
+        return "warning", "A szolgáltatás most túlterhelt volt, nem készült ábra. Próbáld újra néhány perc múlva."
+    if msg.startswith("program error"):
+        return "error", ("Programhiba miatt nem készült ábra: ez nem a feladat vagy a modell hibája. Mentsd el a "
+                         "hibajelentést (lent), és küldd tovább; a feladat a hiba javítása után működni fog.")
+    if "API error" in msg:
+        return "api", msg
+    return "error", "Három próbálkozás után sem készült ellenőrzött ábra; a feladat emberi átnézést igényel."
+
+
+def thread(folder):
+    out = _folder_path(folder)
+    if not os.path.isdir(out):
+        raise UserError("Ez az ábra már nincs meg.")
+    run = read(folder, f"{NAME}.run.json", as_json=True) or {}
+    spec = read(folder, f"{NAME}.spec.json", as_json=True) or {}
+    log_ = read(folder, "edits.json", as_json=True) or []
+    report = read(folder, f"{NAME}.report.json", as_json=True) or {}
+    data = {
+        "folder": folder, "task": (read(folder, "task.txt") or "").strip(), "mode": field_of(folder),
+        "solution_given": (read(folder, "solution.txt") or "").strip(),
+        "background": (read(folder, "background.txt") or "white").strip(),
+        "colors": (read(folder, "colors.txt") or "color").strip(),
+        "remarks": spec.get("remarks") or "", "solution": spec.get("solution") or "",
+        "ok": os.path.exists(os.path.join(out, f"{NAME}.png")), "done": bool(run),
+        "score": read(folder, "score.json", as_json=True), "when": when_of(folder),
+        "path": out,
+    }
+    attempts = run.get("attempts", [])
+    if not data["ok"]:
+        kind, text = failure(run)
+        data["failure"] = {
+            "kind": kind, "text": text, "wrong_field": run.get("wrong_field"),
+            "message": run.get("message", "") or "Nincs részletes napló.",
+            "attempts": [{"attempt": a.get("attempt", "?"), "model": a.get("model", ""),
+                          "problems": [p[:300] for p in (a.get("problems", []) + a.get("layout_warnings", []))]}
+                         for a in attempts],
+        }
+        return data
+    versions, total = [], 0.0
+    n = len(log_) + 1
+    for k in range(1, n + 1):
+        kind = log_[k - 2].get("kind") if k > 1 else None
+        base = f"versions/v{k}/" if k < n else ""
+        cost = float(run.get("cost_usd", 0)) if k == 1 else float(log_[k - 2].get("cost_usd", 0))
+        total += cost
+        versions.append({"k": k, "kind": kind or ("original" if k == 1 else "edit"),
+                         "request": log_[k - 2]["request"] if k > 1 else "",
+                         "png": base + f"{NAME}.png", "svg": base + f"{NAME}.svg",
+                         "cost_usd": round(cost, 5), "total_usd": round(total, 5)})
+    data["versions"] = versions
+    data["checks"] = []
+    for c in report.get("checks", []):
+        chk = c["check"]
+        what = chk.get("of", chk.get("point", chk.get("vertex", chk.get("graph", chk.get("solid", "")))))
+        data["checks"].append({"ok": bool(c["ok"]), "text": f"{chk['type']} {what}: várt {c['expected']}, "
+                                                            f"az ábrán {c['actual']}"})
+    data["attempts"] = len(attempts)
+    data["models"] = sorted({a.get("model", "") for a in attempts if a.get("model")})
+    data["seconds"] = run.get("seconds", 0)
+    return data
+
+
+# ---------------------------------------------------------------- manual editing (no model, no cost)
+def _gray_fills(folder, spec):
+    """Which shapes the figure's black-and-white drawing actually fills (a lone shape that is simply the
+    figure is not filled there): drawn once in grey to a scratch file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        process_spec(spec, style_for((read(folder, "background.txt") or "white").strip(), "gray"),
+                     os.path.join(tmp, "g"), human=True)
+        return set(_render.LAST_FILLED)
+
+
+TABLE_HELP = {
+    "pont": "Pöttyel vagy pötty nélkül. A pont teljes elrejtéséhez: pötty nélkül, és töröld a feliratát.",
+    "vonal": "Normál, szaggatott vagy vékony vonal; rejtett: nem látszik. Takarás szerint: a test takarásban "
+             "lévő élei szaggatottak.",
+    "terület": "Kitöltéssel vagy anélkül. A terület teljes elrejtéséhez: kitöltés nélkül, töröld a nevét, és "
+               "rejtsd el az oldalait a Vonalak között.",
+    "határ": "Az értelmezési tartomány végén álló szaggatott függőleges vonal.",
+    "tengely": "A kiemelt szám jelölése a tengelyen (a rövid vonás); a Felirat a szám a tengely mellett, "
+               "üresen hagyva nem látszik.",
+    "halmaz": "A halmazok neve, az alaphalmaz neve és az ismeretlenek jele; üresen hagyva nem látszik. "
+              "A Szín a kiemelt (satírozott) halmaz kitöltésének színe.",
+}
+
+
+def _spec_sig(spec):
+    return hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
+
+
+def editor_tables(folder):
+    """Kézi szerkesztés: the figure's elements in tables (points, lines, areas, and for functions and
+    sets their own), each with only its own options. The rows are kept in a scratch file next to the
+    figure, so the edits are applied to exactly the rows that were shown."""
+    spec = read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []}
+    gray = (read(folder, "colors.txt") or "color").strip() == "gray"
+    has_axes = any(o.get("type") in ("axes", "graph") for o in spec.get("objects", []))
+    rows = editor.rows(spec, gray_filled=_gray_fills(folder, spec) if gray else None,
+                       dots=editor.dots_of(spec, style_for("white", "color")),
+                       axes=editor.axis_info(spec, style_for("white", "color")) if has_axes else None)
+    sig = _spec_sig(spec)
+    write(folder, "editor_rows.json", {"sig": sig, "rows": rows})
+    has_edges = any(":edge:" in r["_k"] for r in rows)
+    tables = []
+    parts = editor.split(rows)
+    for kind, title, looks, colours, with_side in editor.TABLES:
+        part = parts[kind]
+        if not part:
+            continue
+        looks = [x for x in (looks or []) if x != editor.BY_VISIBILITY or has_edges]
+        if kind == "halmaz":
+            cols = [("Elem", "Elem", None), ("Felirat", "Felirat", "text"), ("Szín", "Szín", colours)]
+        elif kind == "határ":
+            cols = [("Elem", "Elem", None), ("Megjelenés", "Megjelenés", looks), ("Szín", "Szín", colours)]
+        else:
+            cols = [("Elem", "Elem", None),
+                    ("Megjelenés", "Jelölés" if kind == "tengely" else "Megjelenés", looks),
+                    ("Szín", "Jelölés színe" if kind == "tengely" else "Szín", colours),
+                    ("Felirat", "Felirat", "text"),
+                    ("Felirat színe", "Felirat színe", editor.LABEL_COLOURS)]
+            if with_side:
+                cols.append(("Felirat helye", "Felirat helye", editor.SIDES))
+        tables.append({
+            "kind": kind, "title": title, "help": TABLE_HELP.get(kind, ""),
+            "columns": [{"key": k, "title": t, "options": (None if o in (None, "text") else
+                                                          [{"value": v, "label": editor.shown(v)} for v in o]),
+                         "text": o == "text"} for k, t, o in cols],
+            "rows": [{"_k": r["_k"], **{k: r.get(k) for k, _, _ in cols}} for r in part],
+        })
+    return {"tables": tables, "background": (read(folder, "background.txt") or "white").strip(),
+            "empty": not rows}
+
+
+def apply_manual(folder, bg, edited):
+    """A teacher's free edit: background and the elements' display properties. The saved spec is drawn
+    again (no model call, no credits); the result is a new version of the figure. edited: {_k: {column:
+    value}} from the tables."""
+    if bg not in BACKGROUNDS:
+        bg = "white"
+    out = _folder_path(folder)
+    spec = read(folder, f"{NAME}.spec.json", as_json=True)
+    saved = read(folder, "editor_rows.json", as_json=True) or {}
+    if not spec or saved.get("sig") != _spec_sig(spec):
+        raise UserError("Az ábra időközben megváltozott; nyisd meg újra a Kézi szerkesztést.")
+    rows = saved["rows"]
+    gray = (read(folder, "colors.txt") or "color").strip() == "gray"
+    after = editor.merge(rows, {k: {c: (None if v == "" and c != "Felirat" else v) for c, v in cells.items()}
+                                for k, cells in (edited or {}).items()})
+    # a black-and-white figure becomes an ordinary one with what the table shows (black, grey)
+    new_spec, changes = editor.apply(spec, rows, after, explicit=gray)
+    old_bg = (read(folder, "background.txt") or "white").strip()
+    log_ = read(folder, "edits.json", as_json=True) or []
+    version = len(log_) + 2
+    keep = _keep_current(folder, version)
+    report = process_spec(new_spec, style_for(bg, "color"), os.path.join(out, NAME), human=True)
+    if not report.get("rendered"):
+        for ext in (".png", ".svg", ".spec.json", ".report.json"):   # the previous version stays the current one
+            src = os.path.join(keep, NAME + ext)
+            if os.path.exists(src):
+                shutil.copyfile(src, os.path.join(out, NAME + ext))
+        shutil.rmtree(keep, ignore_errors=True)
+        raise UserError("Az újrarajzolás nem sikerült, az ábra változatlan. " + (report.get("error") or ""))
+    write(folder, f"{NAME}.spec.json", new_spec)
+    write(folder, "background.txt", bg + "\n")
+    write(folder, "colors.txt", "color\n")
+    parts = [BACKGROUNDS[bg]] if bg != old_bg else []
+    parts += list(changes)
+    summary = "; ".join(parts) or "újrarajzolás"
+    log_.append({"version": version, "kind": "manual", "cost_usd": 0.0,
+                 "request": summary if len(summary) < 400 else summary[:397] + "…",
+                 "time": datetime.datetime.now().isoformat(timespec="seconds")})
+    write(folder, "edits.json", log_)
+    try:
+        os.remove(os.path.join(out, "editor_rows.json"))
+    except OSError:
+        pass
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- scoring
+def save_score(folder, criteria, comment):
+    keys = [k for k, _ in SCORE_CRITERIA]
+    values = {k: criteria.get(k) for k in keys}
+    if any(v not in (0, 1, 2) for v in values.values()):
+        raise UserError("Értékeld mind az öt szempontot.")
+    data = {"criteria": values, "total": sum(values.values()), "max": 2 * len(values),
+            "comment": (comment or "").strip(), "time": datetime.datetime.now().isoformat(timespec="seconds")}
+    write(folder, "score.json", data)
+    return data
+
+
+# ---------------------------------------------------------------- files out
+def export_file(folder, rel, dest):
+    shutil.copyfile(_rel_path(folder, rel), dest)
+    return {"path": dest}
+
+
+def bug_report(folder, dest):
+    """The run's folder as a zip: everything needed to find out what went wrong."""
+    root = _folder_path(folder)
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for base, _, files in os.walk(root):
+            for fn in files:
+                path = os.path.join(base, fn)
+                z.write(path, os.path.join(folder, os.path.relpath(path, root)))
+    return {"path": dest}
+
+
+def delete_figure(folder):
+    """The folder and everything in it. A synced Documents folder (OneDrive) may hold a just-emptied folder
+    for a moment, so removing is retried briefly; a leftover empty folder is not listed anyway."""
+    import time
+    path = _folder_path(folder)
+    for wait in (0, 0.3, 1.0, 2.0):
+        time.sleep(wait)
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.exists(path):
+            break
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- benchmark
+def bench_tasks():
+    path = os.path.join(CORE, "benchmark", "tasks.json")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return json.load(f).get("tasks", [])
+
+
+def bench_folder(run_name, task_id):
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", run_name).strip("-").lower()[:40] or "futtatas"
+    tag = hashlib.sha1(run_name.encode("utf-8")).hexdigest()[:6]     # different run names never share a folder
+    safe_id = re.sub(r"[^A-Za-z0-9_-]+", "-", task_id)
+    return f"bench-{slug}-{tag}-{safe_id}"
+
+
+def bench_runs(rows):
+    seen = []
+    for r in rows:                                    # newest first
+        if r.get("bench_run") and r["bench_run"] not in seen:
+            seen.append(r["bench_run"])
+    return seen
+
+
+def average_cost(rows):
+    costs = [r["cost_usd"] for r in rows if r["cost_usd"] > 0 and not r["demo"]]
+    return sum(costs) / len(costs) if costs else None
+
+
+def bench_info():
+    rows = list_rows()
+    tasks = bench_tasks()
+    runs = bench_runs(rows)
+    by_key = {(r.get("bench_run"), r.get("bench_task")): r for r in rows}
+    summary = []
+    for run in runs:
+        rr = [r for r in rows if r.get("bench_run") == run]
+        scored = [r for r in rr if r.get("score")]
+        line = {"run": run, "tasks": len(rr), "made": sum(1 for r in rr if r["ok"]), "scored": len(scored),
+                "criteria": {}, "cost_usd": round(sum(r["cost_usd"] for r in rr), 4),
+                "first": min((r["when"] for r in rr), default="")}
+        for key, _ in SCORE_CRITERIA:
+            vals = [r["score"]["criteria"].get(key) for r in scored if r["score"].get("criteria")]
+            vals = [v for v in vals if v is not None]
+            line["criteria"][key] = round(sum(vals) / len(vals), 2) if vals else None
+        tot = [r["score"]["total"] for r in scored]
+        line["percent"] = round(100 * sum(tot) / (10 * len(tot)), 1) if tot else None
+        summary.append(line)
+    items = {run: [{"task": t, "row": by_key[(run, t["id"])]} for t in tasks if (run, t["id"]) in by_key]
+             for run in runs}
+    refs = {}
+    for t in tasks:
+        ref = t.get("reference")
+        png = os.path.join(CORE, "example_output", os.path.basename(ref).replace(".json", ".png")) if ref else None
+        refs[t["id"]] = bool(png and os.path.exists(png))
+    return {"tasks": tasks, "runs": runs, "summary": summary, "items": items, "refs": refs,
+            "average_cost": average_cost(rows) or 0.10,
+            "criteria": [{"key": k, "label": label} for k, label in SCORE_CRITERIA]}
+
+
+def bench_reference_b64(task_id):
+    t = next((t for t in bench_tasks() if t["id"] == task_id), None)
+    if not t or not t.get("reference"):
+        return None
+    png = os.path.join(CORE, "example_output", os.path.basename(t["reference"]).replace(".json", ".png"))
+    if not os.path.exists(png):
+        return None
+    with open(png, "rb") as f:
+        return base64.b64encode(f.read()).decode("ascii")
+
+
+def bench_image(folder):
+    """The figure the benchmark made: version 1, even if it was modified or redrawn later."""
+    edits = read(folder, "edits.json", as_json=True) or []
+    rel = f"versions/v1/{NAME}.png" if edits else f"{NAME}.png"
+    return image_b64(folder, rel)
+
+
+def bench_run(name, progress):
+    """A figure for every benchmark task; started again with the same name it skips the tasks done."""
+    name = (name or "").strip()
+    if not name:
+        raise UserError("Adj nevet a futtatásnak.")
+    tasks = bench_tasks()
+    done = 0
+    for i, t in enumerate(tasks, 1):
+        folder = bench_folder(name, t["id"])
+        if os.path.exists(os.path.join(results(), folder, f"{NAME}.run.json")):
+            progress((i) / len(tasks), f"{i}/{len(tasks)}: {t['id']} (már kész, kihagyva)")
+            continue
+        progress((i - 1) / len(tasks), f"{i}/{len(tasks)}: {t['id']} készül…")
+        make_figure(t["task"], t.get("solution", ""), t.get("mode", "geometry"), "white", "color",
+                    log=lambda m: None, folder=folder, extra={"bench.json": {"run": name, "task": t["id"]}})
+        done += 1
+    progress(1.0, f"Kész: {done} új ábra.")
+    return {"done": done}
+
+
+EXPORT_FILES = ("task.txt", "bench.json", f"{NAME}.spec.json", f"{NAME}.run.json", "score.json", f"{NAME}.png",
+                f"versions/v1/{NAME}.png", "solution.txt")
+
+
+def bench_export(run, dest):
+    """A benchmark run as one zip, for analysing where the points are lost: per task the benchmark's own
+    figure, its spec and run log, the task, and the score with the comment, plus scores.csv."""
+    rows = [r for r in list_rows() if r.get("bench_run") == run]
+    by_task = {t["id"]: t for t in bench_tasks()}
+    table = io.StringIO()
+    w = csv.writer(table)
+    w.writerow(["task", "category", "figure", "total"] + [k for k, _ in SCORE_CRITERIA] + ["comment", "cost_usd"])
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for r in rows:
+            folder, tid = r["folder"], r.get("bench_task") or r["folder"]
+            root = _folder_path(folder)
+            later = r["versions"] > 1
+            for rel in EXPORT_FILES:
+                path = os.path.join(root, rel)
+                if not os.path.exists(path) or (rel == f"{NAME}.png" and later):
+                    continue                      # the benchmark's own figure: version 1 if modified later
+                z.write(path, os.path.join(tid, f"{NAME}.png" if rel.startswith("versions/") else rel))
+            sc = r.get("score") or {}
+            crit = sc.get("criteria", {})
+            w.writerow([tid, by_task.get(tid, {}).get("mode", r.get("mode", "")), "igen" if r["ok"] else "nem",
+                        sc.get("total", "")] + [crit.get(k, "") for k, _ in SCORE_CRITERIA]
+                       + [sc.get("comment", ""), r.get("cost_usd", "")])
+        z.writestr("scores.csv", "\ufeff" + table.getvalue())
+    return {"path": dest, "count": len(rows)}
+
+
+def bench_delete(runs):
+    folders = [r["folder"] for r in list_rows() if r.get("bench_run") in set(runs or [])]
+    for folder in folders:
+        delete_figure(folder)
+    return {"deleted": len(folders)}
+
+
+def info():
+    cfg = config()
+    return {"home": home(), "figures": results(), "model": cfg["model"],
+            "figure_cost_usd": float(cfg.get("figure_cost_usd", 0.06)),
+            "fields": [{"key": f, "name": FIELDS[f], "help": FIELD_HELP[f]} for f in FIELD_ORDER],
+            "criteria": [{"key": k, "label": label} for k, label in SCORE_CRITERIA],
+            "demo": bool(os.environ.get("MATH_ILLUSTRATOR_FAKE_SPEC"))}

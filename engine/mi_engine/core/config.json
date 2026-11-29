@@ -1,0 +1,126 @@
+{
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "fallback_models": [],
+  "api_retry_waits_s": [
+    10,
+    30,
+    60,
+    120
+  ],
+  "chain_rounds": 1,
+  "chain_pause_s": 60,
+  "max_tokens": 32000,
+  "max_attempts": 3,
+  "effort_first_attempt": "medium",
+  "effort_retries": "high",
+  "examples": [
+    "examples/06_hurnegyszog.json",
+    "examples/08_erinto_kor_haromszog.json",
+    "examples/09_koord_erinto.json",
+    "examples/10_koord_hurtrapez.json",
+    "examples/16_negyzet_tengelyeken.json",
+    "examples/17_negyzet_a_negyzetben.json",
+    "examples/18_kert_ontozo.json",
+    "examples/20_emblema_szakaszos_fuggveny.json",
+    "examples/21_parameteres_harmadfoku.json",
+    "examples/22_skalaris_szorzat.json",
+    "examples/24_legelo_negyszog.json",
+    "examples/25_otszog_hurtrapez.json",
+    "examples/26_minimum_nyilt_intervallum.json",
+    "examples/28_graf_pingpong_fokszamok.json",
+    "examples/31_routh_haromszog.json",
+    "examples/32_hurnegyszog_tanari_megoldassal.json",
+    "examples/33_hajotores_jeladas.json",
+    "examples/35_halmaz_harom_sport.json",
+    "examples/36_halmaz_elemek.json"
+  ],
+  "_examples_note": "each tab shows the model only its own examples (examples_<field>); \"examples\" is the all-in-one 2D set used by the command line without --mode. All specs in examples/ stay as the regression set.",
+  "prices_usd_per_mtok": {
+    "_source": "platform.claude.com/docs/en/about-claude/pricing, Claude Sonnet 5.5 (same per-token prices as Sonnet 5), checked 2026-10-04",
+    "input": 2.0,
+    "output": 10.0,
+    "cache_write_5m": 2.5,
+    "cache_read": 0.2,
+    "cache_write_1h": 4.0
+  },
+  "_fallback_note": "optional: models to try when the main one stays overloaded",
+  "edit_model": null,
+  "edit_effort": "low",
+  "edit_max_attempts": 2,
+  "edit_max_tokens": 8000,
+  "_edit_note": "modification requests: same model unless edit_model is set; small prompt (rules only), answer as a list of edits, low effort",
+  "examples_3d": [
+    "examples3d/01_kocka_testatlo.json",
+    "examples3d/02_gula_oldalel.json",
+    "examples3d/03_hasab_felszin.json",
+    "examples3d/04_henger.json",
+    "examples3d/05_kup_alkoto.json",
+    "examples3d/06_gomb.json",
+    "examples3d/07_kocka_metszet.json",
+    "examples3d/08_vetulet_terulete.json",
+    "examples3d/09_szabalyos_haromszog_meroleges.json",
+    "examples3d/10_meroleges_vetuletek.json",
+    "examples3d/11_hajlasszog_kockan.json",
+    "examples3d/13_normaltranszverzalis.json",
+    "examples3d/14_hasab_metszet_szog.json",
+    "examples3d/15_tetraeder_vetulet.json",
+    "examples3d/18_gula_beirt_korulirt_kup.json",
+    "examples3d/19_kupba_irt_gomb.json"
+  ],
+  "examples_geometry": [
+    "examples/06_hurnegyszog.json",
+    "examples/10_koord_hurtrapez.json",
+    "examples/16_negyzet_tengelyeken.json",
+    "examples/17_negyzet_a_negyzetben.json",
+    "examples/25_otszog_hurtrapez.json",
+    "examples/31_routh_haromszog.json",
+    "examples/32_hurnegyszog_tanari_megoldassal.json",
+    "examples/33_hajotores_jeladas.json"
+  ],
+  "examples_functions": [
+    "examples/14_fuggveny_parabola.json",
+    "examples/15_parabola_egyenes_terulet.json",
+    "examples/20_emblema_szakaszos_fuggveny.json",
+    "examples/21_parameteres_harmadfoku.json",
+    "examples/26_minimum_nyilt_intervallum.json",
+    "examples/42_szinusz_pi_tengely.json"
+  ],
+  "examples_sets": [
+    "examples/34_halmaz_nyelvek.json",
+    "examples/35_halmaz_harom_sport.json",
+    "examples/36_halmaz_elemek.json"
+  ],
+  "examples_graphs": [
+    "examples/28_graf_pingpong_fokszamok.json",
+    "examples/29_graf_otpontu_allitasok.json",
+    "examples/30_graf_nem_osszefuggo.json"
+  ],
+  "cache_ttl": "5m",
+  "_cache_note": "1h: the fixed prompt stays cached for an hour after its last use (write 2x input price, read 0.1x); 5m: 1.25x write, 5 minutes",
+  "figure_cost_usd": 0.06,
+  "examples_numberline": [
+    "examples/40_szamegyenes_egy_intervallum.json",
+    "examples/41_szamegyenes_unio.json",
+    "examples/39_szamegyenes_intervallumok.json",
+    "examples/43_szamegyenes_pontok.json"
+  ],
+  "_figure_cost_note": "the typical cost of one figure, stated in the credit popover of the desktop app",
+  "prices_by_model": {
+    "_note": "models chosen in the app's Settings; keep in sync with PRICES in proxy/src/index.js",
+    "claude-sonnet-5-5": {
+      "input": 2.0,
+      "output": 10.0,
+      "cache_write_5m": 2.5,
+      "cache_read": 0.2,
+      "cache_write_1h": 4.0
+    },
+    "claude-opus-5-5": {
+      "input": 4.0,
+      "output": 20.0,
+      "cache_write_5m": 5.0,
+      "cache_read": 0.4,
+      "cache_write_1h": 8.0
+    }
+  }
+}

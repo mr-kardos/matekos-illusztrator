@@ -1,4 +1,4 @@
-# Math illustrator
+# Matekos Illusztrátor (math illustrator)
 
 Turns the text of a 2D math task (plane geometry, triangles and polygons, circles,
 transformations, coordinate geometry, vectors, function graphs, graph theory, set theory) into an illustration
@@ -16,43 +16,46 @@ geometry exactly, checks every given value and every answer of the solution agai
 built figure, and renders it with the house style. A figure that fails the checks is never
 delivered.
 
-Setup and usage: see **SETUP.md** (command line and web interface).
+It is a desktop app for Windows and macOS (Tauri). On first start it installs its own private Python
+and the figure engine (no Python needed on the computer); figures are kept in
+`Documents/Matekos Illusztrátor/abrak/`. The model is reached either with your own Anthropic API key or,
+with a name and a group code, through the shared-key proxy (`proxy/`), so peers never see the key.
+
+Using the app and developing it: see **SETUP.md**. Architecture and release steps: **CLAUDE.md**.
 
 ## Files
 
-- `app.py`: web interface: paste a task (with optional instructions and your own solution), get the
-  figure, ask for modifications, downloads and history. Start it with
-  `start_app.bat` (Windows, double-click) or `python start_app.py`.
-- `pipeline.py`: command line, task text in, verified figure out.
-- `pipeline_core.py`: the reusable core (`illustrate_task()`), also for a future web app.
-- `benchmark/tasks.json`: the benchmark tasks (scored on the Benchmark page).
-- `tools/upload_local.py`: uploads figures made on this computer to the shared Supabase store.
-- `tools/visual_regression.py`, `tests/reference/`: which example figures a renderer change affected.
-- `editor.py`: the free manual editor (the elements table and applying its edits to the spec).
-- `store.py`: where figures are kept: local files, or Supabase (index table + private bucket) online.
-- `DEPLOY.md`, `supabase_setup.sql`, `.streamlit/secrets.toml.example`: putting the app online.
-- `billing.py`: estimated remaining credit for the web page (starting credit minus costs).
-- `llm_providers.py`: the model connection (Claude), with waiting and retrying on temporary API errors.
-- `prompt_edit.md`: the short instructions for modifying a finished figure (cheap edit step).
-- `prompt_instructions.md`: the instructions Claude receives, together with `SCHEMA.md`
-  and 15 approved examples (`config.json` lists which; all 30 stay as the regression set).
-- `SCHEMA.md`: the spec format and all notation, colour and hint rules.
-- `spec_schema.json`: formal format check of Claude's output.
-- `config.json`: model, effort, attempts, examples, prices.
-- `style.json`: every visual rule (the Matekos graphics guide plus your changes).
-- `engine.py`, `geometry.py`, `constraints.py`, `render.py`: build, verify, draw.
-- `illustrate.py`: renders hand-written specs, without Claude.
-- `solid.py`: 3D: polyhedra, round solids, plane sections; frontális axonometria (round solids alone: the
-  textbook view with upright ellipses); hidden edges; checks in space; drawn by the 2D renderer.
-- `tools/make_schema3d.py`: regenerates `spec3d_schema.json`.
-- `SCHEMA3D.md`, `prompt3d_instructions.md`, `spec3d_schema.json`, `examples3d/`, `tasks3d/`: the 3D side.
-- `fields.py`: the tabs; which parts of SCHEMA.md and which examples each tab's prompt contains.
-- `venn.py`: set theory: Venn diagram layout, exact regions, set expressions, counts.
-- `expr.py`: safe evaluation of function formulas (no code can be smuggled in).
-- `examples/`: 35 approved specs; `tasks/`: 37 task texts (the examples, one extra figure task and one deliberately mixed-up text), for testing the pipeline.
-- `tools/make_schema.py`: regenerates `spec_schema.json` after adding new object types.
-- `tests/test_pipeline_offline.py`: tests the whole loop without an API key.
-- `fonts/`: TeX Gyre Bonum, the free Bookman clone.
+- `src/`: the window (vanilla JS): first-run setup, sign-up / key, the illustrator's pages.
+- `src-tauri/`: Rust: first-run install (uv + Python), the engine process, the keychain.
+- `engine/`: the Python engine, installed into the app's private Python:
+  - `mi_engine/bridge.py`: the JSON-lines protocol between the window and the engine.
+  - `mi_engine/library.py`: the figures on this computer: making, modifying, manual editing, scoring,
+    benchmark runs, exports.
+  - `mi_engine/prompts.py`: writes every system prompt for the proxy's approval list.
+  - `mi_engine/core/`: the figure engine itself:
+    - `pipeline_core.py`: the reusable core (`illustrate_task()`, `edit_figure()`); `pipeline.py`: command line.
+    - `prompt_text.py`: the system prompts; `prompt_instructions.md`, `prompt3d_instructions.md`,
+      `prompt_edit.md`: the instructions Claude receives, together with `SCHEMA.md` / `SCHEMA3D.md`
+      and the approved examples (`config.json` lists which).
+    - `spec_schema.json`, `spec3d_schema.json`: formal format check of Claude's output.
+    - `config.json`: model, effort, attempts, examples, prices.
+    - `style.json`: every visual rule (the Matekos graphics guide plus your changes).
+    - `engine.py`, `geometry.py`, `constraints.py`, `render.py`: build, verify, draw.
+    - `solid.py`: 3D: polyhedra, round solids, plane sections; frontális axonometria (round solids alone: the
+      textbook view with upright ellipses); hidden edges; checks in space; drawn by the 2D renderer.
+    - `venn.py`: set theory: Venn diagram layout, exact regions, set expressions, counts.
+    - `expr.py`: safe evaluation of function formulas (no code can be smuggled in).
+    - `editor.py`: the free manual editor (the elements table and applying its edits to the spec).
+    - `fields.py`: the categories; which parts of SCHEMA.md and which examples each one's prompt contains.
+    - `llm_providers.py`: the model connection (Claude), with waiting and retrying on temporary API errors.
+    - `illustrate.py`: renders hand-written specs, without Claude.
+    - `examples/`, `examples3d/`: the approved specs (also the regression set); `example_output/`: their figures.
+    - `benchmark/tasks.json`: the benchmark tasks (scored on the Benchmark page).
+    - `fonts/`: TeX Gyre Bonum, the free Bookman clone.
+- `proxy/`: the Cloudflare Worker that holds the shared Anthropic key, with its admin tool and guide.
+- `dev/` (not shipped): `tests/test_pipeline_offline.py` tests the whole loop without an API key;
+  `tools/visual_regression.py` and `tests/reference/` show which figures a renderer change affected;
+  `tools/make_schema*.py` regenerate the format schemas; `tasks/`, `tasks3d/`: task texts for testing.
 
 ## Graphics guide coverage
 

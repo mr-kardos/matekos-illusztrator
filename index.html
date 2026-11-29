@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matekos Illusztrátor</title>
+</head>
+<body>
+  <!-- First run: install the private Python environment, then sign up / enter a key -->
+  <section id="setup" class="setup" hidden>
+    <div class="card">
+      <div class="setup-title">Matekos Illusztrátor</div>
+      <div id="setupInstall">
+        <p class="lead" id="setupLead">Az első indításkor letöltöm, ami a működéshez kell: egy saját Python-környezetet és a rajzolómotort. Néhány perc, és csak egyszer kell.</p>
+        <ol class="steps">
+          <li data-step="python"><span class="dot"></span><div><b>Python</b><small>saját példány, nem zavarja a gépen lévőket</small></div></li>
+          <li data-step="packages"><span class="dot"></span><div><b>Rajzolómotor</b><small>a feladatmegoldás, az ellenőrzés és a rajzolás</small></div></li>
+          <li data-step="test"><span class="dot"></span><div><b>Ellenőrzés</b><small>egy mintaábra elkészítése</small></div></li>
+        </ol>
+        <div class="progress" id="setupProgress" hidden><div class="pbar"><i></i></div><span id="setupPct">0%</span></div>
+        <p class="status" id="setupStatus"></p>
+        <div class="row end"><button class="btn primary" id="btnInstall">Telepítés indítása</button></div>
+        <details class="log"><summary>Részletek</summary><pre id="setupLog"></pre></details>
+      </div>
+
+      <div id="setupKey" hidden>
+        <div id="signupForm">
+          <p class="lead">Utolsó lépés: add meg a neved és a csoportkódot, amit attól kaptál, akitől az alkalmazást. A hozzáférésed automatikusan elkészül.</p>
+          <label class="field"><span>Teljes név</span><input id="signupName" placeholder="pl. Kiss Anna" autocomplete="name" spellcheck="false" maxlength="60" /></label>
+          <label class="field"><span>Csoportkód</span><input id="signupGroup" autocomplete="off" spellcheck="false" maxlength="60" /></label>
+          <p class="status" id="signupStatus"></p>
+          <div class="row end"><button class="btn primary" id="btnSignup">Belépés</button></div>
+          <p class="hint"><a href="#" id="linkHaveKey">Van már meghívókódom vagy saját API-kulcsom</a></p>
+        </div>
+        <div id="keyForm" hidden>
+          <p class="lead">Utolsó lépés: a meghívókódod vagy a saját Anthropic API-kulcsod. A gép jelszókezelőjében tárolom, máshová nem kerül.</p>
+          <label class="field"><span>Meghívókód vagy API-kulcs</span><input type="password" id="keyInput" placeholder="mi_… vagy sk-ant-…" autocomplete="off" spellcheck="false" /></label>
+          <p class="hint">Saját kulcsot a <a href="#" data-link="https://console.anthropic.com/settings/keys">console.anthropic.com</a> oldalon hozhatsz létre.</p>
+          <p class="status" id="keyStatus"></p>
+          <div class="row end"><button class="btn primary" id="btnSaveKey">Mentés</button></div>
+          <p class="hint" id="backToSignup"><a href="#" id="linkSignup">Vissza a regisztrációhoz</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The app: a sidebar with the history, the main column with the header band and the current page -->
+  <section id="app" class="app" hidden>
+    <aside id="sidebar">
+      <button class="btn primary wide" id="btnNewFigure" data-icon="add">Új ábra</button>
+      <div class="side-head">Korábbi ábráim</div>
+      <div id="history" class="history"></div>
+      <div class="side-foot">
+        <button class="btn wide" id="btnBench" data-icon="analytics" hidden>Benchmark</button>
+        <button class="btn wide" id="btnLibrary" data-icon="photo_library">Könyvtár</button>
+        <button class="btn wide" id="btnSettings" data-icon="tune">Beállítások</button>
+        <div class="side-ver" id="ver"></div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div class="update" id="update" hidden></div>
+      <div class="block">
+        <header class="topband">
+          <div class="deco" id="deco"></div>
+          <div class="mi-title">Matekos Illusztrátor</div>
+          <div class="credit">
+            <div class="credit-text"><div class="num" id="creditNum">–</div><div class="lbl" id="creditLbl">elérhető kreditek</div></div>
+            <div class="popover-wrap">
+              <button class="btn qbtn" id="btnCreditHelp" title="Mit jelent ez a szám?">?</button>
+              <div class="popover" id="creditPop" hidden></div>
+            </div>
+          </div>
+        </header>
+        <div id="page"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- Teljes képernyő -->
+  <dialog id="fullscreen" class="modal large">
+    <div class="modal-head"><h3>Teljes képernyő</h3><button class="btn ghost x" data-close>✕</button></div>
+    <img id="fsImg" alt="ábra" />
+    <div class="row"><button class="btn primary" id="fsSvg" data-icon="download">Letöltés SVG-ként (nyomtatáshoz)</button></div>
+  </dialog>
+
+  <dialog id="settings" class="modal">
+    <div class="modal-head"><h3>Beállítások</h3><button class="btn ghost x" data-close>✕</button></div>
+    <label class="field"><span>Modell</span>
+      <select id="modelSelect">
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gyors, a legtöbb feladathoz elég</option>
+        <option value="claude-opus-5-5">Claude Opus 5.5 – nehezebb feladatokhoz, drágább</option>
+      </select>
+    </label>
+    <label class="field"><span>Meghívókód vagy API-kulcs</span><input type="password" id="keyInput2" placeholder="Új kód vagy kulcs (a mostani megmarad, ha üresen hagyod)" autocomplete="off" spellcheck="false" /></label>
+    <label class="check"><input type="checkbox" id="benchToggle" /> Benchmark oldal megjelenítése (az ábrák minőségének mérése)</label>
+    <div class="field"><span>Az ábrák helye</span>
+      <div class="row"><code id="figDir" class="path"></code><button class="btn" id="btnOpenDir" data-icon="folder">Megnyitás</button></div>
+    </div>
+    <p class="status" id="settingsStatus"></p>
+    <div class="row">
+      <button class="btn" id="btnRepair">Környezet újratelepítése</button>
+      <span class="spacer"></span>
+      <button class="btn" data-close>Mégse</button>
+      <button class="btn primary" id="btnSettingsSave">Mentés</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

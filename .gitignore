@@ -1,5 +1,14 @@
 # never uploaded to GitHub
-.streamlit/secrets.toml
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/
+engine/build/
+*.egg-info/
+.env
+.wrangler/
+.dev.vars
 results/
 results*/
 out*/
@@ -10,3 +19,4 @@ __pycache__/
 .venv/
 venv/
 out_regression/
+proxy/prompts/
