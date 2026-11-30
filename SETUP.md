@@ -22,25 +22,25 @@ Beállítások → „Környezet újratelepítése” repairs a broken installat
 ## Using it
 
 The window has three columns, as Manim AI: the figures on the left, the figure in the middle, the
-assistant on the right.
+assistant on the right (shown when a figure is open). The app always opens on a new figure.
 
 **A new figure:** choose the category at the top, paste the task text (and, if you like, your own solution
 under „Adj hozzá saját megoldásmenetet itt!”: the figure then uses your notation and follows your method),
-choose the background and colour mode, and click **Generál!** (or paste the task into the assistant and
-press Enter). The example tasks on the right fill the task card with one click. After about half a minute
-to two minutes the figure appears; the assistant shows the steps meanwhile.
+choose the background and colour mode, and click **Generál!**. After about half a minute to two minutes
+the figure appears; the assistant shows the steps meanwhile.
 
-**A figure:** the preview is on top (click it for full screen); under it the **Változatok** chips: every
-change is a new version, the current one is yellow; click an earlier one to look at it, and
+**A figure:** the top bar shows its category; the task is always just below it (two lines when long,
+„Teljes szöveg” opens it). The preview comes next (click it for full screen); under it the **Változatok**
+chips: every change is a new version, the current one is yellow; click an earlier one to look at it, and
 „Visszatérés ehhez” makes it current again (as a new version, nothing is lost). The divider can be dragged.
-Below, the tabs: **Feladat** (the task, your solution), **Kézi szerkesztő** (free, see below), **Megoldás**,
-**Ellenőrzés** (the checked values), **Export** (PNG, SVG, full screen, the folder) and **Napló** (every
-attempt, the bug report zip). Every figure is kept under `Documents/Matekos Illusztrátor/abrak/`; the list
+Below, the tabs: **Kézi szerkesztő** (free, see below), **Export** (PNG, SVG, the folder), **Teljes
+képernyő**, and under **Továbbiak** (⋯) **Megoldás és ellenőrzés** (the solution and the checked values)
+and **Napló** (every attempt, the bug report zip). Every figure is kept under `Documents/Matekos Illusztrátor/abrak/`; the list
 on the left can be searched, figures can be pinned, copied into a new figure or deleted; **Könyvtár** at
 the bottom shows them all as a gallery.
 
 **The assistant:** with a figure open, a message is a modification request, e.g. "az AB szakasz legyen
-kék", "a C-nél lévő szög neve legyen γ", "ne legyen kitöltés" (the chips above the box are common ones).
+kék", "a C-nél lévő szög neve legyen γ", "ne legyen kitöltés".
 The model only edits the existing figure (small prompt, short answer, low effort), so a modification costs
 about 1–3 cents instead of a new figure's 5–10. The result is checked like any figure; if the change cannot
 be made correctly, the figure stays as it was and the assistant says why. The assistant also shows the
@@ -102,8 +102,8 @@ do not fit, the canvas is enlarged up to 1.5x (`scale_steps`).
 
 ## Settings (engine/mi_engine/core/config.json)
 
-- `model`: `claude-sonnet-5-5` by default; Beállítások → Modell switches to Opus for hard tasks
-  (`prices_by_model` holds the prices of both). Modifications use the same model unless `edit_model` is set.
+- `model`: `claude-sonnet-5-5`; the app always uses Sonnet (and the shared proxy accepts only Sonnet).
+  Modifications use the same model unless `edit_model` is set.
 - `effort_first_attempt` / `effort_retries`: how hard the model thinks. Retries use more effort.
 - `max_attempts`: 3 by default.
 - `cache_ttl`: `5m` (default) or `1h`, how long each category's fixed prompt stays cached.

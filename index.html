@@ -85,28 +85,19 @@
       <ul class="projects" id="projects"></ul>
       <div class="rail-foot">
         <div class="update" id="update" hidden></div>
-        <div class="rail-foot-btns">
-          <button class="ghost small" id="btnLibrary"><i data-ico="gallery"></i><span>Könyvtár</span></button>
-          <button class="ghost icon-btn" id="btnSettings" title="Beállítások" aria-label="Beállítások"><i data-ico="settings"></i></button>
-        </div>
+        <button class="ghost foot-btn" id="btnLibrary"><i data-ico="gallery"></i><span>Könyvtár</span></button>
+        <button class="ghost foot-btn" id="btnSettings"><i data-ico="settings"></i><span>Beállítások</span></button>
       </div>
     </nav>
 
     <section class="stage">
       <header class="stage-head">
         <div class="stage-title-wrap">
+          <span class="cat-badge" id="catBadge" hidden></span>
           <span class="title serif" id="title">Új ábra</span>
           <span class="meta" id="projMeta" hidden></span>
         </div>
-        <nav class="stepper" id="stepper" aria-label="Munkafolyamat">
-          <button type="button" class="step-pill" data-step="task"><i data-ico="fileText"></i><span>1. Feladat</span></button>
-          <span class="step-arrow"></span>
-          <button type="button" class="step-pill" data-step="generate"><i data-ico="sparkles"></i><span>2. Generálás</span></button>
-          <span class="step-arrow"></span>
-          <button type="button" class="step-pill" data-step="edit"><i data-ico="sliders"></i><span>3. Szerkesztés</span></button>
-          <span class="step-arrow"></span>
-          <button type="button" class="step-pill" data-step="export"><i data-ico="download"></i><span>4. Export</span></button>
-        </nav>
+        <div class="head-deco" id="headDeco" aria-hidden="true"></div>
         <div class="stage-head-tools">
           <button type="button" class="ghost icon-btn" id="btnFigFolder" title="Az ábra mappájának megnyitása" aria-label="Az ábra mappája" hidden><i data-ico="folder"></i></button>
           <div class="credit">
@@ -118,6 +109,12 @@
           </div>
         </div>
       </header>
+
+      <!-- A figure's task, always on top (two lines when long, click to open) -->
+      <div class="taskbar" id="taskbar" hidden>
+        <div class="taskbar-text md" id="taskText"></div>
+        <button type="button" class="ghost small" id="btnTaskMore" hidden><i data-ico="chevronDown"></i><span>Teljes szöveg</span></button>
+      </div>
 
       <!-- Start screen (new figure) and the library -->
       <div class="starter" id="starter"></div>
@@ -136,12 +133,10 @@
         <div class="h-splitter" id="splitStage" role="separator" aria-orientation="horizontal" aria-label="Előnézet és eszközök aránya" title="Húzd az előnézet méretezéséhez (dupla kattintás: alapméret)"></div>
         <section class="dock" id="dock">
           <nav class="dock-tabs" id="dockTabs" role="tablist" aria-label="Eszközök">
-            <button type="button" class="dock-tab" data-dock="task" role="tab"><i data-ico="fileText"></i><span>Feladat</span></button>
             <button type="button" class="dock-tab" data-dock="editor" role="tab"><i data-ico="sliders"></i><span>Kézi szerkesztő</span><span class="badge" id="edBadge" hidden>0</span></button>
-            <button type="button" class="dock-tab" data-dock="solution" role="tab"><i data-ico="sigma"></i><span>Megoldás</span></button>
-            <button type="button" class="dock-tab" data-dock="checks" role="tab"><i data-ico="check"></i><span>Ellenőrzés</span></button>
             <button type="button" class="dock-tab" data-dock="export" role="tab"><i data-ico="download"></i><span>Export</span></button>
-            <button type="button" class="dock-tab" data-dock="log" role="tab"><i data-ico="terminal"></i><span>Napló</span><i class="dot err" id="logDot" hidden></i></button>
+            <button type="button" class="dock-tab" id="btnFs"><i data-ico="maximize"></i><span>Teljes képernyő</span></button>
+            <button type="button" class="dock-tab" id="btnMore" aria-haspopup="menu" aria-expanded="false"><i data-ico="more"></i><span>Továbbiak</span><i class="dot err" id="logDot" hidden></i></button>
             <span class="dock-free" title="A kézi szerkesztés, a változatok és az export a gépeden fut, nem hívja a Claude API-t.">
               <i data-ico="check" class="ico-xs"></i><span>API-költség nélkül</span>
             </span>
@@ -166,15 +161,10 @@
         <span class="chat-title"><i data-ico="sparkles"></i><span>Asszisztens</span></span>
       </header>
       <div class="messages" id="messages"></div>
-      <div class="quick-chips" id="quickChips"></div>
       <form class="composer" id="composer">
         <div class="composer-mode" id="composerMode"></div>
         <textarea id="input" rows="3" placeholder="Írj üzenetet…"></textarea>
         <div class="composer-row">
-          <select class="model-select" id="modelQuick" aria-label="Claude modell" title="AI modell választása">
-            <option value="claude-sonnet-5-5">Sonnet 5.5</option>
-            <option value="claude-opus-5-5">Opus 5.5</option>
-          </select>
           <span class="composer-hint">Enter: küldés</span>
           <button type="button" class="stop" id="btnStop" hidden><i data-ico="stopCircle"></i><span>Leállítás</span></button>
           <button type="submit" class="primary" id="btnSend"><i data-ico="send"></i><span>Küldés</span></button>
@@ -191,7 +181,6 @@
         <button type="button" class="ghost icon-btn" data-close aria-label="Bezárás"><i data-ico="x"></i></button>
       </div>
       <div class="paper"><img id="fsImg" alt="ábra" /></div>
-      <div class="row end"><button class="primary" id="fsSvg"><i data-ico="download"></i><span>Letöltés SVG-ként (nyomtatáshoz)</span></button></div>
     </div>
   </dialog>
 
@@ -202,13 +191,6 @@
         <h2 class="serif">Beállítások</h2>
         <button type="button" class="ghost icon-btn" data-close aria-label="Bezárás"><i data-ico="x"></i></button>
       </div>
-      <label class="field">
-        <span>Modell</span>
-        <select id="modelSelect">
-          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gyors, a legtöbb feladathoz elég</option>
-          <option value="claude-opus-5-5">Claude Opus 5.5 – nehezebb feladatokhoz, lassabb és drágább</option>
-        </select>
-      </label>
       <label class="field">
         <span>Meghívókód vagy API-kulcs</span>
         <div class="input-with-btn">
@@ -231,6 +213,12 @@
       </div>
     </form>
   </dialog>
+
+  <!-- the dock's Továbbiak menu -->
+  <div class="menu" id="moreMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-more="solution"><i data-ico="sigma"></i><span>Megoldás és ellenőrzés</span></button>
+    <button type="button" role="menuitem" data-more="log"><i data-ico="terminal"></i><span>Napló</span></button>
+  </div>
 
   <div class="toast" id="toast" hidden></div>
   <script type="module" src="/src/main.js"></script>

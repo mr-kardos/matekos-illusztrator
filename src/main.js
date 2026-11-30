@@ -1,8 +1,9 @@
 // The window: first-run setup → sign-up / key → the illustrator, laid out as Manim AI: the rail (the figures:
 // search, pin, duplicate, delete; Könyvtár and Beállítások at the bottom), the stage (a start screen with the
-// earlier web page's category pills, task card and options; or a figure: preview on top with its version chips,
-// the dock below with Feladat, Kézi szerkesztő, Megoldás, Ellenőrzés, Export, Napló) and the assistant on the
-// right (a task starts a new figure, anything else modifies the open one; the figure's history as a chat).
+// earlier web page's category pills, task card and options, without the assistant; or a figure: its task on
+// top, the preview with its version chips, the dock below with Kézi szerkesztő, Export, Teljes képernyő and
+// Továbbiak: Megoldás és ellenőrzés, Napló) and the assistant on the right (modifications of the open figure; its history
+// as a chat). The app uses Sonnet only (MODEL).
 // Talks to Rust via `invoke` (setup, keychain, engine process) and to the Python engine through
 // `agent_send` / `agent-event`. Protocol: engine/mi_engine/bridge.py.
 import './style.css';
@@ -22,14 +23,17 @@ const $$ = s => document.querySelectorAll(s);
 // ================================================================== APP CONFIG (change per app)
 // The shared-key proxy (proxy/README.md): the URL `npm run deploy` printed, without a trailing slash.
 // Empty = no proxy: only own API keys work and the sign-up window is hidden.
-const PROXY_URL = '';
+const PROXY_URL = 'https://matekos-illusztrator-proxy.manim-ai-krisz.workers.dev';
 // Must match CODE_PREFIX in proxy/src/index.js + admin.mjs and INVITE_PREFIX in src-tauri/src/keys.rs.
 const INVITE_PREFIX = 'mi_';
-const LS = { model: 'mi.model', bg: 'mi.bg', colors: 'mi.colors', mode: 'mi.mode', panels: 'mi.panels',
+const MODEL = 'claude-sonnet-5-5';
+const LS = { bg: 'mi.bg', colors: 'mi.colors', mode: 'mi.mode', panels: 'mi.panels',
   pins: 'mi.pins', dock: 'mi.dock' };
 // Setup steps from src-tauri/src/setup.rs: [weight in the overall %, typical seconds]
 const SETUP_STEPS = { python: [25, 40], packages: [60, 120], test: [15, 15] };
 // ================================================================== end of APP CONFIG
+
+const DOCKS = ['editor', 'export', 'solution', 'log'];   // the dock's panels (the last two in Továbbiak)
 
 const ls = {
   get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -37,14 +41,15 @@ const ls = {
 };
 
 const state = {
-  pid: null, ready: null, model: ls.get(LS.model, 'claude-sonnet-5-5'), env: null, info: null, rows: [],
+  pid: null, ready: null, env: null, info: null, rows: [],
   page: 'start',                 // 'start' (a new figure) | 'figure' | 'library'
   view: null,                    // the open figure's folder
   thread: null,                  // its data from the engine
   viewK: null,                   // the version shown in the preview (null: the current one)
-  dock: ls.get(LS.dock, 'task'), // the dock tab
+  dock: (d => DOCKS.includes(d) ? d : 'editor')(ls.get(LS.dock, 'editor')), // the dock tab
+  taskOpen: false,               // the task bar shows the whole task
   ed: null,                      // Kézi szerkesztő: {folder, data, edits: {_k: {column: value}}, bg, tab}
-  mode: ls.get(LS.mode, 'geometry'), task: '', own: '', ownOpen: false, ideas: null,
+  mode: ls.get(LS.mode, 'geometry'), task: '', own: '', ownOpen: false,
   bg: ls.get(LS.bg, 'white'), colors: ls.get(LS.colors, 'color'), busy: false,
   job: null,                     // the model job running now: {kind, folder, task, request, lines, start}
   libShown: 24,
@@ -91,6 +96,7 @@ async function boot() {
   $('#ver').textContent = 'v' + APP_VERSION;
   $('#logo').src = APP_ICON;
   $('#setupLogo').src = APP_ICON;
+  $('#headDeco').innerHTML = DECO_SVG;
   applyPanels();
   if (!window.__TAURI_INTERNALS__) {
     // opened in a plain browser (e.g. `npx vite`): show the layout so the design can be checked
@@ -196,7 +202,7 @@ async function afterEnv() {
   }
   if (!state.info.fields.some(f => f.key === state.mode)) state.mode = 'geometry';
   await refreshRows();
-  call('ideas').then(d => { state.ideas = d; if (state.page === 'start') renderStart(); }).catch(() => {});
+  state.page = 'start';                // the app always opens on a new figure
   render();
   refreshCredit();
   checkForUpdate().then(u => {
@@ -302,7 +308,7 @@ let crashes = [];
 async function startEngine() {
   state.ready = new Promise(res => { readyResolve = res; });
   try {
-    state.pid = await invoke('agent_start', { model: state.model, proxyUrl: PROXY_URL || null });
+    state.pid = await invoke('agent_start', { model: MODEL, proxyUrl: PROXY_URL || null });
   } catch (e) {
     if (e === 'no_api_key') return afterEnv();
     if (e === 'env_not_ready') { showSetup(); return; }
@@ -471,7 +477,7 @@ function renderRail() {
 }
 
 function openFigure(folder) {
-  if (state.view !== folder) { state.viewK = null; state.ed = null; }
+  if (state.view !== folder) { state.viewK = null; state.ed = null; state.taskOpen = false; }
   state.page = 'figure'; state.view = folder;
   render();
 }
@@ -507,39 +513,43 @@ async function deleteFigure(folder) {
 }
 
 /* ------------------------------------------------------------------ the stage */
-function setHead(title, meta = '') {
+/** The stage head: a title (start screen, library) or, with a figure open, its category with its icon. */
+function setHead(title, meta = '', cat = null) {
+  $('#title').hidden = !!cat;
   $('#title').textContent = title;
   $('#title').title = title;
+  $('#catBadge').hidden = !cat;
+  if (cat) $('#catBadge').innerHTML = `${icon(cat)}<span>${esc(fieldName(cat))}</span>`;
   $('#projMeta').hidden = !meta;
   $('#projMeta').textContent = meta;
 }
 
-/** The stepper in the stage head: where the user is in the figure's life. */
-function paintStepper() {
-  const fig = state.page === 'figure' && state.thread;
-  const ok = fig && state.thread.ok;
-  const active = state.page !== 'figure' ? 'task'
-    : !ok ? 'generate' : state.dock === 'editor' ? 'edit' : state.dock === 'export' ? 'export' : 'generate';
-  const order = ['task', 'generate', 'edit', 'export'];
-  $$('.step-pill').forEach(b => {
-    const s = b.dataset.step;
-    b.classList.toggle('active', s === active);
-    b.classList.toggle('done', order.indexOf(s) < order.indexOf(active));
-    b.disabled = (s === 'edit' || s === 'export') && !ok;
-  });
+/** The figure's task under the head: two lines when long, the button opens the whole text. */
+function paintTaskbar(task) {
+  const bar = $('#taskbar');
+  bar.hidden = !task;
+  if (!task) return;
+  const text = $('#taskText');
+  if (text.dataset.src !== task) { text.innerHTML = richText(task); text.dataset.src = task; }
+  text.classList.toggle('open', state.taskOpen);
+  const long = state.taskOpen || text.scrollHeight > text.clientHeight + 2;
+  bar.classList.toggle('clamped', long && !state.taskOpen);
+  $('#btnTaskMore').hidden = !long;
+  $('#btnTaskMore').innerHTML = state.taskOpen ? `${icon('chevronUp')}<span>Kevesebb</span>` : `${icon('chevronDown')}<span>Teljes szöveg</span>`;
 }
 
 function render() {
   renderRail();
   const fig = state.page === 'figure' && state.view;
+  $('#app').classList.toggle('no-chat', state.page === 'start');
   $('#starter').hidden = !!fig;
   $('#workspace').hidden = !fig;
   $('#btnFigFolder').hidden = !fig;
+  if (!fig) paintTaskbar('');
   if (state.page === 'library') renderLibrary();
   else if (fig) renderFigure();
   else renderStart();
   renderChat();
-  paintStepper();
 }
 
 /* --- the start screen: the earlier page's category pills, task card and options, in Manim AI's cards */
@@ -551,17 +561,15 @@ const seg = (name, current, attr) => `<div class="seg big">${Object.entries(PILL
   `<button type="button" class="${k === current ? 'on' : ''}" data-${attr}="${k}">${icon(ic)}<span>${label}</span></button>`).join('')}</div>`;
 
 function renderStart() {
-  setHead('Új ábra', fieldName(state.mode));
+  setHead('Új ábra');
   const el = $('#starter');
   const fields = state.info.fields;
   const cur = fields.find(f => f.key === state.mode) || fields[0];
-  const ideas = (state.ideas && state.ideas[state.mode]) || [];
   const busy = !!state.job || state.busy;
   el.innerHTML = `<div class="start">
     <div class="catbar">${fields.map(f => `<button type="button" class="${f.key === state.mode ? 'on' : ''}" data-cat="${f.key}">${icon(f.key)}<span>${esc(f.name)}</span></button>`).join('')}</div>
     <div class="subfields">${esc(cur.help.charAt(0).toUpperCase() + cur.help.slice(1))}</div>
-    <div class="starter-grid">
-      <div class="starter-left">
+    <div class="starter-col">
         <div class="starter-card prompt-card">
           <div class="card-head">
             <div><h2 class="serif">Mit ábrázoljunk?</h2>
@@ -581,17 +589,6 @@ function renderStart() {
           </div>
           <div class="opt"><span class="opt-label">Kategória</span><span class="hint" style="margin:0">${esc(cur.name)}: ${esc(cur.help)}. Ha a feladat máshová tartozik, az alkalmazás szól, és egy kattintással átteheted.</span></div>
         </div>
-      </div>
-      <div class="starter-right">
-        <figure class="mock-wrap starter-card">
-          <div class="mock-paper">${DECO_SVG}</div>
-          <figcaption class="hint">Ellenőrzött ábra a Matekos grafikai útmutató szerint: PNG nyomtatáshoz, SVG korlátlan nagyításhoz.</figcaption>
-        </figure>
-        <div class="starter-card ideas">
-          <div class="ideas-head"><span class="opt-label">Példa feladatok · ${esc(cur.name)}</span></div>
-          <div class="examples">${ideas.length ? ideas.map((x, i) => `<button type="button" data-idea="${i}">${esc(x.title)}</button>`).join('') : '<p class="hint">Betöltés…</p>'}</div>
-        </div>
-      </div>
     </div></div>`;
   $$('[data-cat]').forEach(b => b.onclick = () => { state.mode = b.dataset.cat; ls.set(LS.mode, state.mode); render(); });
   $('#task').oninput = e => { state.task = e.target.value; };
@@ -599,7 +596,6 @@ function renderStart() {
   $('#ownExp').ontoggle = e => { state.ownOpen = e.target.open; };
   $$('[data-bg]').forEach(b => b.onclick = () => { state.bg = b.dataset.bg; ls.set(LS.bg, state.bg); renderStart(); });
   $$('[data-col]').forEach(b => b.onclick = () => { state.colors = b.dataset.col; ls.set(LS.colors, state.colors); renderStart(); });
-  $$('[data-idea]').forEach(b => b.onclick = () => { state.task = ideas[Number(b.dataset.idea)].task; renderStart(); $('#task').focus(); });
   $('#btnGenerate').onclick = () => {
     if (!state.task.trim()) { toast('Írd be vagy illeszd be a feladat szövegét, majd kattints a Generál! gombra.'); $('#task').focus(); return; }
     generate(state.task, state.own, state.mode);
@@ -620,11 +616,11 @@ async function renderFigure() {
   if (state.view !== folder || state.page !== 'figure') return;          // the user moved on meanwhile
   state.thread = t;
   const job = state.job && state.job.folder === folder ? state.job : null;
-  const short = t.task.replace(/\s+/g, ' ');
   const n = t.versions?.length || 0;
   if (state.viewK && (state.viewK > n || state.viewK < 1)) state.viewK = null;
   const k = state.viewK || n;
-  setHead(short, `${fieldName(t.mode)}${t.ok ? ` · ${k}. változat` : job ? ' · készül' : ' · nincs ábra'}`);
+  setHead('', t.ok ? `${k}. változat` : job ? 'készül' : 'nincs ábra', t.mode);
+  paintTaskbar(t.task);
 
   // the preview
   const screen = $('#screen');
@@ -663,11 +659,11 @@ async function renderFigure() {
 
   // the dock
   $('#logDot').hidden = t.ok;
-  $$('.dock-tab').forEach(b => { b.disabled = !t.ok && !['task', 'log'].includes(b.dataset.dock); });
-  if (!t.ok && !['task', 'log'].includes(state.dock)) state.dock = 'log';
+  $$('.dock-tab').forEach(b => { b.disabled = !t.ok && b.id !== 'btnMore'; });
+  $('[data-more="solution"]').disabled = !t.ok;
+  if (!t.ok && state.dock !== 'log') state.dock = 'log';
   renderDock();
   renderChat();
-  paintStepper();
 }
 
 function versionTitle(v) {
@@ -678,13 +674,33 @@ function versionTitle(v) {
 
 function setDock(tab) {
   state.dock = tab; ls.set(LS.dock, tab);
-  renderDock(); paintStepper();
+  renderDock();
+}
+
+/** Továbbiak: a small menu under its button (fixed, so the scrolling tab row does not clip it). */
+function toggleMore(open = $('#moreMenu').hidden) {
+  const menu = $('#moreMenu'), b = $('#btnMore');
+  menu.hidden = !open;
+  b.setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  const r = b.getBoundingClientRect();
+  menu.style.left = Math.min(r.left, window.innerWidth - 240) + 'px';
+  menu.style.top = (r.bottom + 4) + 'px';
+  menu.querySelectorAll('[data-more]').forEach(x => x.classList.toggle('on', x.dataset.more === state.dock));
+}
+
+function fullScreenNow() {
+  const t = state.thread;
+  if (!t || !t.ok) return;
+  const k = state.viewK || t.versions.length;
+  fullScreen(t.folder, t.versions[k - 1], `abra_${t.folder}_v${k}`);
 }
 
 function renderDock() {
   const t = state.thread;
   if (!t) return;
-  $$('.dock-tab').forEach(b => { b.classList.toggle('on', b.dataset.dock === state.dock); b.setAttribute('aria-selected', String(b.dataset.dock === state.dock)); });
+  $$('.dock-tab[data-dock]').forEach(b => { b.classList.toggle('on', b.dataset.dock === state.dock); b.setAttribute('aria-selected', String(b.dataset.dock === state.dock)); });
+  $('#btnMore').classList.toggle('on', ['solution', 'log'].includes(state.dock));
   const panel = $('#dockPanel');
   const folder = t.folder;
   const n = t.versions?.length || 0;
@@ -693,25 +709,18 @@ function renderDock() {
   paintPending();
   if (state.dock === 'editor' && t.ok) return renderEditor(panel);
   let h = '';
-  if (state.dock === 'task') {
-    h = `<div class="taskcard md">${richText(t.task)}</div>`;
-    if (t.solution_given) h += expander('Megadott megoldás (az ábra ennek jelöléseit és menetét követi)', `<div class="md">${richText(t.solution_given)}</div>`, { open: true });
-    if (t.remarks) h += note('warning', 'Eltérés a megadott megoldástól: ' + richText(t.remarks));
-    h += `<div class="row"><span class="caption">${esc(fieldName(t.mode))} · ${esc(t.when)} · ${t.background === 'transparent' ? 'átlátszó háttér' : 'fehér háttér'} · ${t.colors === 'gray' ? 'fekete-fehér' : 'színes'}</span>
-      ${btn('btnDupTask', 'Feladat másolása új ábrába', 'duplicate', 'ghost small')}</div>`;
-  } else if (state.dock === 'solution') {
-    h = t.solution ? `<div class="md">${richText(t.solution)}</div>` : '<p class="dock-empty">Ehhez az ábrához nem tartozik kidolgozott megoldás.</p>';
-    if (t.solution && t.solution_given) h = '<p class="opt-label">A megadott megoldás szerint</p>' + h;
-  } else if (state.dock === 'checks') {
-    h = (t.checks.length ? `<div class="log-list">${t.checks.map(c => `<div class="act ${c.ok ? 'ok' : 'err'}">${esc(c.text)}</div>`).join('')}</div>`
-      : '<p class="hint">Ehhez az ábrához nem tartozik számszerű ellenőrzés; a szerkesztés pontosságát a program a felépítéskor ellenőrizte.</p>') +
+  if (state.dock === 'solution') {
+    h = `<p class="opt-label">Megoldás${t.solution && t.solution_given ? ' (a megadott megoldás szerint)' : ''}</p>` +
+      (t.solution ? `<div class="md">${richText(t.solution)}</div>` : '<p class="dock-empty">Ehhez az ábrához nem tartozik kidolgozott megoldás.</p>') +
+      '<p class="opt-label sec">Ellenőrzés</p>' +
+      (t.checks.length ? `<div class="log-list">${t.checks.map(c => `<div class="act ${c.ok ? 'ok' : 'err'}">${esc(c.text)}</div>`).join('')}</div>`
+        : '<p class="hint">Ehhez az ábrához nem tartozik számszerű ellenőrzés; a szerkesztés pontosságát a program a felépítéskor ellenőrizte.</p>') +
       `<p class="caption">Próbálkozások: ${t.attempts} · modell: ${esc(t.models.join(', ') || '–')} · idő: ${t.seconds} s</p>`;
   } else if (state.dock === 'export') {
     h = `<p class="hint" style="margin:0">A(z) <b>${k}. változat</b> mentése${k !== n ? ' (nem az aktuális)' : ''}.</p>
       <div class="export-cards">
         <button type="button" class="q-card" id="exPng"><b>${icon('image')}PNG</b><span>600 dpi, 6 cm széles nyomatra; dokumentumba, diára</span></button>
         <button type="button" class="q-card" id="exSvg"><b>${icon('download')}SVG</b><span>vektoros, veszteség nélkül nagyítható; nyomdai anyaghoz</span></button>
-        <button type="button" class="q-card" id="exFs"><b>${icon('maximize')}Teljes képernyő</b><span>az egész ábra egyben, kivetítéshez</span></button>
         <button type="button" class="q-card" id="exDir"><b>${icon('folder')}Mappa</b><span>az ábra összes fájlja és változata</span></button>
       </div>
       <p class="caption">Az ábrák helye: <code>${esc(t.path)}</code></p>`;
@@ -724,11 +733,9 @@ function renderDock() {
       <p class="caption">A zip a futás teljes naplóját tartalmazza (feladat, a modell válaszai, az ellenőrzés eredménye); ezt érdemes továbbítani, ha egy feladatnál nem készül ábra.</p>`;
   }
   panel.innerHTML = `<div class="dock-pad">${h}</div>`;
-  if ($('#btnDupTask')) $('#btnDupTask').onclick = () => duplicateFigure(folder);
   if ($('#exPng')) {
     $('#exPng').onclick = () => saveFile(folder, v.png, `abra_${folder}_v${k}.png`, 'png');
     $('#exSvg').onclick = () => saveFile(folder, v.svg, `abra_${folder}_v${k}.svg`, 'svg');
-    $('#exFs').onclick = () => fullScreen(folder, v, `abra_${folder}_v${k}`);
     $('#exDir').onclick = revealFigure;
   }
   if ($('#btnBug')) $('#btnBug').onclick = () => saveZip('bug_report', { folder }, `hibajelentes_${folder}.zip`);
@@ -913,8 +920,6 @@ async function runEdit(folder, request) {
 }
 
 /* --- the assistant: the figure's story as a chat, and the composer */
-const QUICK = ['Ne legyen kitöltés', 'Ne mutasd a megoldást', 'A keresett szakasz legyen piros', 'Nagyobb szögívek', 'Fekete-fehér legyen'];
-
 function renderChat() {
   const box = $('#messages');
   const t = state.page === 'figure' ? state.thread : null;
@@ -955,14 +960,12 @@ function renderChat() {
   }
   box.innerHTML = h;
   box.scrollTop = box.scrollHeight;
-  // composer mode and quick chips
+  // composer mode
   const editing = figOpen && t.ok;
   $('#composerMode').innerHTML = editing
     ? `${icon('edit')}<span>Módosítás kérése · ${t.versions.length}. változatból (kb. 1–3 cent)</span>`
     : `${icon('sparkles')}<span>Új ábra · ${esc(fieldName(figOpen ? t.mode : state.mode))}</span>`;
   $('#input').placeholder = editing ? 'Pl.: az AB szakasz legyen kék; a C-nél lévő szög neve legyen γ…' : 'Illeszd be a feladat szövegét…';
-  $('#quickChips').innerHTML = editing && !job ? QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('') : '';
-  $$('#quickChips button').forEach(b => b.onclick = () => { $('#input').value = b.dataset.q; autoGrow($('#input')); $('#input').focus(); });
 }
 setInterval(() => {
   const c = document.querySelector('#messages .act.live .clock');
@@ -1006,7 +1009,6 @@ async function saveZip(cmd, args, name) {
 function fullScreen(folder, v, stem) {
   $('#fsImg').removeAttribute('src');
   call('image', { folder, rel: v.png }).then(b64 => { if (b64) $('#fsImg').src = 'data:image/png;base64,' + b64; }).catch(showError);
-  $('#fsSvg').onclick = () => saveFile(folder, v.svg, stem + '.svg', 'svg');
   $('#fullscreen').showModal();
 }
 
@@ -1034,15 +1036,7 @@ function renderLibrary() {
 }
 
 /* ------------------------------------------------------------------ settings */
-function setModel(model) {
-  if (model === state.model) return;
-  state.model = model; ls.set(LS.model, model);
-  $('#modelQuick').value = model;
-  call('set_model', { model }).catch(showError);
-}
-
 async function openSettings() {
-  $('#modelSelect').value = state.model;
   $('#figDir').textContent = state.info?.figures || '';
   $('#envDir').textContent = state.env?.env_dir || '';
   const status = $('#settingsStatus');
@@ -1113,13 +1107,17 @@ for (const [id, side] of [['#splitLeft', 'rail'], ['#splitRight', 'chat']]) {
   };
   el.ondblclick = () => { panels.preview = panelDefaults().preview; applyPanels(true); };
 }
-window.addEventListener('resize', () => applyPanels());
+window.addEventListener('resize', () => {
+  applyPanels();
+  if (state.page === 'figure' && state.thread) paintTaskbar(state.thread.task);
+});
 
 /* ------------------------------------------------------------------ wiring */
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-link]'); if (a) { e.preventDefault(); openLink(a.dataset.link); }
   const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close();
   if (!e.target.closest('.popover-wrap')) $('#creditPop').hidden = true;
+  if (!e.target.closest('#moreMenu')) toggleMore(false);
 });
 wireEyeToggle('#btnKeyToggle1', '#keyInput');
 wireEyeToggle('#btnKeyToggle2', '#keyInput2');
@@ -1136,23 +1134,19 @@ $('#btnNew').onclick = () => newFigure();
 $('#btnLibrary').onclick = () => { state.page = 'library'; state.view = null; state.thread = null; state.libShown = 24; render(); };
 $('#search').oninput = renderRail;
 $('#btnFigFolder').onclick = revealFigure;
-$$('.dock-tab').forEach(b => b.onclick = () => setDock(b.dataset.dock));
+$$('.dock-tab[data-dock]').forEach(b => b.onclick = () => setDock(b.dataset.dock));
+$('#btnFs').onclick = fullScreenNow;
+$('#btnMore').onclick = e => { e.stopPropagation(); toggleMore(); };
+$$('[data-more]').forEach(b => b.onclick = () => { toggleMore(false); setDock(b.dataset.more); });
+window.addEventListener('blur', () => toggleMore(false));
 $('#btnRevert').onclick = restoreVersion;
 $('#edApply').onclick = applyManual;
 $('#edDiscard').onclick = () => { if (state.ed) { state.ed.edits = {}; state.ed.bg = state.ed.data.background; } renderDock(); };
-$$('.step-pill').forEach(b => b.onclick = () => {
-  const s = b.dataset.step;
-  if (s === 'task') { if (state.page === 'figure') setDock('task'); else $('#task')?.focus(); }
-  else if (s === 'generate') { if (state.page === 'start' && state.task.trim()) $('#btnGenerate')?.click(); else $('#input').focus(); }
-  else if (s === 'edit') setDock('editor');
-  else if (s === 'export') setDock('export');
-});
+$('#btnTaskMore').onclick = () => { state.taskOpen = !state.taskOpen; paintTaskbar(state.thread?.task || ''); };
 $('#composer').onsubmit = e => { e.preventDefault(); submitChat(); };
 $('#input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChat(); } };
 $('#input').oninput = () => autoGrow($('#input'));
 $('#btnStop').onclick = stopJob;
-$('#modelQuick').value = state.model;
-$('#modelQuick').onchange = () => setModel($('#modelQuick').value);
 $('#btnSettings').onclick = openSettings;
 $('#btnOpenDir').onclick = () => state.info && revealItemInDir(state.info.figures).catch(showError);
 $('#btnSettingsSave').onclick = async e => {
@@ -1162,7 +1156,6 @@ $('#btnSettingsSave').onclick = async e => {
     if (state.job) await stopJob(); else await startEngine();
     refreshCredit();
   }
-  setModel($('#modelSelect').value);
   $('#settings').close();
 };
 $('#btnRepair').onclick = repairEnv;

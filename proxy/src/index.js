@@ -20,11 +20,10 @@ const APP_NAME = 'Matekos Illusztrátor';                     // used in sign-up
 // admin.mjs. Codes are only valid on the Worker/database that issued them, so prefixes are just
 // for telling apps apart; give every app its own.
 const CODE_PREFIX = 'mi_';
-// Models the app may use, USD per million tokens. Keep in sync with prices_by_model in
-// engine/mi_engine/core/config.json.
+// Models the app may use, USD per million tokens (the app uses Sonnet only). Keep the prices in sync
+// with prices_by_model in engine/mi_engine/core/config.json.
 const PRICES = {
   'claude-sonnet-5-5': { input: 2.0, output: 10.0, cache_write: 2.5, cache_read: 0.2 },
-  'claude-opus-5-5': { input: 4.0, output: 20.0, cache_write: 5.0, cache_read: 0.4 },
 };
 const MAX_TOKENS = 32000;                      // highest max_tokens the app ever sends (config.json max_tokens)
 // Exact tool names the app sends, in order. [] = the app uses no tools (then none are allowed).

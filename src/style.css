@@ -186,8 +186,6 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .projects-empty:hover { background: transparent !important; color: var(--subtle) !important; }
 
 .rail-foot { padding: 10px 10px 12px; display: grid; gap: 6px; border-top: 1px solid var(--line); }
-.rail-foot-btns { display: flex; align-items: center; gap: 4px; }
-.rail-foot-btns > button:first-child { flex: 1; justify-content: flex-start; }
 .ver { color: var(--subtle); font-size: 11.5px; margin-left: auto; }
 .update { background: var(--raised); border: 1px solid var(--yellow); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
 .update button { margin-top: 6px; width: 100%; }
@@ -211,20 +209,7 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
   padding: 2px 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line);
 }
 
-/* 4-step Workflow Stepper */
-.stepper { display: flex; align-items: center; gap: 4px; flex: none; }
-.step-pill {
-  padding: 4px 9px; font-size: 12px; border-radius: 14px; background: transparent;
-  border-color: transparent; color: var(--subtle); gap: 5px;
-}
-.step-pill .ico { width: 13px; height: 13px; }
-.step-pill.done { color: var(--muted); }
-.step-pill.active { color: var(--text); background: var(--raised); border-color: var(--line-hi); }
-.step-pill.active .ico { color: var(--accent); }
-.step-pill:disabled { opacity: .35; }
-.step-arrow { width: 10px; height: 1px; background: var(--line); }
 .stage-head-tools { display: flex; align-items: center; gap: 6px; flex: none; }
-@media (max-width: 1340px) { .stepper .step-pill span { display: none; } }
 
 
 /* ---------- Cards and option controls (from Manim AI's start screen) ---------- */
@@ -290,9 +275,6 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .act .clock { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; padding-left: 8px; }
 @keyframes pulse { 50% { opacity: .25; } }
 
-.quick-chips { display: flex; gap: 5px; flex-wrap: wrap; padding: 6px 12px 2px; border-top: 1px solid rgba(45, 52, 68, .55); }
-.quick-chips button { padding: 3px 8px; font-size: 11.5px; border-radius: 12px; background: var(--bg); border-color: var(--line); color: var(--muted); }
-.quick-chips button:hover { color: var(--text); border-color: var(--accent); }
 
 .composer { border-top: 1px solid var(--line); padding: 10px 12px 12px; }
 .composer textarea { width: 100%; resize: none; min-height: 62px; max-height: 36vh; line-height: 1.45; }
@@ -504,8 +486,6 @@ span.title:hover { border-color: transparent; }
 .seg.big button { padding: 6px 13px; font-size: 13px; }
 .seg button .ico { width: 14px; height: 14px; }
 .gen { width: 100%; padding: 10px 16px; font-size: 14.5px; }
-.mock-paper { width: 100%; aspect-ratio: 4 / 3; background: #fff; border-radius: 9px; display: grid; place-items: center; border: 1px solid var(--line); }
-.mock-paper svg { width: 70%; height: auto; color: #DA291C; }
 
 /* the figure workspace: preview (white paper) on top */
 .screen { --ar: var(--fig-ar, 4 / 3); background: #fff; border-color: #2a3040; }
@@ -576,13 +556,46 @@ details.exp > .body { padding: 0 12px 12px; }
 dialog.wide { width: min(1100px, 95vw); }
 dialog.wide .paper { background: #fff; border-radius: var(--radius); padding: 14px; display: grid; place-items: center; }
 dialog.wide .paper img { max-width: 100%; max-height: 72vh; }
-.start, .start > *, .starter-grid > * { min-width: 0; }
-.examples button { white-space: normal; justify-content: flex-start; text-align: left; width: 100%; }
-.mock-paper { aspect-ratio: auto; padding: 22px 0; }
-.mock-paper svg { width: 62%; max-height: 120px; }
+.start, .start > *, .starter-col > * { min-width: 0; }
 details.exp > summary { list-style: none; display: flex; align-items: center; gap: 8px; }
 details.exp > summary::-webkit-details-marker { display: none; }
 details.exp > summary .ico { color: var(--accent); }
 details.exp > summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
 details.exp[open] > summary::after { transform: rotate(-135deg); }
 .ed-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 12px; border-bottom: 1px solid var(--line); }
+
+/* rail foot: Könyvtár and Beállítások, two buttons on top of each other */
+.foot-btn { width: 100%; justify-content: flex-start; padding: 7px 11px; font-size: 13px; }
+
+/* stage head: the figure's category, the earlier page's red line drawing */
+.cat-badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px 5px 10px; border-radius: 999px;
+  background: var(--accent-soft); border: 1px solid rgba(255, 122, 110, .4); color: var(--text);
+  font-family: var(--serif, inherit); font-size: 17px; font-weight: 600; white-space: nowrap; align-self: center; }
+.cat-badge .ico { width: 19px; height: 19px; color: var(--accent); }
+.stage-title-wrap { align-items: center; }
+.head-deco { flex: none; display: flex; align-items: center; }
+.head-deco svg { display: block; height: 34px; width: auto; color: #DA291C; }
+@media (max-width: 1100px) { .head-deco { display: none; } }
+
+/* the figure's task, under the head */
+.taskbar { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 10px 18px;
+  border-bottom: 1px solid var(--line); background: var(--surface); }
+.taskbar-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.5; max-height: 3em; overflow: hidden; }
+.taskbar-text.open { max-height: 40vh; overflow: auto; }
+.taskbar.clamped .taskbar-text { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.taskbar > button { flex: none; }
+
+/* start screen: one column */
+.starter-col { display: grid; gap: 16px; max-width: 860px; width: 100%; margin: 0 auto; }
+.start { max-width: 860px; }
+.opt-label.sec { display: block; margin-top: 16px; }
+
+/* the dock's Továbbiak menu */
+.menu { position: fixed; z-index: 50; min-width: 220px; display: grid; gap: 2px; padding: 5px;
+  background: var(--raised); border: 1px solid var(--line-hi); border-radius: var(--radius);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
+.menu button { justify-content: flex-start; background: transparent; border-color: transparent; padding: 7px 10px; font-size: 13px; }
+.menu button:hover:not(:disabled) { background: var(--surface); border-color: transparent; }
+.menu button.on { color: var(--accent); }
+.menu button:disabled { opacity: .4; }

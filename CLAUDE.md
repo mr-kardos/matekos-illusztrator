@@ -11,8 +11,11 @@ Worker proxy (invite codes, `mi_…`). UI language: Hungarian. Nothing of Stream
 
 1. `npm install`, then `npm run tauri dev` (Vite on port 1441). The first run installs Python and the
    engine into `%LOCALAPPDATA%\MatekosIllusztrator` (a few minutes), then asks for a key.
-2. With `PROXY_URL` still empty in src/main.js, paste your own `sk-ant-…` key.
-3. Proxy: proxy/README.md, then put its URL into `PROXY_URL` and release.
+2. The app asks for a name and the group code (shared account through the proxy), or under „Van már
+   meghívókódom…” an invite code or your own `sk-ant-…` key.
+3. Proxy: its own Worker + D1 `matekos-illusztrator-proxy` (separate from Manim AI's, own Anthropic key)
+   at https://matekos-illusztrator-proxy.manim-ai-krisz.workers.dev = `PROXY_URL` in src/main.js.
+   Secrets: ANTHROPIC_KEY, NOTIFY_WEBHOOK (sign-up message, same bot as Manim AI). proxy/README.md.
 
 Without spending money: set `MATH_ILLUSTRATOR_FAKE_SPEC` to an approved spec (e.g.
 `engine/mi_engine/core/examples/06_hurnegyszog.json`) before `npm run tauri dev`; the engine then replays
@@ -26,11 +29,12 @@ for development (keys.rs).
 src/ (vanilla JS + Vite)        the window
   main.js       APP CONFIG at the top (PROXY_URL, INVITE_PREFIX); setup wizard → sign-up / key → app:
                 Manim AI's three columns: rail (figures: search, pin, duplicate, delete; Könyvtár and
-                Beállítások at the bottom) · stage (head: title, stepper, credits; start screen with the
-                category pills, task card, options and example tasks; or a figure: preview on top with
-                the version chips and „Visszatérés ehhez”, the dock below: Feladat, Kézi szerkesztő (with
-                the pending bar „Csere (free)”), Megoldás, Ellenőrzés, Export, Napló) · assistant (the
-                figure's story as a chat; a message is a new task, or a modification of the open figure)
+                Beállítások, stacked, at the bottom) · stage (head: title or the figure's category badge,
+                the red line drawing, credits; the app opens on the start screen: category pills, task
+                card, options, no assistant; or a figure: its task on top (two lines, expandable), the
+                preview with the version chips and „Visszatérés ehhez”, the dock below: Kézi szerkesztő
+                (with the pending bar „Csere (free)”), Export, Teljes képernyő, Továbbiak menu: Megoldás
+                és ellenőrzés, Napló) · assistant (the figure's story; a message modifies it). Sonnet only.
   style.css     Manim AI's design system (top, unchanged) + the illustrator's components (bottom)
   icons.js      Manim AI's stroke icons + the categories';  fonts/  Bonum (serif headings)
   text.js       tasks/solutions with KaTeX formulas;  updates.js  update notice
