@@ -525,6 +525,7 @@ def _canvas(spec, bg, layout=None):
     k = _hit_key(spec)
     for h in hits["items"] + hits["labels"]:
         h["_k"] = k(h["key"])
+    hits["layers"] = {key: k(key) for key in hits.get("order", [])}
     svg = svg[svg.find("<svg"):]                       # inline in the window: no XML prolog or doctype
     return {"svg": svg, "hits": hits, "layout": layout}
 
@@ -541,8 +542,11 @@ def _draw_error(report):
     return "Az újrarajzolás nem sikerült. " + err[:300]
 
 
-def _moved(layout, moves):
-    """The kept label places with the editor's moves: {key: [x, y]} a new place, {key: None} automatic."""
+def _moved(layout, moves, order=None):
+    """The kept label places with the editor's moves: {key: [x, y]} a new place, {key: None} automatic;
+    order: the elements' layer order (keys, bottom first), None: unchanged."""
+    if order is not None:
+        layout = dict(layout or {}, order=[str(k) for k in order])
     labels = dict((layout or {}).get("labels") or {})
     for key, at in (moves or {}).items():
         if at is None:
@@ -619,35 +623,37 @@ def _edited(folder, edited):
     return new_spec, changes, saved
 
 
-def draft(folder, bg, edited, moves):
+def draft(folder, bg, edited, moves, order=None):
     """The editor's live picture: the edits and label moves drawn as SVG, nothing saved (a fraction of a
     second, since every label keeps its place). {svg, hits} or {error} (e.g. a label that is no formula)."""
     if bg not in BACKGROUNDS:
         bg = "white"
     new_spec, _, saved = _edited(folder, edited)
     try:
-        out = _canvas(new_spec, bg, _moved(saved.get("layout"), moves))
+        out = _canvas(new_spec, bg, _moved(saved.get("layout"), moves, order))
     except Exception as e:          # noqa: BLE001 - shown next to the label being typed, never a crash
         return {"error": f"{type(e).__name__}: {e}"[:300]}
     out.pop("layout", None)
     return out
 
 
-def apply_manual(folder, bg, edited, moves=None):
+def apply_manual(folder, bg, edited, moves=None, order=None):
     """A teacher's free edit: background, the elements' display properties and the labels' places. The
     saved spec is drawn again (no model call, no credits); the result is a new version of the figure.
     edited: {_k: {column: value}} from the tables and the figure's pop-ups; moves: {label key: [x, y] or
-    None (automatic)} from dragging labels. Every label keeps its place from now on (spec["layout"])."""
+    None (automatic)} from dragging labels; order: the layer order (element keys, bottom first) or None.
+    Every label keeps its place from now on (spec["layout"])."""
     if bg not in BACKGROUNDS:
         bg = "white"
     out = _folder_path(folder)
     new_spec, changes, saved = _edited(folder, edited)
     if saved.get("layout"):
-        new_spec["layout"] = _moved(saved["layout"], moves)
+        new_spec["layout"] = _moved(saved["layout"], moves, order)
         placed = sum(1 for v in (moves or {}).values() if v is not None)
         freed = len(moves or {}) - placed
         changes = list(changes) + ([f"{placed} felirat áthelyezve"] if placed else []) \
-            + ([f"{freed} felirat automatikus helyen"] if freed else [])
+            + ([f"{freed} felirat automatikus helyen"] if freed else []) \
+            + (["rétegsorrend"] if order is not None else [])
     old_bg = (read(folder, "background.txt") or "white").strip()
     log_ = read(folder, "edits.json", as_json=True) or []
     version = len(log_) + 2

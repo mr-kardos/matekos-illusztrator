@@ -39,7 +39,8 @@ src/ (vanilla JS + Vite)        the window
   icons.js      Manim AI's stroke icons + the categories';  fonts/  Bonum (serif headings)
   text.js       tasks/solutions with KaTeX formulas;  updates.js  update notice
   wysiwyg.js    Kézi szerkesztő on the figure: the engine's SVG + a click layer (hits), a pop-up with the
-                tables' own options, label dragging / arrow nudging; main.js keeps edits, moves, undo, `draft`
+                tables' own options and layer buttons, label dragging / arrow nudging; main.js keeps edits,
+                moves, layer order, undo, `draft`, and the dock's Elemek list
 design/         Manim AI's full style.css and index.html, as a component library (not loaded)
 src-tauri/src/  (from the starter, renamed)
   setup.rs  first run: uv → Python 3.12 venv → `pip install engine/` → `python -m mi_engine.selftest`
@@ -67,7 +68,10 @@ Kézi szerkesztő on the figure: render.py writes `<name>.hits.json` next to eve
 object id; labels with their SVG ids `lbl<n>_<part>`). Opening the editor freezes every label where it is
 (`spec["layout"]`: canvas scale + label centres, editor-only, stripped before the model sees a spec), so
 the live `draft` renders skip the label search (≈0.3 s instead of ≈5 s). A label with `$…$` is text with
-formulas (render.tex). A model modification drops the layout (labels placed automatically again).
+formulas (render.tex). Layers: render.py notes which artists each element drew (`_own`); the layout's
+`order` (element keys, bottom first) re-spaces their z values between 0.3 and 6.6, labels stay on top at 8.
+The dock's Elemek tab lists the layers (front on top: drag, eye, click to select). A model modification
+drops the layout (labels placed automatically again, default order).
 
 ### Proxy contract (differences from the starter)
 

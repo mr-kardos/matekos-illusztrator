@@ -571,5 +571,34 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  editor on the figure: click map, frozen labels, drag, $…$ text, automatic place, save")
 all_ok = all_ok and bool(ok)
 
+# 30. layers: by default fills lie under lines and points on top; the editor's order puts a fill in front
+#     (it is then also the topmost thing to click), keeps a line's own parts in their order, and is saved
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    folder = "retegek"
+    os.makedirs(os.path.join(lib2.results(), folder))
+    shutil.copy(os.path.join(ROOT, "examples", "06_hurnegyszog.json"),
+                os.path.join(lib2.results(), folder, "abra.spec.json"))
+    ed = lib2.editor_tables(folder)
+    order = ed["canvas"]["hits"]["order"]
+    default_ok = order[0] == "ABCD" and order.index("BD") < order.index("B") and set(order) >= {"k", "BD", "A"}
+    front = [k for k in order if k != "ABCD"] + ["ABCD"]
+    dr = lib2.draft(folder, "white", {}, {}, front)
+    moved = dr["hits"]["order"][-1] == "ABCD" and dr["hits"]["items"][-1]["key"] == "ABCD" \
+        and dr["hits"]["layers"]["ABCD"] == ed["canvas"]["hits"]["layers"]["ABCD"]
+    lib2.apply_manual(folder, "white", {}, {}, front)
+    saved = lib2.read(folder, "abra.spec.json", as_json=True)
+    log_ = lib2.read(folder, "edits.json", as_json=True)
+    ok = default_ok and moved and saved["layout"]["order"][-1] == "ABCD" and "rétegsorrend" in log_[-1]["request"] \
+        and lib2.editor_tables(folder)["canvas"]["hits"]["order"][-1] == "ABCD"
+    if not ok:
+        print(dict(default_ok=default_ok, moved=moved, order=order))
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  layers: default order, a fill brought to the front (drawn and clicked on top), saved")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

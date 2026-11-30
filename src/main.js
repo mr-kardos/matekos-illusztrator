@@ -15,7 +15,7 @@ import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { checkForUpdate, openLink, APP_VERSION } from './updates.js';
 import { icon, hydrateIcons } from './icons.js';
 import { esc, richText } from './text.js';
-import { Wys } from './wysiwyg.js';
+import { Wys, reorder } from './wysiwyg.js';
 import APP_ICON from '../src-tauri/icons/128x128.png?inline';
 
 const $ = s => document.querySelector(s);
@@ -50,7 +50,8 @@ const state = {
   dock: (d => DOCKS.includes(d) ? d : 'editor')(ls.get(LS.dock, 'editor')), // the dock tab
   taskOpen: false,               // the task bar shows the whole task
   ed: null,                      // Kézi szerkesztő: {folder, data, edits: {_k: {column: value}}, moves: {label: [x, y] | null},
-                                 //   bg, tab, canvas (the live drawing), past / future (undo), seq}
+                                 //   order (layer order, bottom first; null: unchanged), bg, tab, canvas (the live
+                                 //   drawing), past / future (undo), seq}
   mode: ls.get(LS.mode, 'geometry'), task: '', own: '', ownOpen: false,
   bg: ls.get(LS.bg, 'white'), colors: ls.get(LS.colors, 'color'), busy: false,
   job: null,                     // the model job running now: {kind, folder, task, request, lines, start}
@@ -763,14 +764,16 @@ async function renderEditor(panel) {
     let d;
     try { d = await call('editor', { folder }); } catch (e) { panel.innerHTML = `<div class="dock-pad">${note('error', esc(e.message))}</div>`; return; }
     if (state.view !== folder || state.dock !== 'editor') return;
-    state.ed = { folder, sig, data: d, edits: {}, moves: {}, bg: d.background, tab: d.tables[0]?.kind,
-      canvas: d.canvas, past: [], future: [], seq: 0 };
+    state.ed = { folder, sig, data: d, edits: {}, moves: {}, order: null, bg: d.background,
+      tab: d.canvas && !d.canvas.error ? 'elemek' : d.tables[0]?.kind, canvas: d.canvas, past: [], future: [], seq: 0 };
   }
   const ed = state.ed, d = ed.data;
-  if (!d.tables.some(tb => tb.kind === ed.tab)) ed.tab = d.tables[0]?.kind;
+  const hasList = !!(ed.canvas && !ed.canvas.error);
+  if (!(hasList && ed.tab === 'elemek') && !d.tables.some(tb => tb.kind === ed.tab)) ed.tab = hasList ? 'elemek' : d.tables[0]?.kind;
+  if (ed.tab === 'elemek') return renderLayers(panel, ed);
   const tb = d.tables.find(x => x.kind === ed.tab);
   let h = `<section class="editor"><header class="ed-head">
-      <nav class="tabs" role="tablist">${d.tables.map(x => `<button type="button" class="tab ${x.kind === ed.tab ? 'on' : ''}" data-edtab="${x.kind}">${esc(x.title)} <small>${x.rows.length}</small>${x.rows.some(r => ed.edits[r._k]) ? ' <span class="dot"></span>' : ''}</button>`).join('')}</nav>
+      <nav class="tabs" role="tablist">${editorTabs(ed)}${d.tables.map(x => `<button type="button" class="tab ${x.kind === ed.tab ? 'on' : ''}" data-edtab="${x.kind}">${esc(x.title)} <small>${x.rows.length}</small>${x.rows.some(r => ed.edits[r._k]) ? ' <span class="dot"></span>' : ''}</button>`).join('')}</nav>
       <div class="ed-bg"><span class="opt-label">Háttér</span>${seg('bg', ed.bg, 'edbg')}</div>
     </header><div class="ed-body">`;
   if (state.viewK && state.viewK !== t.versions.length) h += note('info', 'A kézi szerkesztés mindig az aktuális változatból indul (a sárga chip).');
@@ -814,6 +817,111 @@ async function renderEditor(panel) {
   paintCanvas();
 }
 
+/** The editor's first tab, Elemek, before the tables' tabs (only when the figure itself can be edited). */
+function editorTabs(ed) {
+  if (!ed.canvas || ed.canvas.error) return '';
+  return `<button type="button" class="tab ${ed.tab === 'elemek' ? 'on' : ''}" data-edtab="elemek">${icon('layers')}Elemek${ed.order ? ' <span class="dot"></span>' : ''}</button>`;
+}
+
+const HIDE = { vonal: 'rejtett', 'terület': 'kitöltés nélkül', pont: 'pötty nélkül' };
+const SHOW = { vonal: 'normál', 'terület': 'kitöltéssel', pont: 'pöttyel' };
+const KIND_WORD = { pont: 'pont', vonal: 'vonal', 'terület': 'terület' };
+const LIST_SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
+const curOrder = ed => ed.order || ed.canvas.hits.order || [];
+const cellOf = (ed, k, col) => (ed.edits[k] && col in ed.edits[k]) ? ed.edits[k][col] : ed.data.rows[k]?.[col];
+
+/** Elemek: the figure's elements as layers, the front one on top; drag to reorder, the eye hides or shows. */
+function renderLayers(panel, ed) {
+  const hits = ed.canvas.hits, rows = ed.data.rows, keyK = hits.layers || {};
+  const order = curOrder(ed).slice().reverse();
+  const shownK = new Set(Object.values(keyK).filter(k => k != null));
+  const sel = wys?.sel?.type === 'item' ? wys.sel.key : null;
+  const item = (key, k, hidden) => {
+    const r = k != null ? rows[k] : null;
+    const colour = r ? cellOf(ed, k, 'Szín') : null;
+    const eye = r && HIDE[r.Típus] ? `<button type="button" class="ghost icon-btn eye" data-eye="${hidden ? 'show' : 'hide'}" title="${hidden ? 'Megjelenítés' : 'Elrejtés'}">${icon(hidden ? 'eyeOff' : 'eye')}</button>` : '<span class="eye"></span>';
+    return `<li ${hidden ? '' : `draggable="true" data-key="${esc(key)}"`} data-k="${esc(k ?? '')}" class="${hidden ? 'hidden' : ''} ${key && key === sel ? 'on' : ''}">
+      <span class="grip" aria-hidden="true">${hidden ? '' : '⋮⋮'}</span>
+      <span class="sw" style="--sw:${LIST_SWATCH[colour] || 'transparent'}"></span>
+      <span class="nm">${esc(r ? r.Elem : key)}</span><small>${esc(KIND_WORD[r?.Típus] || '')}</small>${eye}</li>`;
+  };
+  const hiddenRows = Object.values(rows).filter(r => HIDE[r.Típus] && !shownK.has(r._k));
+  let h = `<section class="editor"><header class="ed-head">
+      <nav class="tabs" role="tablist">${editorTabs(ed)}${ed.data.tables.map(x => `<button type="button" class="tab" data-edtab="${x.kind}">${esc(x.title)} <small>${x.rows.length}</small>${x.rows.some(r => ed.edits[r._k]) ? ' <span class="dot"></span>' : ''}</button>`).join('')}</nav>
+      <div class="ed-bg"><span class="opt-label">Háttér</span>${seg('bg', ed.bg, 'edbg')}</div>
+    </header><div class="ed-body">
+    <p class="hint" style="margin-top:0">Felül az ábra legfelső rétege. Húzással rendezheted; kattintásra kijelölöd az ábrán. Gyorsbillentyű a kijelölt elemre: Ctrl+PageUp / Ctrl+PageDown (Shifttel: legelőre / leghátra).</p>
+    <ul class="layers" id="layerList">${order.map(key => item(key, keyK[key], false)).join('')}</ul>`;
+  if (hiddenRows.length) h += `<p class="opt-label sec">Rejtett elemek</p><ul class="layers">${hiddenRows.map(r => item(null, r._k, true)).join('')}</ul>`;
+  h += '</div></section>';
+  panel.innerHTML = h;
+  panel.querySelectorAll('[data-edtab]').forEach(b => b.onclick = () => { ed.tab = b.dataset.edtab; renderEditor(panel); });
+  panel.querySelectorAll('[data-edbg]').forEach(b => b.onclick = () => {
+    if (ed.bg === b.dataset.edbg) return;
+    remember(ed); ed.bg = b.dataset.edbg; renderEditor(panel); edChanged(ed);
+  });
+  panel.querySelectorAll('.layers li').forEach(li => {
+    li.onclick = e => { if (!e.target.closest('[data-eye]') && li.dataset.key) wys?.selectKey(li.dataset.key); };
+    const eye = li.querySelector('[data-eye]');
+    if (eye) eye.onclick = () => setShown(ed, li.dataset.k, eye.dataset.eye === 'show');
+  });
+  // dragging a row: dropped on the upper half of another row it goes above it (one layer higher), else below
+  const list = $('#layerList');
+  let dragKey = null;
+  list.querySelectorAll('li[data-key]').forEach(li => {
+    li.ondragstart = e => { dragKey = li.dataset.key; e.dataTransfer.effectAllowed = 'move'; li.classList.add('dragging'); };
+    li.ondragend = () => { dragKey = null; list.querySelectorAll('li').forEach(x => x.classList.remove('dragging', 'drop-above', 'drop-below')); };
+    li.ondragover = e => {
+      if (!dragKey || dragKey === li.dataset.key) return;
+      e.preventDefault();
+      const r = li.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
+      li.classList.toggle('drop-above', above); li.classList.toggle('drop-below', !above);
+    };
+    li.ondragleave = () => li.classList.remove('drop-above', 'drop-below');
+    li.ondrop = e => {
+      e.preventDefault();
+      if (!dragKey || dragKey === li.dataset.key) return;
+      const above = li.classList.contains('drop-above');
+      const o = curOrder(ed).filter(k => k !== dragKey);            // bottom first
+      const at = o.indexOf(li.dataset.key);
+      o.splice(above ? at + 1 : at, 0, dragKey);
+      setOrder(ed, o);
+    };
+  });
+  paintCanvas();
+}
+
+/** Hide or show an element from the Elemek list (a point: its dot and its name together). */
+function setShown(ed, k, show) {
+  const r = ed.data.rows[k];
+  if (!r) return;
+  const cells = {};
+  if (show) {
+    cells['Megjelenés'] = HIDE[r.Típus] === r['Megjelenés'] ? SHOW[r.Típus] : r['Megjelenés'];
+    if (r.Típus === 'pont' && !cellOf(ed, k, 'Felirat')) cells.Felirat = r.Felirat || r.Elem;
+  } else {
+    cells['Megjelenés'] = HIDE[r.Típus];
+    if (r.Típus === 'pont') cells.Felirat = '';
+  }
+  remember(ed);
+  for (const [col, v] of Object.entries(cells)) {
+    const c = (ed.edits[k] ||= {});
+    if (String(r[col] ?? '') === String(v)) delete c[col]; else c[col] = v;
+    if (!Object.keys(c).length) delete ed.edits[k];
+  }
+  if (!show && wys?.sel?._k === k) wys.select(null);
+  edChanged(ed);
+}
+
+function setOrder(ed, order) {
+  const was = curOrder(ed);
+  if (order.length === was.length && order.every((k, i) => k === was[i])) return;
+  remember(ed);
+  ed.order = order;
+  edChanged(ed);
+  if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));
+}
+
 /* --- the figure as the editor (wysiwyg.js): click to select, pop-up beside it, drag labels */
 let wys = null;
 
@@ -848,6 +956,8 @@ function paintCanvas() {
       edChanged(ed);
     },
     moved: key => key in ed.moves,
+    layer: (key, how) => setOrder(ed, reorder(curOrder(ed), key, how, ed.canvas.hits.items)),
+    onSelect: sel => $$('#layerList li').forEach(li => li.classList.toggle('on', sel?.type === 'item' && li.dataset.key === sel.key)),
     undo: () => stepHistory(ed, ed.past, ed.future),
     redo: () => stepHistory(ed, ed.future, ed.past),
   });
@@ -872,7 +982,7 @@ function setCell(ed, k, col, value, typing) {
   edChanged(ed, typing);
 }
 
-function snapshot(ed) { return JSON.stringify({ edits: ed.edits, moves: ed.moves, bg: ed.bg }); }
+function snapshot(ed) { return JSON.stringify({ edits: ed.edits, moves: ed.moves, order: ed.order, bg: ed.bg }); }
 
 function remember(ed) {
   ed.past.push(snapshot(ed));
@@ -899,18 +1009,20 @@ function edChanged(ed, typing = false) {
 
 async function drawDraft(ed) {
   const seq = ++ed.seq;
-  if (!Object.keys(ed.edits).length && !Object.keys(ed.moves).length && ed.bg === ed.data.background) {
+  if (!Object.keys(ed.edits).length && !Object.keys(ed.moves).length && !ed.order && ed.bg === ed.data.background) {
     ed.canvas = ed.data.canvas;                      // back to the start: nothing to draw
     if (wys) { wys.setCanvas(ed.canvas); wys.showError(null); }
+    if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));
     return;
   }
   wys?.busy(true);
   try {
-    const c = await call('draft', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves });
+    const c = await call('draft', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves, order: ed.order });
     if (seq !== ed.seq || state.ed !== ed) return;                 // a newer change is being drawn
     if (c.error) { wys?.showError(c.error); return; }
     ed.canvas = c;
     if (wys) { wys.setCanvas(c); wys.showError(null); }
+    if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));   // order, hidden ones
   } catch (e) {
     if (seq === ed.seq) wys?.showError(e.message);
   } finally {
@@ -921,7 +1033,8 @@ async function drawDraft(ed) {
 function pendingCount() {
   const ed = state.ed;
   if (!ed || ed.folder !== state.view) return 0;
-  return Object.keys(ed.edits).length + Object.keys(ed.moves || {}).length + (ed.bg !== ed.data.background ? 1 : 0);
+  return Object.keys(ed.edits).length + Object.keys(ed.moves || {}).length + (ed.order ? 1 : 0)
+    + (ed.bg !== ed.data.background ? 1 : 0);
 }
 
 function paintPending() {
@@ -937,7 +1050,7 @@ async function applyManual() {
   if (!ed) return;
   $('#edApply').disabled = true;
   try {
-    await call('manual', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves });
+    await call('manual', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves, order: ed.order });
     dropWys();
     state.ed = null; state.viewK = null;
     await refreshRows();
@@ -1256,7 +1369,7 @@ $('#btnRevert').onclick = restoreVersion;
 $('#edApply').onclick = applyManual;
 $('#edDiscard').onclick = () => {
   const ed = state.ed;
-  if (ed) { remember(ed); ed.edits = {}; ed.moves = {}; ed.bg = ed.data.background; edChanged(ed); wys?.select(null); }
+  if (ed) { remember(ed); ed.edits = {}; ed.moves = {}; ed.order = null; ed.bg = ed.data.background; edChanged(ed); wys?.select(null); }
   renderDock();
 };
 $('#btnTaskMore').onclick = () => { state.taskOpen = !state.taskOpen; paintTaskbar(state.thread?.task || ''); };

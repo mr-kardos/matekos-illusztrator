@@ -646,3 +646,22 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 .wys-pop .wp-help { margin: 0; }
 .wys-pop footer { display: grid; gap: 6px; justify-items: start; border-top: 1px solid var(--line); padding-top: 8px; }
 .wys-pop footer .caption { margin: 0; }
+
+/* Elemek: the figure's layers, the front one on top */
+.layers { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: 520px; }
+.layers li { display: flex; align-items: center; gap: 9px; padding: 4px 6px; border-radius: var(--radius-sm);
+  border: 1px solid transparent; cursor: pointer; user-select: none; }
+.layers li:hover { background: var(--surface); }
+.layers li.on { background: var(--accent-soft); border-color: rgba(255, 122, 110, .4); }
+.layers li.hidden { cursor: default; color: var(--muted); }
+.layers li.dragging { opacity: .4; }
+.layers li.drop-above { box-shadow: inset 0 2px 0 var(--accent); }
+.layers li.drop-below { box-shadow: inset 0 -2px 0 var(--accent); }
+.layers .grip { width: 12px; color: var(--muted); cursor: grab; letter-spacing: -2px; font-size: 12px; }
+.layers .sw { width: 12px; height: 12px; border-radius: 50%; background: var(--sw); border: 1px solid var(--line-hi); flex: none; }
+.layers .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layers small { color: var(--muted); }
+.layers .eye { width: 28px; flex: none; padding: 3px; }
+.layers .eye .ico { width: 15px; height: 15px; }
+.wys-pop .wp-label .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
+.tab .ico { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }

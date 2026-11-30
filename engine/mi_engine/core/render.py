@@ -318,6 +318,7 @@ class Renderer:
         # "<circle>:disc")
         self.pinned = dict(((getattr(sc, "layout", None) or {}).get("labels") or {}))
         self.hits, self.label_hits, self.reserved = [], [], {}
+        self.arts, self.order, self.layer_z = {}, [], {}     # each element's drawn artists; layer order
 
     # ------------------------------------------------------------ style helpers
     def styled(self, obj):
@@ -657,6 +658,7 @@ class Renderer:
 
     def draw_graphs(self):
         for gid, paths in self.graph_paths.items():
+            self._own(gid)
             obj = self.sc.objects[gid]
             if not obj.get("show", True):
                 continue
@@ -1186,6 +1188,7 @@ class Renderer:
         sc = self.sc
         self.filled = set()                 # ids of shapes that carry a fill (their labels take its colour)
         for pid, poly in sc.polygons.items():
+            self._own(pid)
             obj = sc.objects[pid]
             if obj.get("show", True) and obj.get("fill", True) and self.keep_fill_gray(obj, poly, "polygon"):
                 color = self.fill_hex(self.fill_name(obj))
@@ -1196,6 +1199,7 @@ class Renderer:
                 self.fill_colors.append((path, color))
                 self.filled.add(pid)
         for rid, poly in sc.regions.items():
+            self._own(rid)
             obj = sc.objects[rid]
             if obj.get("show", True):
                 color = self.fill_hex(self.fill_name(obj))
@@ -1208,6 +1212,7 @@ class Renderer:
                 if obj.get("label") is not None:
                     self.queue.append((4, self._region_label, (obj, poly)))
         for cid, (ctr, r) in sc.circles.items():
+            self._own(f"{cid}:disc")
             obj = sc.objects[cid]
             fill = obj.get("fill", "auto")
             if fill == "auto":
@@ -1316,6 +1321,32 @@ class Renderer:
         if key is not None:
             self.hits.append((str(key), kind, geom))
 
+    def _own(self, key):
+        """From here on, what is drawn belongs to element `key` (None: to no element), for the layer order."""
+        ch = self.ax._children
+        if getattr(self, "_owner", None) is not None:
+            self.arts.setdefault(self._owner, []).extend(ch[self._owner_from:])
+        self._owner, self._owner_from = (str(key) if key is not None else None), len(ch)
+
+    LAYER_LO, LAYER_HI = 0.3, 6.6          # the editor's layers fill this z range (below the labels at 8)
+
+    def _apply_order(self):
+        """The editor's layer order (layout "order": element keys, bottom first): those elements get evenly
+        spaced z values in their order, each keeping its own parts' order (a line under its tick marks).
+        Every other element keeps its z. self.order: every drawn element, bottom first, as now drawn."""
+        arts = {k: a for k, a in self.arts.items() if a}
+        top = {k: max(x.get_zorder() for x in a) for k, a in arts.items()}
+        order = [k for k in ((getattr(self.sc, "layout", None) or {}).get("order") or []) if k in arts]
+        for i, key in enumerate(dict.fromkeys(order)):
+            base = self.LAYER_LO + (self.LAYER_HI - self.LAYER_LO) * (i + 1) / (len(order) + 1)
+            low = min(x.get_zorder() for x in arts[key])
+            for x in arts[key]:
+                x.set_zorder(base + (x.get_zorder() - low) * 1e-3)
+            top[key] = base + (top[key] - low) * 1e-3
+        first = {k: i for i, k in enumerate(arts)}
+        self.order = sorted(arts, key=lambda k: (top[k], first[k]))
+        self.layer_z = top
+
     def _pin(self, owner):
         """The hand-placed centre of a label, in drawing coordinates, or None."""
         p = self.pinned.get(owner) if owner is not None else None
@@ -1332,7 +1363,8 @@ class Renderer:
         def S(p):
             return [round((float(p[0]) - x0) / k, 2), round((y1 - float(p[1])) / k, 2)]
         items = []
-        for key, kind, g in sorted(self.hits, key=lambda h: self.HIT_ORDER.get(h[1], 2)):
+        rank = {k: i for i, k in enumerate(self.order)}
+        for key, kind, g in sorted(self.hits, key=lambda h: (rank.get(h[0], -1), self.HIT_ORDER.get(h[1], 2))):
             if kind == "seg":
                 items.append({"key": key, "kind": "line", "pts": [S(g[0]), S(g[1])]})
             elif kind == "path":
@@ -1354,7 +1386,8 @@ class Renderer:
                    "at": [round(float(c[0]), 6), round(float(c[1]) / self.ysc, 6)], "pinned": pinned}
                   for owner, gid, c, hw, hh, pinned in self.label_hits]
         return {"size": [round((x1 - x0) / k, 2), round((y1 - y0) / k, 2)], "box": [x0, x1, y0, y1], "k": k,
-                "ysc": self.ysc, "scale": self.scale, "items": items, "labels": labels}
+                "ysc": self.ysc, "scale": self.scale, "items": items, "labels": labels,
+                "order": [k for k in self.order if k in {h[0] for h in self.hits}]}
 
     def _choose(self, cands, label, what, gap, color=None, own_seg=None, raw=False, rotation=0.0, shear=None,
                 owner=None):
@@ -1518,6 +1551,7 @@ class Renderer:
     # ------------------------------------------------------------ geometry
     def draw_circles(self):
         for cid, (ctr, r) in self.sc.circles.items():
+            self._own(cid)
             obj = self.sc.objects[cid]
             if obj.get("show", True):
                 rs = self.styled(obj)
@@ -1549,6 +1583,7 @@ class Renderer:
             for pid, obj in members:
                 vs = obj["vertices"]
                 for a, b in zip(vs, vs[1:] + vs[:1]):
+                    self._own(f"{pid}:side:{a}{b}")
                     key = (role, frozenset((a, b)))
                     if key in drawn or frozenset((a, b)) in own:   # shared side: once; own segment: by it
                         continue
@@ -1610,6 +1645,7 @@ class Renderer:
     def draw_lines(self):
         k, st = self.k, self.st
         for lid, L in self.sc.lines.items():
+            self._own(lid)
             obj = self.sc.objects[lid]
             if not obj.get("show", True):
                 # a hidden part of a drawn line (AE on the chord AB, hidden so as not to draw it twice) keeps
@@ -1825,6 +1861,7 @@ class Renderer:
         acfg = st["angle"]
         radii = self._angle_radii()
         for idx, o in enumerate(sc.decor):
+            self._own(o.get("id"))
             rs = self.styled(dict(o, role=o.get("role", "highlight" if o["type"] == "arc" else "given")))
             color = rs["color"]
             if o.get("show", True) is False:          # hidden in the editor
@@ -2130,6 +2167,7 @@ class Renderer:
         st = self.st
         black = st["roles"]["given"]["color"]
         for pid, P in self.sc.points.items():
+            self._own(pid)
             obj = self.sc.objects[pid]
             if not obj.get("show", True):
                 continue
@@ -2181,18 +2219,12 @@ class Renderer:
         self.ax.set_xlim(self.box[0], self.box[1])
         self.ax.set_ylim(self.box[2], self.box[3])
         self.ax.axis("off")
-        self.draw_fills()
-        self.draw_venns()
-        self.draw_axes()
-        self.draw_circles()
-        self.draw_polygons()
-        self.draw_graphs()
-        self.draw_intervals()
-        self.draw_lines()
-        self.draw_decor()
-        self.draw_paths()
-        self.join_corners()
-        self.draw_points()
+        for step in (self.draw_fills, self.draw_venns, self.draw_axes, self.draw_circles, self.draw_polygons,
+                     self.draw_graphs, self.draw_intervals, self.draw_lines, self.draw_decor, self.draw_paths,
+                     self.join_corners, self.draw_points):
+            step()
+            self._own(None)                         # what a step draws after its elements belongs to none
+        self._apply_order()
         for key, p in self.pinned.items():          # hand-placed labels first: the automatic ones avoid them
             if isinstance(p, (list, tuple)) and len(p) >= 4:
                 box = (np.array([float(p[0]), float(p[1]) * self.ysc]), float(p[2]) * self.k, float(p[3]) * self.k)

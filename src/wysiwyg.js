@@ -4,6 +4,7 @@
 // Renderer.hit_map) and reports what the user did. main.js keeps the edits, the undo history and the
 // engine calls (`draft`), exactly as for the tables: both edit the same rows (_k) with the same values.
 import { esc } from './text.js';
+import { icon } from './icons.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
@@ -21,8 +22,51 @@ const HIT_PX = 12;          // how far from a thin line a click still selects it
  *   move(key, at)               a label moved to drawing coordinates at = [x, y]; null: back to automatic
  *   moved(key)                  whether the label was moved in this edit
  *   undo(), redo()
+ *   layer(key, how)             the element one layer up / down or to the front / back ('forward', 'backward',
+ *                               'front', 'back')
+ *   onSelect(sel)               the selection changed (the Elemek list follows it)
  * }
  */
+
+const LAYER_KEYS = { BracketRight: 'forward', BracketLeft: 'backward', PageUp: 'forward', PageDown: 'backward' };
+
+/** An element's box in drawing units (all its shapes together). */
+function bbox(items, key) {
+  let b = null;
+  for (const it of items) {
+    if (it.key !== key) continue;
+    const pts = it.pts || [[it.c[0] - (it.r || 3), it.c[1] - (it.r || 3)], [it.c[0] + (it.r || 3), it.c[1] + (it.r || 3)]];
+    for (const [x, y] of pts) {
+      b = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y];
+    }
+  }
+  return b;
+}
+
+const meets = (a, b) => a && b && a[0] <= b[2] + 2 && b[0] <= a[2] + 2 && a[1] <= b[3] + 2 && b[1] <= a[3] + 2;
+
+/**
+ * The layer order (element keys, bottom first) with `key` moved: to the front or back, or one step, past the
+ * next element it overlaps (a step past one it does not touch would change nothing to see).
+ */
+export function reorder(order, key, how, items) {
+  const i = order.indexOf(key);
+  if (i < 0) return order;
+  const rest = order.filter(k => k !== key);
+  if (how === 'front') return [...rest, key];
+  if (how === 'back') return [key, ...rest];
+  const mine = bbox(items, key);
+  if (how === 'forward') {
+    for (let j = i + 1; j < order.length; j++) {
+      if (meets(mine, bbox(items, order[j]))) { rest.splice(rest.indexOf(order[j]) + 1, 0, key); return rest; }
+    }
+    return [...rest, key];
+  }
+  for (let j = i - 1; j >= 0; j--) {
+    if (meets(mine, bbox(items, order[j]))) { rest.splice(rest.indexOf(order[j]), 0, key); return rest; }
+  }
+  return [key, ...rest];
+}
 export class Wys {
   constructor(screen, ctx) {
     this.screen = screen;
@@ -179,6 +223,12 @@ export class Wys {
       return;
     }
     if (e.key === 'Escape' && this.sel) { e.preventDefault(); this.select(null); return; }
+    if (!typing && this.sel?.type === 'item' && (e.ctrlKey || e.metaKey) && LAYER_KEYS[e.code]) {
+      e.preventDefault();         // Ctrl+] / Ctrl+PageUp: up a layer; with Shift: to the front (and [ / PageDown: down)
+      const up = LAYER_KEYS[e.code] === 'forward';
+      this.ctx.layer(this.sel.key, e.shiftKey ? (up ? 'front' : 'back') : (up ? 'forward' : 'backward'));
+      return;
+    }
     if (typing || !this.sel || this.sel.type !== 'label') return;
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!step) return;
@@ -197,6 +247,13 @@ export class Wys {
     this.sel = sel;
     this.paintSelection();
     this.buildPopover();
+    this.ctx.onSelect?.(sel);
+  }
+
+  /** Select an element by its key (from the Elemek list). */
+  selectKey(key) {
+    const it = this.canvas.hits.items.find(i => i.key === key);
+    if (it) this.select({ type: 'item', key, _k: it._k ?? null });
   }
 
   /** The selection outline (accent), drawn in the click layer; offset while a label is dragged. */
@@ -264,6 +321,12 @@ export class Wys {
         h += '</div>';
       }
     }
+    if (!isLabel && ctx.layer) {
+      const L = [['back', 'Leghátra', 'Ctrl+Shift+[  vagy  Ctrl+Shift+PageDown', '⤓'], ['backward', 'Hátrébb', 'Ctrl+[  vagy  Ctrl+PageDown', '↓'],
+        ['forward', 'Előrébb', 'Ctrl+]  vagy  Ctrl+PageUp', '↑'], ['front', 'Legelőre', 'Ctrl+Shift+]  vagy  Ctrl+Shift+PageUp', '⤒']];
+      h += `<div class="wp-row"><span class="wp-label">${icon('layers')}Réteg</span><div class="wp-opts">` +
+        L.map(([how, name, keys, ch]) => `<button type="button" class="opt" data-layer="${how}" title="${name} (${keys})">${ch} ${name}</button>`).join('') + '</div></div>';
+    }
     const labelKey = isLabel ? this.sel.key : this.canvas.hits.labels.find(l => l._k === k && k != null)?.key;
     if (row && row.Felirat !== null && row.Felirat !== undefined) {
       h += '<p class="caption wp-help">Képlet <code>$…$</code> között, pl. <code>Terület: $T_1 = \\frac{a}{2}$</code>; görög betű: <code>\\alpha</code> vagy α.</p>';
@@ -278,6 +341,7 @@ export class Wys {
     pop.querySelector('[data-act="close"]').onclick = () => this.select(null);
     const auto = pop.querySelector('[data-act="auto"]');
     if (auto) auto.onclick = () => ctx.move(labelKey, null);
+    pop.querySelectorAll('button[data-layer]').forEach(b => b.onclick = () => ctx.layer(this.sel.key, b.dataset.layer));
     pop.querySelectorAll('button[data-val]').forEach(b => b.onclick = () => {
       ctx.setCell(k, b.dataset.col, b.dataset.val, false);
       pop.querySelectorAll(`button[data-col="${CSS.escape(b.dataset.col)}"]`).forEach(x => x.classList.toggle('on', x === b));
