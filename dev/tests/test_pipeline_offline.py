@@ -518,5 +518,58 @@ ok = sent <= listed and len(listed) == 2 * (len(_fields_mod.FIELDS) + 1)
 print(f"{'PASS' if ok else 'FAIL'}  proxy prompt list covers every prompt the app sends ({len(listed)})")
 all_ok = all_ok and bool(ok)
 
+# 29. the editor on the figure: every visible element and label is on the click map with its table row;
+#     labels are frozen where they are (the drawing then skips the label search), one can be dragged,
+#     retyped with $…$ formulas, sent back to an automatic place; a broken formula is an error, not a crash;
+#     the saved version keeps the places, and the model never sees them
+import time  # noqa: E402
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    from mi_engine import library as lib2  # noqa: E402
+    folder = "kezi"
+    os.makedirs(os.path.join(lib2.results(), folder))
+    shutil.copy(os.path.join(ROOT, "examples", "06_hurnegyszog.json"),
+                os.path.join(lib2.results(), folder, "abra.spec.json"))
+    ed = lib2.editor_tables(folder)
+    hits = ed["canvas"]["hits"]
+    by_key = {h["key"]: h for h in hits["labels"]}
+    items = {h["key"] for h in hits["items"]}
+    mapped = all(h["_k"] in ed["rows"] for h in hits["items"] + hits["labels"])
+    svg_ids = all(f'id="{h["gid"]}_0"' in ed["canvas"]["svg"] for h in hits["labels"])
+    bc = by_key["BC"]
+    t0 = time.time()
+    moved = lib2.draft(folder, "white", {bc["_k"]: {"Felirat": "Hossz: $3\\sqrt{2}$"}},
+                       {"BC": [bc["at"][0] + 0.5, bc["at"][1]], "CD": None})
+    fast = time.time() - t0 < 2.5
+    nb = {h["key"]: h for h in moved["hits"]["labels"]}
+    others_kept = all(abs(nb[k]["c"][0] - by_key[k]["c"][0]) < 0.05 for k in by_key if k not in ("BC", "CD"))
+    shifted = abs(nb["BC"]["c"][0] - bc["c"][0] - 0.5 / hits["k"]) < 0.1 and not nb["CD"]["pinned"]
+    broken = lib2.draft(folder, "white", {bc["_k"]: {"Felirat": "$\\frac{1}{$"}}, {})
+    lib2.apply_manual(folder, "white", {bc["_k"]: {"Felirat": "Hossz: $3\\sqrt{2}$"}},
+                      {"BC": [bc["at"][0] + 0.5, bc["at"][1]]})
+    saved = lib2.read(folder, "abra.spec.json", as_json=True)
+    keeps = abs(saved["layout"]["labels"]["BC"][0] - bc["at"][0] - 0.5) < 1e-9 and "\\sqrt" in json.dumps(saved)
+    client = FakeClient([json.dumps({"edits": [{"op": "set", "target": "BD", "field": "role", "value": "highlight"}]})])
+    shutil.rmtree("/tmp/edit_test", ignore_errors=True)
+    plain = json.loads(json.dumps(saved))          # words in labels are the teacher's right, not the model's
+    for o in plain["objects"]:
+        if o.get("id") == "BC":
+            o["label"] = "3"
+    res = edit_figure(plain, "a BD legyen piros", "/tmp/edit_test", name="abra", client=client,
+                      config=claude_config(), log=lambda m: None)
+    unseen = res.ok and "layout" not in json.dumps(client.calls[0]["messages"]) and "layout" not in res.spec
+    ok = ({"A", "B", "C", "D", "k", "BC", "ABCD", "angle_C"} <= items and {"A", "BC", "CD", "angle_C"} <= set(by_key)
+          and mapped and svg_ids and fast and others_kept and shifted and "error" in broken and keeps and unseen
+          and lib2.editor_tables(folder)["canvas"]["hits"]["labels"][0]["pinned"])
+    if not ok:
+        print(dict(mapped=mapped, svg_ids=svg_ids, fast=fast, others_kept=others_kept, shifted=shifted,
+                   broken="error" in broken, keeps=keeps, unseen=unseen, items=sorted(items), labels=sorted(by_key)))
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  editor on the figure: click map, frozen labels, drag, $…$ text, automatic place, save")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

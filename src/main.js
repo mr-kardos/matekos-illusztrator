@@ -15,6 +15,7 @@ import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { checkForUpdate, openLink, APP_VERSION } from './updates.js';
 import { icon, hydrateIcons } from './icons.js';
 import { esc, richText } from './text.js';
+import { Wys } from './wysiwyg.js';
 import APP_ICON from '../src-tauri/icons/128x128.png?inline';
 
 const $ = s => document.querySelector(s);
@@ -48,7 +49,8 @@ const state = {
   viewK: null,                   // the version shown in the preview (null: the current one)
   dock: (d => DOCKS.includes(d) ? d : 'editor')(ls.get(LS.dock, 'editor')), // the dock tab
   taskOpen: false,               // the task bar shows the whole task
-  ed: null,                      // Kézi szerkesztő: {folder, data, edits: {_k: {column: value}}, bg, tab}
+  ed: null,                      // Kézi szerkesztő: {folder, data, edits: {_k: {column: value}}, moves: {label: [x, y] | null},
+                                 //   bg, tab, canvas (the live drawing), past / future (undo), seq}
   mode: ls.get(LS.mode, 'geometry'), task: '', own: '', ownOpen: false,
   bg: ls.get(LS.bg, 'white'), colors: ls.get(LS.colors, 'color'), busy: false,
   job: null,                     // the model job running now: {kind, folder, task, request, lines, start}
@@ -541,6 +543,7 @@ function paintTaskbar(task) {
 function render() {
   renderRail();
   const fig = state.page === 'figure' && state.view;
+  if (!fig) dropWys();
   $('#app').classList.toggle('no-chat', state.page === 'start');
   $('#starter').hidden = !!fig;
   $('#workspace').hidden = !fig;
@@ -623,6 +626,7 @@ async function renderFigure() {
   paintTaskbar(t.task);
 
   // the preview
+  dropWys();
   const screen = $('#screen');
   screen.classList.toggle('dark', !t.ok);
   if (t.ok) {
@@ -673,8 +677,10 @@ function versionTitle(v) {
 }
 
 function setDock(tab) {
+  const was = state.dock;
   state.dock = tab; ls.set(LS.dock, tab);
-  renderDock();
+  if ((was === 'editor') !== (tab === 'editor') && state.thread?.ok) renderFigure();   // the preview: picture or editor
+  else renderDock();
 }
 
 /** Továbbiak: a small menu under its button (fixed, so the scrolling tab row does not clip it). */
@@ -757,7 +763,8 @@ async function renderEditor(panel) {
     let d;
     try { d = await call('editor', { folder }); } catch (e) { panel.innerHTML = `<div class="dock-pad">${note('error', esc(e.message))}</div>`; return; }
     if (state.view !== folder || state.dock !== 'editor') return;
-    state.ed = { folder, sig, data: d, edits: {}, bg: d.background, tab: d.tables[0]?.kind };
+    state.ed = { folder, sig, data: d, edits: {}, moves: {}, bg: d.background, tab: d.tables[0]?.kind,
+      canvas: d.canvas, past: [], future: [], seq: 0 };
   }
   const ed = state.ed, d = ed.data;
   if (!d.tables.some(tb => tb.kind === ed.tab)) ed.tab = d.tables[0]?.kind;
@@ -790,26 +797,131 @@ async function renderEditor(panel) {
   h += '</div></section>';
   panel.innerHTML = h;
   panel.querySelectorAll('[data-edtab]').forEach(b => b.onclick = () => { ed.tab = b.dataset.edtab; renderEditor(panel); });
-  panel.querySelectorAll('[data-edbg]').forEach(b => b.onclick = () => { ed.bg = b.dataset.edbg; renderEditor(panel); paintPending(); });
+  panel.querySelectorAll('[data-edbg]').forEach(b => b.onclick = () => {
+    if (ed.bg === b.dataset.edbg) return;
+    remember(ed); ed.bg = b.dataset.edbg; renderEditor(panel); edChanged(ed);
+  });
   panel.querySelectorAll('select[data-col], input[data-col]').forEach(inp => {
-    const handler = () => {
+    const handler = e => {
       const k = inp.closest('tr').dataset.k;
-      const row = tb.rows.find(r => r._k === k);
-      const cells = (ed.edits[k] ||= {});
-      if (String(row[inp.dataset.col] ?? '') === inp.value) delete cells[inp.dataset.col];
-      else cells[inp.dataset.col] = inp.value;
-      if (!Object.keys(cells).length) delete ed.edits[k];
+      setCell(ed, k, inp.dataset.col, inp.value, e.type === 'input');
       inp.closest('tr').classList.toggle('changed', !!ed.edits[k]);
-      paintPending();
+      wys?.refreshPopover();
     };
     inp.onchange = handler; inp.oninput = handler;
+    inp.onfocus = () => { ed.typingFrom = null; };
   });
+  paintCanvas();
+}
+
+/* --- the figure as the editor (wysiwyg.js): click to select, pop-up beside it, drag labels */
+let wys = null;
+
+function dropWys() {
+  if (wys) { wys.destroy(); wys = null; }
+}
+
+/** The editable figure in the preview, when the editor is open on the current version. */
+function paintCanvas() {
+  const ed = state.ed, t = state.thread;
+  const current = !state.viewK || state.viewK === t?.versions?.length;
+  const job = state.job && state.job.folder === state.view;
+  if (!ed || ed.folder !== state.view || state.dock !== 'editor' || !current || job || !ed.canvas || ed.canvas.error) {
+    if (ed?.canvas?.error && state.dock === 'editor') toast(ed.canvas.error);
+    return;
+  }
+  if (wys && wys.alive && wys.screen.isConnected) return;       // already there: drafts update it
+  dropWys();
+  const screen = $('#screen');
+  screen.classList.remove('dark');
+  wys = new Wys(screen, {
+    tables: ed.data.tables,
+    rows: ed.data.rows,
+    value: (k, col) => (ed.edits[k] && col in ed.edits[k]) ? ed.edits[k][col] : ed.data.rows[k]?.[col],
+    setCell: (k, col, v, typing) => {
+      setCell(ed, k, col, v, typing);
+      if (state.dock === 'editor' && !typing) renderEditor($('#dockPanel'));        // the tables show it too
+    },
+    move: (key, at) => {
+      remember(ed);
+      ed.moves[key] = at;                            // null: back to an automatic place
+      edChanged(ed);
+    },
+    moved: key => key in ed.moves,
+    undo: () => stepHistory(ed, ed.past, ed.future),
+    redo: () => stepHistory(ed, ed.future, ed.past),
+  });
+  wys.setCanvas(ed.canvas);
+}
+
+/** One cell edited (pop-up or table); typing in a text box is one undo step until the box is left. */
+function setCell(ed, k, col, value, typing) {
+  const now = (ed.edits[k] && col in ed.edits[k]) ? ed.edits[k][col] : ed.data.rows[k]?.[col];
+  if (String(now ?? '') === String(value)) { if (!typing) ed.typingFrom = null; return; }   // e.g. leaving a text box
+  const key = `${k}|${col}`;
+  if (!typing || ed.typingFrom !== key) remember(ed);
+  ed.typingFrom = typing ? key : null;
+  const row = ed.data.rows[k] || {};
+  const cells = (ed.edits[k] ||= {});
+  if (String(row[col] ?? '') === String(value)) delete cells[col];
+  else cells[col] = value;
+  if (!Object.keys(cells).length) delete ed.edits[k];
+  if (col === 'Felirat helye') {                    // the other side: the program places the label again
+    for (const l of ed.canvas?.hits?.labels || []) if (l._k === k) ed.moves[l.key] = null;
+  }
+  edChanged(ed, typing);
+}
+
+function snapshot(ed) { return JSON.stringify({ edits: ed.edits, moves: ed.moves, bg: ed.bg }); }
+
+function remember(ed) {
+  ed.past.push(snapshot(ed));
+  if (ed.past.length > 200) ed.past.shift();
+  ed.future = [];
+}
+
+function stepHistory(ed, from, to) {
+  if (!from.length) return;
+  to.push(snapshot(ed));
+  Object.assign(ed, JSON.parse(from.pop()));
+  ed.typingFrom = null;
+  if (state.dock === 'editor') renderEditor($('#dockPanel'));
+  wys?.refreshPopover();
+  edChanged(ed);
+}
+
+/** Something changed: the pending bar, and the figure drawn again (after a short pause while typing). */
+function edChanged(ed, typing = false) {
+  paintPending();
+  clearTimeout(ed.timer);
+  ed.timer = setTimeout(() => drawDraft(ed), typing ? 350 : 0);
+}
+
+async function drawDraft(ed) {
+  const seq = ++ed.seq;
+  if (!Object.keys(ed.edits).length && !Object.keys(ed.moves).length && ed.bg === ed.data.background) {
+    ed.canvas = ed.data.canvas;                      // back to the start: nothing to draw
+    if (wys) { wys.setCanvas(ed.canvas); wys.showError(null); }
+    return;
+  }
+  wys?.busy(true);
+  try {
+    const c = await call('draft', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves });
+    if (seq !== ed.seq || state.ed !== ed) return;                 // a newer change is being drawn
+    if (c.error) { wys?.showError(c.error); return; }
+    ed.canvas = c;
+    if (wys) { wys.setCanvas(c); wys.showError(null); }
+  } catch (e) {
+    if (seq === ed.seq) wys?.showError(e.message);
+  } finally {
+    if (seq === ed.seq) wys?.busy(false);
+  }
 }
 
 function pendingCount() {
   const ed = state.ed;
   if (!ed || ed.folder !== state.view) return 0;
-  return Object.keys(ed.edits).length + (ed.bg !== ed.data.background ? 1 : 0);
+  return Object.keys(ed.edits).length + Object.keys(ed.moves || {}).length + (ed.bg !== ed.data.background ? 1 : 0);
 }
 
 function paintPending() {
@@ -825,7 +937,8 @@ async function applyManual() {
   if (!ed) return;
   $('#edApply').disabled = true;
   try {
-    await call('manual', { folder: ed.folder, background: ed.bg, edited: ed.edits });
+    await call('manual', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves });
+    dropWys();
     state.ed = null; state.viewK = null;
     await refreshRows();
     renderFigure();
@@ -1141,7 +1254,11 @@ $$('[data-more]').forEach(b => b.onclick = () => { toggleMore(false); setDock(b.
 window.addEventListener('blur', () => toggleMore(false));
 $('#btnRevert').onclick = restoreVersion;
 $('#edApply').onclick = applyManual;
-$('#edDiscard').onclick = () => { if (state.ed) { state.ed.edits = {}; state.ed.bg = state.ed.data.background; } renderDock(); };
+$('#edDiscard').onclick = () => {
+  const ed = state.ed;
+  if (ed) { remember(ed); ed.edits = {}; ed.moves = {}; ed.bg = ed.data.background; edChanged(ed); wys?.select(null); }
+  renderDock();
+};
 $('#btnTaskMore').onclick = () => { state.taskOpen = !state.taskOpen; paintTaskbar(state.thread?.task || ''); };
 $('#composer').onsubmit = e => { e.preventDefault(); submitChat(); };
 $('#input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChat(); } };

@@ -22,14 +22,16 @@ def load_style(path=None):
 _DRAW_LOCK = threading.Lock()
 
 
-def process_spec(spec, style, out_base, force=False, human=False):
+def process_spec(spec, style, out_base, force=False, human=False, formats=("svg", "png")):
     """human: a teacher's manual edit. The mathematical checks still decide, but the notation rules
-    (which correct the model: no words in labels, single-letter names...) are only reported."""
+    (which correct the model: no words in labels, single-letter names...) are only reported.
+    spec["layout"] (written by the editor, never by the model): {"scale": the canvas scale step to keep,
+    "labels": {key: [x, y, half width pt, half height pt]}, the labels placed by hand}."""
     with _DRAW_LOCK:
-        return _process_spec(spec, style, out_base, force, human)
+        return _process_spec(spec, style, out_base, force, human, formats)
 
 
-def _process_spec(spec, style, out_base, force=False, human=False):
+def _process_spec(spec, style, out_base, force=False, human=False, formats=("svg", "png")):
     """Solve and verify a spec; render it if it passes (or if force).
 
     Returns the report dict, extended with "rendered" (bool), "images" (paths) and the
@@ -55,13 +57,17 @@ def _process_spec(spec, style, out_base, force=False, human=False):
         result["ok"] = (all(c.get("ok", True) for c in result.get("constraints", []))
                         and all(c.get("ok", True) for c in result.get("checks", [])))
 
+    layout = spec.get("layout") or {}
+    if scene is not None:
+        scene.layout = layout
     if scene is not None and (result["ok"] or force):
+        steps = [float(layout["scale"])] if layout.get("scale") else style["canvas"]["scale_steps"]
         # enlarge the canvas step by step while labels collide or are ambiguous (nearer to another
         # line than to their own); fonts keep their size, so a larger canvas gives them room
         tries = []
         try:
-            for scale in style["canvas"]["scale_steps"]:
-                ws = render(copy.deepcopy(scene), style, out_base, scale=scale)
+            for scale in steps:
+                ws = render(copy.deepcopy(scene), style, out_base, formats=formats, scale=scale)
                 over = sum("overlaps" in w and "axis label" not in w for w in ws)   # a bigger canvas cannot move ticks
                 amb = sum("closer to another line" in w for w in ws)
                 tries.append((scale, over, amb, ws))
@@ -75,12 +81,13 @@ def _process_spec(spec, style, out_base, force=False, human=False):
         clean = [t for t in tries if t[1] == 0 and t[2] == 0] or [t for t in tries if t[1] == 0] or tries[-1:]
         scale, _, _, label_warnings = clean[0]
         if scale != tries[-1][0]:
-            render(copy.deepcopy(scene), style, out_base, scale=scale)
+            render(copy.deepcopy(scene), style, out_base, formats=formats, scale=scale)
         if scale != 1.0:
             label_warnings = label_warnings + [f"canvas enlarged to {scale:g}x to fit the labels"]
         result.setdefault("warnings", []).extend(label_warnings)
         result["rendered"] = True
-        result["images"] = [f"{out_base}.png", f"{out_base}.svg"]
+        result["scale"] = scale
+        result["images"] = [f"{out_base}.{fmt}" for fmt in formats]
 
     with open(f"{out_base}.report.json", "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False)

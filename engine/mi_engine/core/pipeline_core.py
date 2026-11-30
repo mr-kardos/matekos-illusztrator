@@ -299,6 +299,7 @@ def edit_figure(spec, request, out_dir, name="task", client=None, config=None, s
     edit_cfg = dict(config, model=config.get("edit_model") or config["model"],
                     max_tokens=config.get("edit_max_tokens", 8000), fallback_models=config.get("fallback_models", []))
     base = with_ids(spec)
+    base.pop("layout", None)       # the editor's hand-placed labels: the model's edit may move things, so they go
     session = start_session(client, edit_cfg, build_edit_prompt(field),
                             f"<current_spec>\n{json.dumps(base, ensure_ascii=False)}\n</current_spec>\n\n"
                             f"<request>\n{request.strip()}\n</request>")

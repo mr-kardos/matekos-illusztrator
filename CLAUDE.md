@@ -38,6 +38,8 @@ src/ (vanilla JS + Vite)        the window
   style.css     Manim AI's design system (top, unchanged) + the illustrator's components (bottom)
   icons.js      Manim AI's stroke icons + the categories';  fonts/  Bonum (serif headings)
   text.js       tasks/solutions with KaTeX formulas;  updates.js  update notice
+  wysiwyg.js    Kézi szerkesztő on the figure: the engine's SVG + a click layer (hits), a pop-up with the
+                tables' own options, label dragging / arrow nudging; main.js keeps edits, moves, undo, `draft`
 design/         Manim AI's full style.css and index.html, as a component library (not loaded)
 src-tauri/src/  (from the starter, renamed)
   setup.rs  first run: uv → Python 3.12 venv → `pip install engine/` → `python -m mi_engine.selftest`
@@ -60,6 +62,12 @@ proxy/          Cloudflare Worker + D1 (from the starter), APP CONFIG at the top
 Figures live in `Documents/Matekos Illusztrátor/abrak/<folder>/` (task.txt, mode.txt, abra.png/svg/
 spec/report/run.json, edits.json, edit<k>.run.json, versions/v<k>/, attempts/). The window only
 sees them through the engine (images come as base64).
+
+Kézi szerkesztő on the figure: render.py writes `<name>.hits.json` next to every SVG (what is where, by
+object id; labels with their SVG ids `lbl<n>_<part>`). Opening the editor freezes every label where it is
+(`spec["layout"]`: canvas scale + label centres, editor-only, stripped before the model sees a spec), so
+the live `draft` renders skip the label search (≈0.3 s instead of ≈5 s). A label with `$…$` is text with
+formulas (render.tex). A model modification drops the layout (labels placed automatically again).
 
 ### Proxy contract (differences from the starter)
 

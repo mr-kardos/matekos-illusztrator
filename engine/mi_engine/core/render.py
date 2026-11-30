@@ -124,8 +124,12 @@ GREEK = ("alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota
 
 def tex(label, style):
     """Normalise a label to the guide's notation: decimal comma, spaced '=', full-size fractions,
-    Greek letters routed to the Greek font (the Bookman clone's Greek italics are unusable)."""
+    Greek letters routed to the Greek font (the Bookman clone's Greek italics are unusable).
+    A label with $…$ in it is text with formulas: the words outside the dollars upright, the formulas
+    inside as any other label (typed in the editor, e.g. "Terület: $T_1 = \\frac{a^2}{2}$")."""
     s = str(label)
+    if "$" in s:
+        return "".join(tex(p, style) if i % 2 else _text_part(p) for i, p in enumerate(s.split("$")) if p)
     # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
     s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign
@@ -160,7 +164,14 @@ def tex(label, style):
     return s
 
 
-_AUTO = {"=", "<", ">", ":"}                         # the formula engine spaces these itself, also in another font
+def _text_part(s):
+    """Words of a mixed label (outside its $…$): upright letters, spaces kept, other characters as they are."""
+    s = re.sub(r"(?<![\\{A-Za-z])([A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű]+)", r"\\mathrm{\1}", s)
+    s = re.sub(r"(\d),(\d)", r"\1{,}\2", s)
+    return re.sub(r" ", r"\\ ", s)
+
+
+_AUTO = {"=", "<", ">", ":"}                        # the formula engine spaces these itself, also in another font
 _SPACED = {"+": "+", "-": "−", r"\cdot": "·", r"\times": "×", r"\div": "÷", r"\pm": "±", r"\mp": "∓",
            r"\neq": "≠", r"\leq": "≤", r"\geq": "≥", r"\approx": "≈"}
 _OPENERS = {None, "{", r"\mathsf{(}", "^", "_", "=", "<", ">", ":", r"\;", r"\:", r"\,", "{;}", r"\!"} | set(_SPACED)
@@ -302,6 +313,11 @@ class Renderer:
         self.obstacles, self.boxes, self.queue, self.warnings = [], [], [], []
         self.fill_regions = []  # matplotlib Paths of filled shapes
         self.domain_numbers = set()   # x values of graph ends, numbered on the x axis
+        # the editor: labels it placed by hand ({key: [x, y, ...]}, y before the function figures' y scale),
+        # and what it can click on (shapes and labels, by key: an object's id, "<polygon>:side:AB",
+        # "<circle>:disc")
+        self.pinned = dict(((getattr(sc, "layout", None) or {}).get("labels") or {}))
+        self.hits, self.label_hits, self.reserved = [], [], {}
 
     # ------------------------------------------------------------ style helpers
     def styled(self, obj):
@@ -647,6 +663,7 @@ class Renderer:
             rs = self.styled(obj)
             for p in paths:
                 self._plot(p[:, 0], p[:, 1], rs, 3)
+                self._hit(gid, "path", p)
                 step = max(1, len(p) // 150)
                 sub = p[::step].tolist() + [p[-1].tolist()]
                 self.obstacles += [("seg", np.array(a), np.array(b)) for a, b in zip(sub, sub[1:])]
@@ -840,7 +857,7 @@ class Renderer:
                     cands.append((centre, pen + i * 1.5 + amb + short))
         self._choose(cands, obj["label"], f"graph {gid}", self.st["labels"]["segment_gap_pt"],
                      self.label_color(self.lrole(obj, obj.get("role", "given")))
-                     if self.lrole(obj, obj.get("role", "given")) != "given" else None)
+                     if self.lrole(obj, obj.get("role", "given")) != "given" else None, owner=gid)
 
     # ------------------------------------------------------------ 3D: projected angle marks
     def draw_paths(self):
@@ -1173,6 +1190,7 @@ class Renderer:
             if obj.get("show", True) and obj.get("fill", True) and self.keep_fill_gray(obj, poly, "polygon"):
                 color = self.fill_hex(self.fill_name(obj))
                 self.ax.add_patch(Polygon(poly, closed=True, facecolor=color, edgecolor="none", zorder=0.5))
+                self._hit(pid, "area", list(poly))
                 path = Path(np.array(list(poly) + [poly[0]]), closed=True)
                 self.fill_regions.append(path)
                 self.fill_colors.append((path, color))
@@ -1182,6 +1200,7 @@ class Renderer:
             if obj.get("show", True):
                 color = self.fill_hex(self.fill_name(obj))
                 self.ax.add_patch(Polygon(poly, closed=True, facecolor=color, edgecolor="none", zorder=0.5))
+                self._hit(rid, "area", list(poly))
                 path = Path(np.array(poly + [poly[0]]), closed=True)
                 self.fill_regions.append(path)
                 self.fill_colors.append((path, color))
@@ -1197,6 +1216,7 @@ class Renderer:
             if obj.get("show", True) and fill and self.keep_fill_gray(obj, [ctr + r * _dir(a) for a in range(0, 360, 30)], "circle"):
                 color = self.fill_hex(self.fill_name(obj))
                 self.ax.add_patch(Circle(ctr, r, facecolor=color, edgecolor="none", zorder=0.4))
+                self._hit(f"{cid}:disc", "disc", ctr, r)
                 self.fill_regions.append(Path.circle(ctr, r))
                 self.fill_colors.append((Path.circle(ctr, r), color))
                 self.filled.add(cid)
@@ -1288,7 +1308,56 @@ class Renderer:
                 return True
         return False
 
-    def _choose(self, cands, label, what, gap, color=None, own_seg=None, raw=False, rotation=0.0, shear=None):
+    # ------------------------------------------------------------ the editor: what can be clicked
+    HIT_ORDER = {"area": 0, "disc": 0, "circle": 1, "arc": 2, "path": 2, "seg": 2, "point": 3}
+
+    def _hit(self, key, kind, *geom):
+        """Remember a drawn shape for the editor (data coordinates; turned into SVG points at the end)."""
+        if key is not None:
+            self.hits.append((str(key), kind, geom))
+
+    def _pin(self, owner):
+        """The hand-placed centre of a label, in drawing coordinates, or None."""
+        p = self.pinned.get(owner) if owner is not None else None
+        if not p:
+            return None
+        return np.array([float(p[0]), float(p[1]) * self.ysc])
+
+    def hit_map(self):
+        """The editor's map of the finished drawing: every clickable shape and label in SVG points
+        (origin top left, as the SVG's viewBox), plus what turns SVG points back into drawing data."""
+        x0, x1, y0, y1 = self.box
+        k = self.k
+
+        def S(p):
+            return [round((float(p[0]) - x0) / k, 2), round((y1 - float(p[1])) / k, 2)]
+        items = []
+        for key, kind, g in sorted(self.hits, key=lambda h: self.HIT_ORDER.get(h[1], 2)):
+            if kind == "seg":
+                items.append({"key": key, "kind": "line", "pts": [S(g[0]), S(g[1])]})
+            elif kind == "path":
+                pts = np.asarray(g[0])
+                step = max(1, len(pts) // 200)
+                items.append({"key": key, "kind": "line", "pts": [S(p) for p in list(pts[::step]) + [pts[-1]]]})
+            elif kind in ("circle", "disc"):
+                items.append({"key": key, "kind": "area" if kind == "disc" else "ring", "c": S(g[0]),
+                              "r": round(float(g[1]) / k, 2)})
+            elif kind == "arc":
+                V, r, start, sweep = g
+                items.append({"key": key, "kind": "line",
+                              "pts": [S(V + r * _dir(start + sweep * s)) for s in np.linspace(0, 1, 24)]})
+            elif kind == "area":
+                items.append({"key": key, "kind": "area", "pts": [S(p) for p in g[0]]})
+            elif kind == "point":
+                items.append({"key": key, "kind": "point", "c": S(g[0])})
+        labels = [{"key": owner, "gid": gid, "c": S(c), "hw": round(hw / k, 2), "hh": round(hh / k, 2),
+                   "at": [round(float(c[0]), 6), round(float(c[1]) / self.ysc, 6)], "pinned": pinned}
+                  for owner, gid, c, hw, hh, pinned in self.label_hits]
+        return {"size": [round((x1 - x0) / k, 2), round((y1 - y0) / k, 2)], "box": [x0, x1, y0, y1], "k": k,
+                "ysc": self.ysc, "scale": self.scale, "items": items, "labels": labels}
+
+    def _choose(self, cands, label, what, gap, color=None, own_seg=None, raw=False, rotation=0.0, shear=None,
+                owner=None):
         pieces = None
         if isinstance(label, list):          # several colours in one label, e.g. "H_max = Q(6;0)"
             pieces = [(str(p[0]), p[1] if len(p) > 1 else None) for p in label]
@@ -1304,19 +1373,30 @@ class Renderer:
             hw += hh * abs(math.tan(math.radians(shear)))
         if has_ul:
             hh += self.st["labels"]["underline_gap_pt"] * self.k
-        best, best_score, best_clear, best_pen = None, -math.inf, None, 0
-        for centre_fn, penalty in cands:
-            x = centre_fn(hw, hh)
-            clear = self._clearance(x, hw, hh)
-            score = (min(clear, gap) * 6 if clear >= 0 else clear * 40 - 100) - penalty
-            if score > best_score:
-                best, best_score, best_clear, best_pen = x, score, clear, penalty
-        if own_seg is not None and best_clear >= 0 and self._ambiguous(best, hw, hh, *own_seg):
-            self.warnings.append(f"label '{label}' ({what}) is closer to another line than to its own")
-        # under 1 pt the label's halo hides the touch; enlarging the canvas for it only thins the lines
-        if best_clear < -1.0:
-            self.warnings.append(f"label '{label}' ({what}) overlaps the drawing by {-best_clear:.1f} pt")
+        pinned = self._pin(owner)
+        if pinned is not None:                       # placed by hand in the editor: exactly there, no warnings
+            best = pinned
+            held = self.reserved.pop(str(owner), None)            # its reserved place (see render)
+            self.boxes = [bx for bx in self.boxes if bx is not held]
+        else:
+            best, best_score, best_clear, best_pen = None, -math.inf, None, 0
+            for centre_fn, penalty in cands:
+                x = centre_fn(hw, hh)
+                clear = self._clearance(x, hw, hh)
+                score = (min(clear, gap) * 6 if clear >= 0 else clear * 40 - 100) - penalty
+                if score > best_score:
+                    best, best_score, best_clear, best_pen = x, score, clear, penalty
+            if own_seg is not None and best_clear >= 0 and self._ambiguous(best, hw, hh, *own_seg):
+                self.warnings.append(f"label '{label}' ({what}) is closer to another line than to its own")
+            # under 1 pt the label's halo hides the touch; enlarging the canvas for it only thins the lines
+            if best_clear < -1.0:
+                self.warnings.append(f"label '{label}' ({what}) overlaps the drawing by {-best_clear:.1f} pt")
         self.boxes.append((best, hw, hh))
+        gid = None
+        if owner is not None:
+            gid = f"lbl{len(self.label_hits)}"
+            self.label_hits.append((str(owner), gid, best, hw, hh, pinned is not None))
+        self._gid, self._gid_n = gid, 0
         halo_color = self.fill_at(best) or self.st["canvas"]["background"]
         if pieces:
             self._draw_pieces(pieces, best, halo_color)
@@ -1332,13 +1412,14 @@ class Renderer:
                               zorder=8)
             if self.st["labels"]["halo_pt"]:
                 patch.set_path_effects([pe.withStroke(linewidth=self.st["labels"]["halo_pt"], foreground=halo_color)])
-            self.ax.add_patch(patch)
+            self._tag(self.ax.add_patch(patch))
             return
         shown_text = "\n".join(f"${line}$" for line in t.split("\n"))
         txt = self.ax.text(best[0], best[1], shown_text, ha="center", va="center", fontsize=self.font,
                            multialignment="center", linespacing=self.LINE_SPACING,
                            color=color or self.st["font"]["color"], zorder=8, rotation=rotation,
                            rotation_mode="anchor")
+        self._tag(txt)
         if self.st["labels"]["halo_pt"]:
             txt.set_path_effects([pe.withStroke(linewidth=self.st["labels"]["halo_pt"], foreground=halo_color)])
         if has_ul:
@@ -1362,9 +1443,19 @@ class Renderer:
             col = self.st["roles"][role]["color"] if role and role.startswith("highlight") else self.st["font"]["color"]
             txt = self.ax.text(left + pos * self.k, baseline, f"${t}$", ha="left", va="baseline",
                                fontsize=self.font, color=col, zorder=8)
+            self._tag(txt)
             if self.st["labels"]["halo_pt"]:
                 txt.set_path_effects([pe.withStroke(linewidth=self.st["labels"]["halo_pt"], foreground=halo_color)])
             pos += advance(t)
+
+    _gid, _gid_n = None, 0
+
+    def _tag(self, artist):
+        """Give the label being drawn its id in the SVG (lbl<n>_<part>), so the editor can move it."""
+        if self._gid:
+            artist.set_gid(f"{self._gid}_{self._gid_n}")
+            self._gid_n += 1
+        return artist
 
     def _underline(self, groups, centre, color):
         k = self.k
@@ -1378,8 +1469,9 @@ class Renderer:
                 px = self._ink(tex(prefix, self.st))[2] if prefix else 0.0
                 gx0, _, gx1, _ = self._ink(tex(g, self.st))
                 a, b = left + (px + gx0) * k, left + (px + gx1) * k
-                self.ax.plot([a, b], [y_line, y_line], color=color, linewidth=self.st["labels"]["underline_pt"],
-                             solid_capstyle="butt", zorder=8)
+                for ln in self.ax.plot([a, b], [y_line, y_line], color=color,
+                                       linewidth=self.st["labels"]["underline_pt"], solid_capstyle="butt", zorder=8):
+                    self._tag(ln)
             prefix += g
 
     LABEL_ROLES = {"black": "given", "red": "highlight", "green": "highlight_green", "blue": "highlight_blue"}
@@ -1432,6 +1524,7 @@ class Renderer:
                 self.ax.add_patch(Circle(ctr, r, fill=False, edgecolor=rs["color"],
                                          linewidth=rs["linewidth"], linestyle=rs["linestyle"], zorder=2))
                 self.obstacles.append(("circle", ctr, r))
+                self._hit(cid, "circle", ctr, r)
 
     def draw_polygons(self):
         """Polygons that share sides (a shape split by a diagonal) are outlined together: the outer
@@ -1468,13 +1561,18 @@ class Renderer:
                     pa, pb = self.sc.points[a], self.sc.points[b]
                     self.obstacles.append(("seg", pa, pb))
                     self._plot([pa[0], pb[0]], [pa[1], pb[1]], dict(srs), 3)
+                    self._hit(f"{pid}:side:{a}{b}", "seg", pa, pb)
                     if so.get("label"):
                         side_obj = {"id": f"{pid}_{a}{b}", "label": so["label"], "label_flip": so.get("label_flip"),
-                                    "role": so.get("role", role), "label_color": so.get("label_color")}
+                                    "role": so.get("role", role), "label_color": so.get("label_color"),
+                                    "_owner": f"{pid}:side:{a}{b}"}
                         self.queue.append((3, self._segment_label, (side_obj, "segment", pa, pb)))
 
     def _region_label(self, obj, poly):
         """Area label (e.g. T_1) inside the polygon, as close to its centroid as possible."""
+        if self._pin(obj.get("id")) is not None:
+            return self._choose([], obj["label"], "region", 0, self._region_label_colour(obj, poly),
+                                owner=obj.get("id"))
         P = np.array(poly)
         x, y = P[:, 0], P[:, 1]
         cr = np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y)
@@ -1494,6 +1592,10 @@ class Renderer:
                 p = centre + ring * 4 * self.k * _dir(360 * i / max(1, 8 * ring))
                 if path.contains_point(p):
                     cands.append((lambda hw, hh, p=p: p, ring * 1.5 + (40 if near_labels(p) else 0)))
+        self._choose(cands, obj["label"], f"region {obj['id']}", 4, self._region_label_colour(obj, poly),
+                     owner=obj.get("id"))
+
+    def _region_label_colour(self, obj, poly):
         role = obj.get("label_role", obj.get("role", "given"))
         if obj.get("id") in getattr(self, "filled", set()):       # the label matches its fill: red, green, blue
             role = self.ROLE_OF_FILL[self.fill_name(obj)]
@@ -1503,7 +1605,7 @@ class Renderer:
             for name in ("red", "green", "blue"):
                 if under is not None and under == self.fill_hex(name):
                     role = self.ROLE_OF_FILL[name]
-        self._choose(cands, obj["label"], f"region {obj['id']}", 4, self.label_color(self.lrole(obj, role)))
+        return self.label_color(self.lrole(obj, role))
 
     def draw_lines(self):
         k, st = self.k, self.st
@@ -1531,6 +1633,7 @@ class Renderer:
             d = unit(L["q"] - L["p"])
             if L["kind"] == "vector":
                 self._vector(lid, L, rs)
+                self._hit(lid, "seg", L["p"], L["q"])
                 if obj.get("label") is not None:
                     self.queue.append((3, self._segment_label, (obj, "segment", L["p"], L["q"])))
                 continue
@@ -1544,6 +1647,7 @@ class Renderer:
                     continue
                 a, b = seg
             self._line(a, b, rs, z=3.5 if obj.get("role", "given").startswith("highlight") else 3)
+            self._hit(lid, "seg", a, b)
 
             n_div = obj.get("divisions", 0)
             if n_div and n_div > 1 and L["kind"] == "segment":
@@ -1653,7 +1757,8 @@ class Renderer:
                     cands.append((lambda hw, hh, base=base, s=s, e=extra * self.k:
                                   base + s * (gap + e + self._support(s, hw, hh)), pen + i * 4 + j * 2))
         self._choose(cands, obj["label"], f"segment {obj['id']}", gap_pt,
-                     self.label_color(self.lrole(obj, obj.get("role", "given"))), own_seg=(a, b) if kind == "segment" else None)
+                     self.label_color(self.lrole(obj, obj.get("role", "given"))), own_seg=(a, b) if kind == "segment" else None,
+                     owner=obj.get("_owner", obj.get("id")))
 
     def _angle_geometry(self, o):
         V = self.sc.point(o["vertex"])
@@ -1730,6 +1835,7 @@ class Renderer:
                 sweep = (t2 - t1) % 360
                 self.ax.add_patch(Arc(ctr, 2 * r, 2 * r, theta1=t1, theta2=t2, zorder=4, color=color,
                                       linewidth=rs["linewidth"] + st["lines"]["overdraw_pt"], linestyle=rs["linestyle"]))
+                self._hit(o.get("id"), "arc", ctr, r, t1, sweep)
                 if o.get("label") is not None:
                     self.queue.append((2, self._arc_label, (o, ctr, r, t1, sweep)))
                 continue
@@ -1743,6 +1849,7 @@ class Renderer:
                                       color=color, linewidth=lw, capstyle="butt", zorder=5,
                                       linestyle=rs["linestyle"] if o.get("dashed") else "solid"))
                 self.obstacles.append(("arc", V, rr, start, sweep))
+                self._hit(o.get("id"), "arc", V, rr, start, sweep)
             if mark == "right":                             # rules 46-47: arc + centred dot
                 dot = V + _dir(start + sweep / 2) * base_r * 0.5 * k
                 self.ax.plot(dot[0], dot[1], "o", markersize=acfg["right_angle_dot_pt"], color=color,
@@ -1825,7 +1932,7 @@ class Renderer:
                                                                              - self._support(dvec, hw, hh)),
                                   abs(f - 0.5) * 6 + j * 0.8))
             self._choose(cands, label, f"angle at {o['vertex']}", self.st["angle"]["label_clearance_pt"],
-                         self.label_color(self.lrole(o, o.get("role", "given"))))
+                         self.label_color(self.lrole(o, o.get("role", "given"))), owner=o.get("id"))
             return
         for f in np.linspace(0.1, 0.9, 17):
             dvec = _dir(start + f * sweep)
@@ -1844,7 +1951,7 @@ class Renderer:
                         cands.append((lambda hw, hh, dvec=dvec, dist=dist:
                                       V + dvec * (dist + self._support(dvec, hw, hh)), 40 + i * 2 + j * 1.5))
         self._choose(cands, label, f"angle at {o['vertex']}", self.st["angle"]["label_clearance_pt"],
-                     self.label_color(self.lrole(o, o.get("role", "given"))))
+                     self.label_color(self.lrole(o, o.get("role", "given"))), owner=o.get("id"))
 
     def _arc_label(self, o, ctr, r, t1, sweep):
         gap_pt = self.st["labels"]["segment_gap_pt"]
@@ -1855,7 +1962,8 @@ class Renderer:
                 dist = r + (gap_pt + 2 * j) * self.k
                 cands.append((lambda hw, hh, dvec=dvec, dist=dist: ctr + dvec * (dist + self._support(dvec, hw, hh)),
                               abs(f - 0.5) * 12 + j * 0.5))
-        self._choose(cands, o["label"], "arc", gap_pt, self.label_color(self.lrole(o, o.get("role", "highlight"))))
+        self._choose(cands, o["label"], "arc", gap_pt, self.label_color(self.lrole(o, o.get("role", "highlight"))),
+                     owner=o.get("id"))
 
     # ------------------------------------------------------------ points
     def _incident(self, pid):
@@ -1919,6 +2027,8 @@ class Renderer:
         return occ, colors, outward
 
     def _point_label(self, pid, label, color=None):
+        if self._pin(pid) is not None:
+            return self._choose([], label, f"point {pid}", 0, color, owner=pid)
         P = self.sc.points[pid]
         obj = self.sc.objects[pid]
         occ, _, outward = self._incident(pid)
@@ -1945,7 +2055,7 @@ class Renderer:
                 centre = P + d * self._box_offset(d, ohw, ohh, base + extra * self.k)
                 cands.append((lambda hw, hh, d=d, e=extra * self.k: P + d * self._box_offset(d, hw, hh, base + e),
                               -bonus * 0.3 + j * 8 + (60 if crowded(centre) else 0)))
-        self._choose(cands, label, f"point {pid}", gap_pt, color)
+        self._choose(cands, label, f"point {pid}", gap_pt, color, owner=pid)
 
     def _wants_dot(self, pid):
         """Dots mark points that matter as points. A polygon vertex that is only a corner of its
@@ -2037,6 +2147,7 @@ class Renderer:
                     self.ax.plot(P[0], P[1], "o", markersize=st["point"]["diameter_pt"], color=color,
                                  markeredgewidth=0, zorder=6)
                 self.obstacles.append(("point", P, st["point"]["diameter_pt"] / 2 * self.k))
+            self._hit(pid, "point", P)
             label = obj.get("label", pid)
             if label is not None:
                 pobj = self.sc.objects.get(pid, {})
@@ -2082,8 +2193,15 @@ class Renderer:
         self.draw_paths()
         self.join_corners()
         self.draw_points()
+        for key, p in self.pinned.items():          # hand-placed labels first: the automatic ones avoid them
+            if isinstance(p, (list, tuple)) and len(p) >= 4:
+                box = (np.array([float(p[0]), float(p[1]) * self.ysc]), float(p[2]) * self.k, float(p[3]) * self.k)
+                self.reserved[str(key)] = box
+                self.boxes.append(box)
         for _, fn, args in sorted(self.queue, key=lambda q: q[0]):
             fn(*args)
+        unused = [id(b) for b in self.reserved.values()]      # a hand-placed label that is not drawn any more
+        self.boxes = [b for b in self.boxes if id(b) not in unused]
         self._fit_labels(fig)
         for fmt in formats:
             clear = bool(st["canvas"].get("transparent"))       # the user's choice: white or transparent
@@ -2100,9 +2218,15 @@ LAST_DRAWN = {"marks": [], "domain_ends": []}   # what the last drawing put on t
 
 
 def render(sc, style, out_base, formats=("svg", "png"), scale=1.0):
+    """Draws the scene to <out_base>.<format>; with an SVG also <out_base>.hits.json, the editor's map of
+    what is where in it (Renderer.hit_map)."""
     global LAST_FILLED
     R = Renderer(sc, style, scale)
     out = R.render(out_base, formats)
+    if "svg" in formats:
+        import json
+        with open(f"{out_base}.hits.json", "w", encoding="utf-8") as f:
+            json.dump(R.hit_map(), f, ensure_ascii=False)
     LAST_FILLED = set(getattr(R, "filled", set()))
     LAST_DRAWN.update(marks=list(R.marks_drawn), domain_ends=list(R.domain_ends_drawn))
     return out

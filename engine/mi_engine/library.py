@@ -33,7 +33,7 @@ import editor                                                   # noqa: E402  (c
 import render as _render                                        # noqa: E402
 from engine import load_style, process_spec                     # noqa: E402
 from fields import FIELD_HELP, FIELDS                           # noqa: E402
-from pipeline_core import edit_figure, illustrate_task, load_config   # noqa: E402
+from pipeline_core import edit_figure, illustrate_task, load_config, with_ids   # noqa: E402
 
 NAME = "abra"
 FIELD_ORDER = ["geometry", "3d", "functions", "numberline", "graphs", "sets"]
@@ -489,18 +489,89 @@ def _spec_sig(spec):
     return hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
 
 
+def _hit_key(spec):
+    """The editor's click map names elements by object id; the tables by row (_k: the object's index,
+    with ":side:AB" or ":disc" for a polygon's side or a circle's disc)."""
+    index = {o.get("id"): i for i, o in enumerate(spec.get("objects", [])) if o.get("id") is not None}
+
+    def k(key):
+        base, _, rest = str(key).partition(":")
+        i = index.get(base)
+        return None if i is None else str(i) + (":" + rest if rest else "")
+    return k
+
+
+def _canvas(spec, bg, layout=None):
+    """The editor's picture: spec drawn as SVG into a scratch folder, with every label at its place in
+    layout (None: placed automatically, slow; the places found then are returned as the layout to
+    keep). Returns {svg, hits, layout} or {error}."""
+    spec = dict(spec)
+    if layout is not None:
+        spec["layout"] = layout
+    else:
+        spec.pop("layout", None)
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, NAME)
+        report = process_spec(spec, style_for(bg, "color"), base, human=True, formats=("svg",))
+        if not report.get("rendered"):
+            return {"error": _draw_error(report)}
+        with open(base + ".svg", encoding="utf-8") as f:
+            svg = f.read()
+        with open(base + ".hits.json", encoding="utf-8") as f:
+            hits = json.load(f)
+    if layout is None:
+        layout = {"scale": report.get("scale", 1.0),
+                  "labels": {h["key"]: h["at"] + [h["hw"], h["hh"]] for h in hits["labels"]}}
+    k = _hit_key(spec)
+    for h in hits["items"] + hits["labels"]:
+        h["_k"] = k(h["key"])
+    svg = svg[svg.find("<svg"):]                       # inline in the window: no XML prolog or doctype
+    return {"svg": svg, "hits": hits, "layout": layout}
+
+
+def _draw_error(report):
+    err = str(report.get("error") or "")
+    if "drawing failed" in err and re.search(r"Parse|Unknown symbol|Expected", err):
+        sym = re.search(r"Unknown symbol: (\\\\?[A-Za-z]+)", err)
+        if sym:
+            return f"Ismeretlen parancs a feliratban: {sym.group(1)}"
+        return "Hibás képlet a feliratban: nézd meg a { } zárójeleket és a $ jeleket (párban kell lenniük)."
+    if "drawing failed" in err:
+        return "A felirat nem rajzolható ki: " + err.split("drawing failed:", 1)[1].strip()[:200]
+    return "Az újrarajzolás nem sikerült. " + err[:300]
+
+
+def _moved(layout, moves):
+    """The kept label places with the editor's moves: {key: [x, y]} a new place, {key: None} automatic."""
+    labels = dict((layout or {}).get("labels") or {})
+    for key, at in (moves or {}).items():
+        if at is None:
+            labels.pop(key, None)
+        else:
+            size = (labels.get(key) or [0, 0, 0, 0])[2:4]
+            labels[key] = [float(at[0]), float(at[1])] + list(size)
+    return dict(layout or {}, labels=labels)
+
+
 def editor_tables(folder):
     """Kézi szerkesztés: the figure's elements in tables (points, lines, areas, and for functions and
-    sets their own), each with only its own options. The rows are kept in a scratch file next to the
-    figure, so the edits are applied to exactly the rows that were shown."""
-    spec = read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []}
+    sets their own), each with only its own options, and the figure itself to click on (canvas: SVG, its
+    click map, every label kept where it is now; see _canvas). The rows and the kept label places are
+    saved in a scratch file next to the figure, so the edits apply to exactly what was shown."""
+    spec = with_ids(read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []})
     gray = (read(folder, "colors.txt") or "color").strip() == "gray"
     has_axes = any(o.get("type") in ("axes", "graph") for o in spec.get("objects", []))
     rows = editor.rows(spec, gray_filled=_gray_fills(folder, spec) if gray else None,
                        dots=editor.dots_of(spec, style_for("white", "color")),
                        axes=editor.axis_info(spec, style_for("white", "color")) if has_axes else None)
-    sig = _spec_sig(spec)
-    write(folder, "editor_rows.json", {"sig": sig, "rows": rows})
+    bg = (read(folder, "background.txt") or "white").strip()
+    canvas = {"error": "Üres ábra."}
+    if spec.get("objects"):
+        canvas = _canvas(spec, bg, spec.get("layout"))
+        if spec.get("layout") and "error" in canvas:     # an outdated layout: start again from automatic places
+            canvas = _canvas(spec, bg, None)
+    sig = _spec_sig(read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []})
+    write(folder, "editor_rows.json", {"sig": sig, "rows": rows, "layout": canvas.get("layout")})
     has_edges = any(":edge:" in r["_k"] for r in rows)
     tables = []
     parts = editor.split(rows)
@@ -528,17 +599,13 @@ def editor_tables(folder):
                          "text": o == "text"} for k, t, o in cols],
             "rows": [{"_k": r["_k"], **{k: r.get(k) for k, _, _ in cols}} for r in part],
         })
-    return {"tables": tables, "background": (read(folder, "background.txt") or "white").strip(),
-            "empty": not rows}
+    canvas.pop("layout", None)
+    return {"tables": tables, "background": bg, "empty": not rows, "canvas": canvas,
+            "rows": {r["_k"]: r for r in rows}}
 
 
-def apply_manual(folder, bg, edited):
-    """A teacher's free edit: background and the elements' display properties. The saved spec is drawn
-    again (no model call, no credits); the result is a new version of the figure. edited: {_k: {column:
-    value}} from the tables."""
-    if bg not in BACKGROUNDS:
-        bg = "white"
-    out = _folder_path(folder)
+def _edited(folder, edited):
+    """The spec with the editor's row edits applied, and the rows' change descriptions."""
     spec = read(folder, f"{NAME}.spec.json", as_json=True)
     saved = read(folder, "editor_rows.json", as_json=True) or {}
     if not spec or saved.get("sig") != _spec_sig(spec):
@@ -548,7 +615,39 @@ def apply_manual(folder, bg, edited):
     after = editor.merge(rows, {k: {c: (None if v == "" and c != "Felirat" else v) for c, v in cells.items()}
                                 for k, cells in (edited or {}).items()})
     # a black-and-white figure becomes an ordinary one with what the table shows (black, grey)
-    new_spec, changes = editor.apply(spec, rows, after, explicit=gray)
+    new_spec, changes = editor.apply(with_ids(spec), rows, after, explicit=gray)
+    return new_spec, changes, saved
+
+
+def draft(folder, bg, edited, moves):
+    """The editor's live picture: the edits and label moves drawn as SVG, nothing saved (a fraction of a
+    second, since every label keeps its place). {svg, hits} or {error} (e.g. a label that is no formula)."""
+    if bg not in BACKGROUNDS:
+        bg = "white"
+    new_spec, _, saved = _edited(folder, edited)
+    try:
+        out = _canvas(new_spec, bg, _moved(saved.get("layout"), moves))
+    except Exception as e:          # noqa: BLE001 - shown next to the label being typed, never a crash
+        return {"error": f"{type(e).__name__}: {e}"[:300]}
+    out.pop("layout", None)
+    return out
+
+
+def apply_manual(folder, bg, edited, moves=None):
+    """A teacher's free edit: background, the elements' display properties and the labels' places. The
+    saved spec is drawn again (no model call, no credits); the result is a new version of the figure.
+    edited: {_k: {column: value}} from the tables and the figure's pop-ups; moves: {label key: [x, y] or
+    None (automatic)} from dragging labels. Every label keeps its place from now on (spec["layout"])."""
+    if bg not in BACKGROUNDS:
+        bg = "white"
+    out = _folder_path(folder)
+    new_spec, changes, saved = _edited(folder, edited)
+    if saved.get("layout"):
+        new_spec["layout"] = _moved(saved["layout"], moves)
+        placed = sum(1 for v in (moves or {}).values() if v is not None)
+        freed = len(moves or {}) - placed
+        changes = list(changes) + ([f"{placed} felirat áthelyezve"] if placed else []) \
+            + ([f"{freed} felirat automatikus helyen"] if freed else [])
     old_bg = (read(folder, "background.txt") or "white").strip()
     log_ = read(folder, "edits.json", as_json=True) or []
     version = len(log_) + 2
