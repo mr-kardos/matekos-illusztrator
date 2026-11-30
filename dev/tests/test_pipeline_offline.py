@@ -430,8 +430,9 @@ ok = (not r.ok and len(r.attempts) == 1 and len(client.calls) == 1 and r.message
 print(f"{'PASS' if ok else 'FAIL'}  a program error stops after one attempt and is reported as such")
 all_ok = all_ok and bool(ok)
 
-# 26. the desktop app's figure library: a figure made, listed, edited by hand (a new version), scored,
-#     exported as a benchmark zip and deleted; all in a scratch home folder, with the stand-in model
+# 26. the desktop app's figure library: a figure made, listed, edited by hand (a new version), modified by
+#     the model (refused: the stand-in returns no edits for a real change), an earlier version restored,
+#     the history for the assistant panel, a bug report zip, deleted; all in a scratch home folder
 import tempfile  # noqa: E402
 import zipfile  # noqa: E402
 _home = tempfile.mkdtemp(prefix="mi_home_")
@@ -440,36 +441,39 @@ os.environ["MATH_ILLUSTRATOR_FAKE_SPEC"] = os.path.join(ROOT, "examples", "04_th
 sys.path.insert(0, ENGINE)
 from mi_engine import library as lib  # noqa: E402
 try:
-    folder, r = lib.make_figure("Thalész-kör: mekkora az ACB szög?", "", "geometry", "white", "color", log=lambda m: None,
-                                extra={"bench.json": {"run": "teszt", "task": "04_thales"}})
+    folder, r = lib.make_figure("Thalész-kör: mekkora az ACB szög?", "", "geometry", "white", "color", log=lambda m: None)
     rows = lib.list_rows()
     t1 = lib.thread(folder)
     tables = lib.editor_tables(folder)
     line = next(tb for tb in tables["tables"] if tb["kind"] == "vonal")["rows"][0]
     lib.apply_manual(folder, "transparent", {line["_k"]: {"Szín": "kék"}})
     t2 = lib.thread(folder)
-    sc = lib.save_score(folder, {"complete": 2, "nothing_extra": 2, "colors": 1, "labels": 2, "marks": 0}, "jó")
+    lib.run_edit(folder, "az AB szakasz legyen kék", log=lambda m: None)      # the stand-in: {"edits": []}
+    lib.restore_version(folder, 1)
+    t3 = lib.thread(folder)
     try:
-        lib.save_score(folder, {"complete": 2}, ""); incomplete_refused = False
+        lib.restore_version(folder, len(t3["versions"])); current_refused = False
     except lib.UserError:
-        incomplete_refused = True
-    info = lib.bench_info()
-    zpath = os.path.join(_home, "export.zip")
-    lib.bench_export("teszt", zpath)
+        current_refused = True
+    ideas = lib.ideas()
+    zpath = os.path.join(_home, "hiba.zip")
+    lib.bug_report(folder, zpath)
     names = zipfile.ZipFile(zpath).namelist()
     try:
         lib.thread("../kilepes"); escaped = True
     except lib.UserError:
         escaped = False
     lib.delete_figure(folder)
-    ok = (r.ok and len(rows) == 1 and rows[0]["ok"] and rows[0]["bench_run"] == "teszt" and len(t1["versions"]) == 1
+    kinds = [e["kind"] for e in t3["events"]]
+    ok = (r.ok and len(rows) == 1 and rows[0]["ok"] and len(t1["versions"]) == 1 and t1["events"] == []
           and len(t2["versions"]) == 2 and t2["versions"][1]["kind"] == "manual" and "kék" in t2["versions"][1]["request"]
-          and t2["background"] == "transparent" and sc["total"] == 7 and incomplete_refused
-          and info["summary"][0]["percent"] == 70.0 and "scores.csv" in names and "04_thales/abra.png" in names
-          and not escaped and lib.list_rows() == [])
+          and t2["background"] == "transparent" and kinds[0] == "manual" and kinds[-1] == "restore"
+          and "edit" in kinds and t3["versions"][-1]["kind"] == "restore" and current_refused
+          and all(ideas[f] for f in ("geometry", "3d", "functions", "sets", "graphs", "numberline"))
+          and any(n.endswith("abra.spec.json") for n in names) and not escaped and lib.list_rows() == [])
 finally:
     shutil.rmtree(_home, ignore_errors=True)
-print(f"{'PASS' if ok else 'FAIL'}  figure library: make, list, manual edit as a new version, score, benchmark export, delete")
+print(f"{'PASS' if ok else 'FAIL'}  figure library: make, list, manual edit, modification, restore, history, ideas, bug report, delete")
 all_ok = all_ok and bool(ok)
 
 # 27. the bridge: JSON lines in, replies with the same id out; a model job reports progress

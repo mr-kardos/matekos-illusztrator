@@ -1,6 +1,8 @@
-// The window: first-run setup → sign-up / key → the illustrator (the layout and way of working of the
-// earlier web version: header band with the credits, category pills, the task box, the figure thread with
-// its actions, the history in the sidebar, the library and the benchmark).
+// The window: first-run setup → sign-up / key → the illustrator, laid out as Manim AI: the rail (the figures:
+// search, pin, duplicate, delete; Könyvtár and Beállítások at the bottom), the stage (a start screen with the
+// earlier web page's category pills, task card and options; or a figure: preview on top with its version chips,
+// the dock below with Feladat, Kézi szerkesztő, Megoldás, Ellenőrzés, Export, Napló) and the assistant on the
+// right (a task starts a new figure, anything else modifies the open one; the figure's history as a chat).
 // Talks to Rust via `invoke` (setup, keychain, engine process) and to the Python engine through
 // `agent_send` / `agent-event`. Protocol: engine/mi_engine/bridge.py.
 import './style.css';
@@ -10,8 +12,9 @@ import { downloadDir, join } from '@tauri-apps/api/path';
 import { save } from '@tauri-apps/plugin-dialog';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { checkForUpdate, openLink, APP_VERSION } from './updates.js';
-import { icon, decorate, DECO_SVG } from './icons.js';
+import { icon, hydrateIcons } from './icons.js';
 import { esc, richText } from './text.js';
+import APP_ICON from '../src-tauri/icons/128x128.png?inline';
 
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
@@ -22,7 +25,8 @@ const $$ = s => document.querySelectorAll(s);
 const PROXY_URL = '';
 // Must match CODE_PREFIX in proxy/src/index.js + admin.mjs and INVITE_PREFIX in src-tauri/src/keys.rs.
 const INVITE_PREFIX = 'mi_';
-const LS = { model: 'mi.model', bg: 'mi.bg', colors: 'mi.colors', bench: 'mi.bench', mode: 'mi.mode' };
+const LS = { model: 'mi.model', bg: 'mi.bg', colors: 'mi.colors', mode: 'mi.mode', panels: 'mi.panels',
+  pins: 'mi.pins', dock: 'mi.dock' };
 // Setup steps from src-tauri/src/setup.rs: [weight in the overall %, typical seconds]
 const SETUP_STEPS = { python: [25, 40], packages: [60, 120], test: [15, 15] };
 // ================================================================== end of APP CONFIG
@@ -34,40 +38,64 @@ const ls = {
 
 const state = {
   pid: null, ready: null, model: ls.get(LS.model, 'claude-sonnet-5-5'), env: null, info: null, rows: [],
-  page: 'main', view: null, mode: ls.get(LS.mode, 'geometry'), task: '', own: '', ownOpen: false,
+  page: 'start',                 // 'start' (a new figure) | 'figure' | 'library'
+  view: null,                    // the open figure's folder
+  thread: null,                  // its data from the engine
+  viewK: null,                   // the version shown in the preview (null: the current one)
+  dock: ls.get(LS.dock, 'task'), // the dock tab
+  ed: null,                      // Kézi szerkesztő: {folder, data, edits: {_k: {column: value}}, bg, tab}
+  mode: ls.get(LS.mode, 'geometry'), task: '', own: '', ownOpen: false, ideas: null,
   bg: ls.get(LS.bg, 'white'), colors: ls.get(LS.colors, 'color'), busy: false,
-  job: null,                     // the model job running now: {kind, folder, lines, frac, text}
-  panel: {},                     // per figure: which panel is open under it ('restyle' | 'mod')
-  notes: {},                     // per figure: a notice to show once (a failed modification)
-  scoreClosed: {}, libShown: 12,
-  bench: { tab: 'run', run: null, other: '—', idx: 0, data: null, name: '' },
-  showBench: ls.get(LS.bench, '0') === '1',
+  job: null,                     // the model job running now: {kind, folder, task, request, lines, start}
+  libShown: 24,
+  pins: (() => { try { return JSON.parse(ls.get(LS.pins, '[]')); } catch { return []; } })(),
 };
 
 /* ------------------------------------------------------------------ helpers */
-let toastTimer;
-function toast(msg, ms = 4000) {
-  const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+function toast(text, ms = 4200) {
+  const t = $('#toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
 }
 const money = v => '$' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const money4 = v => '$' + Number(v || 0).toFixed(4).replace('.', ',');
 const fmtLimit = x => x == null ? 'korlátlan' : money(x);
+const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const fieldName = k => (state.info?.fields.find(f => f.key === k) || {}).name || '';
 const note = (kind, html) => `<div class="note ${kind}">${html}</div>`;
 const btn = (id, label, ic, cls = '', extra = '') =>
-  `<button class="btn ${cls}" ${id ? `id="${id}"` : ''} ${extra}>${ic ? icon(ic) : ''}${label}</button>`;
+  `<button type="button" class="${cls}" ${id ? `id="${id}"` : ''} ${extra}>${ic ? icon(ic) : ''}${label ? `<span>${label}</span>` : ''}</button>`;
 function expander(title, body, { open = false, ic = '', id = '' } = {}) {
   return `<details class="exp" ${open ? 'open' : ''} ${id ? `id="${id}"` : ''}><summary>${ic ? icon(ic) : ''}${title}</summary><div class="body">${body}</div></details>`;
 }
+function wireEyeToggle(btnId, inpId) {
+  $(btnId).onclick = () => {
+    const inp = $(inpId);
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    $(btnId).innerHTML = icon(show ? 'eyeOff' : 'eye');
+  };
+}
+
+// the earlier web page's line drawing: triangle, circle, graph, cube
+const DECO_SVG = `<svg viewBox="0 0 190 58" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <path d="M6 50 L30 10 L52 50 Z"/><path d="M30 10 L30 50" stroke-dasharray="3 3"/>
+ <circle cx="80" cy="30" r="18"/><path d="M62 30 Q80 38 98 30" stroke-dasharray="3 3"/><path d="M62 30 Q80 22 98 30"/>
+ <path d="M112 50 L112 8 M108 46 L150 46"/><path d="M116 12 Q131 74 146 12"/>
+ <path d="M158 22 L176 22 L176 46 L158 46 Z"/><path d="M158 22 L166 14 L184 14 L176 22 M184 14 L184 38 L176 46"/>
+ <path d="M158 46 L166 38 L184 38 M166 38 L166 14" stroke-dasharray="3 3"/></svg>`;
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
+  hydrateIcons();
   $('#ver').textContent = 'v' + APP_VERSION;
-  $('#deco').innerHTML = DECO_SVG;
-  decorate();
+  $('#logo').src = APP_ICON;
+  $('#setupLogo').src = APP_ICON;
+  applyPanels();
   if (!window.__TAURI_INTERNALS__) {
-    document.body.innerHTML = '<p style="padding:24px">Ez az oldal az asztali alkalmazásban fut.</p>';
+    // opened in a plain browser (e.g. `npx vite`): show the layout so the design can be checked
+    $('#app').hidden = false;
+    renderRail();
     return;
   }
   await listen('setup-progress', e => onSetupProgress(e.payload));
@@ -105,15 +133,16 @@ function paintSetup() {
   }
   const pct = Math.min(100, Math.floor(total));
   $('#setupProgress i').style.width = pct + '%';
+  $('#setupProgress .pbar').setAttribute('aria-valuenow', String(pct));
   $('#setupPct').textContent = pct + '%';
 }
 
 async function runInstall(full) {
   $('#setupProgress').hidden = false;
   setupRun.pct = {}; setupRun.since = {}; clearInterval(setupRun.timer);
-  setupRun.timer = setInterval(paintSetup, 500);
+  paintSetup(); setupRun.timer = setInterval(paintSetup, 500);
   $('#btnInstall').disabled = true;
-  $('#btnInstall').textContent = 'Telepítés folyamatban…';
+  $('#btnInstall span').textContent = 'Telepítés folyamatban…';
   $('#setupStatus').classList.remove('err');
   $('#setupStatus').textContent = 'Telepítés folyamatban – nyugodtan hagyd futni.';
   try {
@@ -128,7 +157,7 @@ async function runInstall(full) {
     $('#setupStatus').classList.add('err');
     $('#setupStatus').textContent = 'Nem sikerült: ' + String(e).split('\n')[0] +
       '\nNézd meg a Részleteket, ellenőrizd az internetkapcsolatot, majd próbáld újra.';
-    $('#btnInstall').textContent = 'Újrapróbálás';
+    $('#btnInstall span').textContent = 'Újrapróbálás';
     $('#btnInstall').disabled = false;
   }
 }
@@ -156,25 +185,26 @@ async function afterEnv() {
     return;
   }
   $('#setup').hidden = true; $('#app').hidden = false;
-  $('#btnBench').hidden = !state.showBench;
+  applyPanels();
   await startEngine();
   try {
     state.info = await call('info');
   } catch (e) {
-    $('#page').innerHTML = note('error', 'A rajzolómotor nem indult el: ' + esc(e.message) +
-      '<br>Beállítások → Környezet újratelepítése.');
+    $('#starter').innerHTML = note('error', 'A rajzolómotor nem indult el: ' + esc(e.message) +
+      '<br>Beállítások → Python-környezet → Újratelepítés.');
     return;
   }
   if (!state.info.fields.some(f => f.key === state.mode)) state.mode = 'geometry';
   await refreshRows();
+  call('ideas').then(d => { state.ideas = d; if (state.page === 'start') renderStart(); }).catch(() => {});
   render();
   refreshCredit();
   checkForUpdate().then(u => {
     if (!u) return;
     const box = $('#update');
-    box.innerHTML = `<span>${esc(u.message || 'Új verzió érhető el')} (v${esc(u.version)})</span>`;
-    const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Letöltés'; b.onclick = () => openLink(u.url);
-    box.append(b); box.hidden = false;
+    box.innerHTML = `${esc(u.message || 'Új verzió érhető el')} <b>v${esc(u.version)}</b><button class="small">${icon('download')}<span>Letöltés</span></button>`;
+    box.querySelector('button').onclick = () => openLink(u.url);
+    box.hidden = false;
   });
 }
 
@@ -304,7 +334,7 @@ function onEvent(ev) {
   switch (ev.type) {
     case 'ready':
       if (ev.engine_version && ev.engine_version !== APP_VERSION)
-        toast(`A motor verziója (${ev.engine_version}) nem egyezik az appéval (${APP_VERSION}). Beállítások → Környezet újratelepítése.`, 10000);
+        toast(`A motor verziója (${ev.engine_version}) nem egyezik az appéval (${APP_VERSION}). Beállítások → Újratelepítés.`, 10000);
       readyResolve?.(true);
       break;
     case 'fatal': readyResolve?.(false); toast('A rajzolómotor nem indult el: ' + ev.message, 10000); break;
@@ -317,7 +347,7 @@ function onEvent(ev) {
       break;
     }
     case 'progress': pending.get(ev.id)?.onProgress?.(ev); break;
-    case 'busy': state.busy = ev.busy; break;
+    case 'busy': state.busy = ev.busy; $('#btnNew').disabled = false; break;
     case 'stderr': console.warn('[engine]', ev.line); break;
     case 'log': console.log('[engine]', ev.line); break;
     case 'exited':
@@ -327,7 +357,7 @@ function onEvent(ev) {
         readyResolve?.(false);
         crashes = crashes.filter(t => Date.now() - t < 30000).concat(Date.now());
         if (crashes.length <= 2) startEngine();           // restart quietly, but not in a loop
-        else toast('A rajzolómotor többször leállt. Beállítások → Környezet újratelepítése.', 10000);
+        else toast('A rajzolómotor többször leállt. Beállítások → Python-környezet → Újratelepítés.', 10000);
       }
       break;
   }
@@ -353,14 +383,14 @@ function apiProblem(message) {
 async function stopJob() {
   await invoke('agent_stop').catch(() => {});
   rejectAll('Leállítva.');
-  state.job = null; state.busy = false;
+  state.job = null; state.busy = false; setBusy(false);
   await startEngine();
   await refreshRows();
   render();
   toast('Leállítva.');
 }
 
-/* ------------------------------------------------------------------ the credits in the header */
+/* ------------------------------------------------------------------ credits (stage head) */
 async function refreshCredit() {
   const num = $('#creditNum'), lbl = $('#creditLbl'), pop = $('#creditPop');
   const perFigure = money(state.info?.figure_cost_usd ?? 0.06);
@@ -391,149 +421,570 @@ async function refreshCredit() {
   }
 }
 
-/* ------------------------------------------------------------------ sidebar */
+/* ------------------------------------------------------------------ the rail (Manim AI's project list) */
 async function refreshRows() {
   try { state.rows = await call('list'); } catch (e) { state.rows = []; }
-  renderHistory();
+  renderRail();
 }
 
-function renderHistory() {
-  const mine = state.rows.filter(r => !r.bench_run).slice(0, 60);
-  const box = $('#history');
-  if (!mine.length) { box.innerHTML = '<div class="caption">Még nincs elkészült ábra.</div>'; return; }
-  box.innerHTML = mine.map(r => {
-    const t = r.title.length > 48 ? r.title.slice(0, 48) + '…' : r.title;
-    return `<button class="btn item ${state.page === 'main' && state.view === r.folder ? 'active' : ''}" data-open="${esc(r.folder)}"
-      title="${esc(fieldName(r.mode) + ' · ' + r.when)}">${esc(t)}${r.ok ? '' : ' <span class="nofig">(nem készült ábra)</span>'}</button>`;
-  }).join('');
+function savePins() { ls.set(LS.pins, JSON.stringify(state.pins)); }
+
+function renderRail() {
+  const ul = $('#projects');
+  const q = $('#search').value.trim().toLowerCase();
+  const rows = state.rows;
+  state.pins = state.pins.filter(f => rows.some(r => r.folder === f));
+  const match = r => !q || r.title.toLowerCase().includes(q) || fieldName(r.mode).toLowerCase().includes(q);
+  const pinned = state.pins.map(f => rows.find(r => r.folder === f)).filter(r => r && match(r));
+  const rest = rows.filter(r => !state.pins.includes(r.folder) && match(r)).slice(0, 200);
+  ul.innerHTML = '';
+  if (!pinned.length && !rest.length) {
+    ul.innerHTML = `<li class="projects-empty">${q ? 'Nincs találat.' : 'Itt jelennek meg az elkészült ábráid.'}</li>`;
+    return;
+  }
+  const row = r => {
+    const li = document.createElement('li');
+    const isPinned = state.pins.includes(r.folder);
+    const running = state.job && state.job.folder === r.folder;
+    li.className = (state.page === 'figure' && state.view === r.folder ? 'active ' : '') + (isPinned ? 'pinned' : '');
+    li.title = r.title;
+    li.innerHTML = `<div class="p-name"><span class="p-title"></span><span class="p-meta"><span class="p-ar">${esc(fieldName(r.mode))}</span><span>${esc(r.when.slice(0, 12))}</span>${running ? '<span class="p-run">készül…</span>' : r.ok ? (r.versions > 1 ? `<span>${r.versions} változat</span>` : '') : '<span class="p-fail">nincs ábra</span>'}</span></div>
+      <div class="p-tools">
+        <button class="pin" title="${isPinned ? 'Rögzítés megszüntetése' : 'Rögzítés felülre'}">${icon(isPinned ? 'pinFilled' : 'pin')}</button>
+        <button class="dup" title="Feladat másolása új ábrába">${icon('duplicate')}</button>
+        <button class="del" title="Törlés">${icon('trash')}</button>
+      </div>`;
+    li.querySelector('.p-title').textContent = r.title;
+    li.onclick = () => openFigure(r.folder);
+    li.querySelector('.pin').onclick = e => {
+      e.stopPropagation();
+      state.pins = isPinned ? state.pins.filter(f => f !== r.folder) : [r.folder, ...state.pins];
+      savePins(); renderRail();
+    };
+    li.querySelector('.dup').onclick = e => { e.stopPropagation(); duplicateFigure(r.folder); };
+    li.querySelector('.del').onclick = e => { e.stopPropagation(); deleteFigure(r.folder); };
+    return li;
+  };
+  pinned.forEach(r => ul.appendChild(row(r)));
+  if (pinned.length && rest.length) { const s = document.createElement('li'); s.className = 'sep'; ul.appendChild(s); }
+  rest.forEach(r => ul.appendChild(row(r)));
 }
 
 function openFigure(folder) {
-  const row = state.rows.find(r => r.folder === folder);
-  state.page = 'main'; state.view = folder;
-  if (row && row.mode) state.mode = row.mode;
+  if (state.view !== folder) { state.viewK = null; state.ed = null; }
+  state.page = 'figure'; state.view = folder;
   render();
 }
 
-/* ------------------------------------------------------------------ pages */
-function render() {
-  renderHistory();
-  $('#btnBench').hidden = !state.showBench;
-  const page = $('#page');
-  if (state.page === 'library') return renderLibrary(page);
-  if (state.page === 'bench') return renderBench(page);
-  page.innerHTML = categoryBar() + '<div id="content"></div>';
-  wireCategoryBar();
-  if (state.view) renderThread($('#content'), state.view);
-  else renderForm($('#content'));
-  $('#main').scrollTop = state.keepScroll ? $('#main').scrollTop : 0;
+function newFigure(keepText = false) {
+  if (!keepText) { state.task = ''; state.own = ''; state.ownOpen = false; }
+  state.page = 'start'; state.view = null; state.thread = null; state.ed = null;
+  render();
+  $('#task')?.focus();
 }
 
-function categoryBar() {
-  const fields = state.info.fields;
-  const cur = fields.find(f => f.key === state.mode) || fields[0];
-  return `<div class="catbar">${fields.map(f => `<button class="btn ${f.key === state.mode ? 'on' : ''}" data-cat="${f.key}">${icon(f.key)}${esc(f.name)}</button>`).join('')}</div>
-    <div class="subfields">${esc(cur.help.charAt(0).toUpperCase() + cur.help.slice(1))}</div>`;
+/** A figure's task (and own solution) copied into a new figure's task card. */
+async function duplicateFigure(folder) {
+  try {
+    const t = folder === state.view && state.thread ? state.thread : await call('thread', { folder });
+    Object.assign(state, { task: t.task, own: t.solution_given, ownOpen: !!t.solution_given, mode: t.mode });
+    newFigure(true);
+    toast('A feladat bemásolva; módosítsd, majd Generál!');
+  } catch (e) { showError(e); }
 }
 
-function wireCategoryBar() {
-  $$('[data-cat]').forEach(b => b.onclick = () => {
-    state.mode = b.dataset.cat; ls.set(LS.mode, state.mode);
-    state.view = null;                       // choosing a category while a figure is open starts a new one
+async function deleteFigure(folder) {
+  if (state.job && state.job.folder === folder) return toast('Ez az ábra most készül; előbb állítsd le.');
+  if (!confirm('Törlöd ezt az ábrát az összes változatával együtt? Ez nem vonható vissza.')) return;
+  try {
+    await call('delete', { folder });
+    state.pins = state.pins.filter(f => f !== folder); savePins();
+    if (state.view === folder) { state.page = 'start'; state.view = null; state.thread = null; }
+    await refreshRows();
     render();
+    toast('Az ábra törölve.');
+  } catch (e) { showError(e); }
+}
+
+/* ------------------------------------------------------------------ the stage */
+function setHead(title, meta = '') {
+  $('#title').textContent = title;
+  $('#title').title = title;
+  $('#projMeta').hidden = !meta;
+  $('#projMeta').textContent = meta;
+}
+
+/** The stepper in the stage head: where the user is in the figure's life. */
+function paintStepper() {
+  const fig = state.page === 'figure' && state.thread;
+  const ok = fig && state.thread.ok;
+  const active = state.page !== 'figure' ? 'task'
+    : !ok ? 'generate' : state.dock === 'editor' ? 'edit' : state.dock === 'export' ? 'export' : 'generate';
+  const order = ['task', 'generate', 'edit', 'export'];
+  $$('.step-pill').forEach(b => {
+    const s = b.dataset.step;
+    b.classList.toggle('active', s === active);
+    b.classList.toggle('done', order.indexOf(s) < order.indexOf(active));
+    b.disabled = (s === 'edit' || s === 'export') && !ok;
   });
 }
 
-/* --- a new figure: the task box */
+function render() {
+  renderRail();
+  const fig = state.page === 'figure' && state.view;
+  $('#starter').hidden = !!fig;
+  $('#workspace').hidden = !fig;
+  $('#btnFigFolder').hidden = !fig;
+  if (state.page === 'library') renderLibrary();
+  else if (fig) renderFigure();
+  else renderStart();
+  renderChat();
+  paintStepper();
+}
+
+/* --- the start screen: the earlier page's category pills, task card and options, in Manim AI's cards */
 const PILLS = {
-  bg: { white: ['Fehér háttér', 'crop_square'], transparent: ['Átlátszó háttér', 'texture'] },
+  bg: { white: ['Fehér háttér', 'square'], transparent: ['Átlátszó háttér', 'checker'] },
   colors: { color: ['Színes', 'palette'], gray: ['Fekete-fehér', 'contrast'] },
 };
-const pill = (name, current, prefix) => `<div class="pillbar">${Object.entries(PILLS[name]).map(([k, [label, ic]]) =>
-  `<button class="btn ${k === current ? 'on' : ''}" data-${prefix}="${k}">${icon(ic)}${label}</button>`).join('')}</div>`;
+const seg = (name, current, attr) => `<div class="seg big">${Object.entries(PILLS[name]).map(([k, [label, ic]]) =>
+  `<button type="button" class="${k === current ? 'on' : ''}" data-${attr}="${k}">${icon(ic)}<span>${label}</span></button>`).join('')}</div>`;
 
-function renderForm(el) {
-  const job = state.job && state.job.kind === 'generate' ? state.job : null;
-  el.innerHTML = `
-    <label class="field"><span>Feladat szövege</span>
-      <textarea id="task" rows="8" placeholder="Illeszd be a feladat szövegét. Az ábrára vonatkozó kéréseidet „Utasítás:” kezdetű sorba írhatod, pl. „Utasítás: ne mutasd a megoldást”.">${esc(state.task)}</textarea></label>
-    ${expander('Adj hozzá saját megoldásmenetet itt!', '<textarea id="own" rows="6" placeholder="Ha megadod, az ábra a te jelöléseidet és megoldási menetedet követi.">' + esc(state.own) + '</textarea>', { open: state.ownOpen, ic: 'add', id: 'ownExp' })}
-    <div class="formrow">
-      <div class="grow">${pill('bg', state.bg, 'bg')}${pill('colors', state.colors, 'col')}</div>
-      ${btn('btnGenerate', 'Generál!', '', 'primary big', job || state.busy ? 'disabled' : '')}
-    </div>
-    <div id="formMsg"></div>
-    <div id="jobBox"></div>`;
+function renderStart() {
+  setHead('Új ábra', fieldName(state.mode));
+  const el = $('#starter');
+  const fields = state.info.fields;
+  const cur = fields.find(f => f.key === state.mode) || fields[0];
+  const ideas = (state.ideas && state.ideas[state.mode]) || [];
+  const busy = !!state.job || state.busy;
+  el.innerHTML = `<div class="start">
+    <div class="catbar">${fields.map(f => `<button type="button" class="${f.key === state.mode ? 'on' : ''}" data-cat="${f.key}">${icon(f.key)}<span>${esc(f.name)}</span></button>`).join('')}</div>
+    <div class="subfields">${esc(cur.help.charAt(0).toUpperCase() + cur.help.slice(1))}</div>
+    <div class="starter-grid">
+      <div class="starter-left">
+        <div class="starter-card prompt-card">
+          <div class="card-head">
+            <div><h2 class="serif">Mit ábrázoljunk?</h2>
+              <p class="hint">Illeszd be a feladat szövegét. Az ábrára vonatkozó kéréseidet „Utasítás:” kezdetű sorba írhatod, pl. „Utasítás: ne mutasd a megoldást”.</p></div>
+          </div>
+          <textarea id="task" rows="7" placeholder="Pl.: Az ABCD húrnégyszögben AB = 20 cm, BC = 18 cm…">${esc(state.task)}</textarea>
+          <div style="margin-top:10px">${expander('Adj hozzá saját megoldásmenetet itt!', '<textarea id="own" rows="5" style="width:100%;resize:vertical" placeholder="Ha megadod, az ábra a te jelöléseidet és megoldási menetedet követi.">' + esc(state.own) + '</textarea>', { open: state.ownOpen, ic: 'plus', id: 'ownExp' })}</div>
+          <div class="prompt-foot">
+            <span class="hint">Általában fél–két perc; a program ellenőrzi az ábrát, hibás ábra nem készül.</span>
+            ${btn('btnGenerate', 'Generál!', 'sparkles', 'primary', busy ? 'disabled' : '')}
+          </div>
+        </div>
+        <div class="starter-card opts">
+          <div class="opt-split">
+            <div class="opt"><span class="opt-label">Háttér</span>${seg('bg', state.bg, 'bg')}</div>
+            <div class="opt"><span class="opt-label">Színmód</span>${seg('colors', state.colors, 'col')}</div>
+          </div>
+          <div class="opt"><span class="opt-label">Kategória</span><span class="hint" style="margin:0">${esc(cur.name)}: ${esc(cur.help)}. Ha a feladat máshová tartozik, az alkalmazás szól, és egy kattintással átteheted.</span></div>
+        </div>
+      </div>
+      <div class="starter-right">
+        <figure class="mock-wrap starter-card">
+          <div class="mock-paper">${DECO_SVG}</div>
+          <figcaption class="hint">Ellenőrzött ábra a Matekos grafikai útmutató szerint: PNG nyomtatáshoz, SVG korlátlan nagyításhoz.</figcaption>
+        </figure>
+        <div class="starter-card ideas">
+          <div class="ideas-head"><span class="opt-label">Példa feladatok · ${esc(cur.name)}</span></div>
+          <div class="examples">${ideas.length ? ideas.map((x, i) => `<button type="button" data-idea="${i}">${esc(x.title)}</button>`).join('') : '<p class="hint">Betöltés…</p>'}</div>
+        </div>
+      </div>
+    </div></div>`;
+  $$('[data-cat]').forEach(b => b.onclick = () => { state.mode = b.dataset.cat; ls.set(LS.mode, state.mode); render(); });
   $('#task').oninput = e => { state.task = e.target.value; };
   $('#own').oninput = e => { state.own = e.target.value; };
   $('#ownExp').ontoggle = e => { state.ownOpen = e.target.open; };
-  $$('[data-bg]').forEach(b => b.onclick = () => { state.bg = b.dataset.bg; ls.set(LS.bg, state.bg); renderForm(el); });
-  $$('[data-col]').forEach(b => b.onclick = () => { state.colors = b.dataset.col; ls.set(LS.colors, state.colors); renderForm(el); });
+  $$('[data-bg]').forEach(b => b.onclick = () => { state.bg = b.dataset.bg; ls.set(LS.bg, state.bg); renderStart(); });
+  $$('[data-col]').forEach(b => b.onclick = () => { state.colors = b.dataset.col; ls.set(LS.colors, state.colors); renderStart(); });
+  $$('[data-idea]').forEach(b => b.onclick = () => { state.task = ideas[Number(b.dataset.idea)].task; renderStart(); $('#task').focus(); });
   $('#btnGenerate').onclick = () => {
-    if (!state.task.trim()) { $('#formMsg').innerHTML = note('info', 'Írd be vagy illeszd be a feladat szövegét, majd kattints a Generál! gombra.'); return; }
+    if (!state.task.trim()) { toast('Írd be vagy illeszd be a feladat szövegét, majd kattints a Generál! gombra.'); $('#task').focus(); return; }
     generate(state.task, state.own, state.mode);
   };
-  if (job) paintJob($('#jobBox'));
 }
 
-/** Pipeline log lines in the teacher's words (others are not shown). */
+/* --- a figure: preview on top (white paper), version chips, the dock below */
+async function renderFigure() {
+  const folder = state.view;
+  let t;
+  try {
+    t = await call('thread', { folder });
+  } catch (e) {
+    if (state.view !== folder) return;
+    state.page = 'start'; state.view = null; render(); showError(e);
+    return;
+  }
+  if (state.view !== folder || state.page !== 'figure') return;          // the user moved on meanwhile
+  state.thread = t;
+  const job = state.job && state.job.folder === folder ? state.job : null;
+  const short = t.task.replace(/\s+/g, ' ');
+  const n = t.versions?.length || 0;
+  if (state.viewK && (state.viewK > n || state.viewK < 1)) state.viewK = null;
+  const k = state.viewK || n;
+  setHead(short, `${fieldName(t.mode)}${t.ok ? ` · ${k}. változat` : job ? ' · készül' : ' · nincs ábra'}`);
+
+  // the preview
+  const screen = $('#screen');
+  screen.classList.toggle('dark', !t.ok);
+  if (t.ok) {
+    const v = t.versions[k - 1];
+    screen.innerHTML = `<img alt="ábra" title="Teljes képernyő" />${job ? `<div class="working"><span class="spinner"></span><span>${job.kind === 'edit' ? 'A módosítás készül…' : 'Készül…'}</span></div>` : ''}`;
+    const img = screen.querySelector('img');
+    img.onload = () => screen.style.setProperty('--fig-ar', `${img.naturalWidth} / ${img.naturalHeight}`);
+    call('image', { folder, rel: v.png }).then(b64 => { if (b64 && state.view === folder) img.src = 'data:image/png;base64,' + b64; }).catch(() => {});
+    img.onclick = () => fullScreen(folder, v, `abra_${folder}_v${k}`);
+  } else if (job) {
+    screen.style.setProperty('--fig-ar', '4 / 3');
+    screen.innerHTML = `<div class="empty"><div class="empty-ico"><span class="spinner"></span></div><h2 class="serif">Az ábra készül</h2><p>A modell megoldja a feladatot és megtervezi az ábrát, a program ellenőrzi. Általában fél–két perc; a lépéseket jobb oldalt látod.</p></div>`;
+  } else {
+    const f = t.failure;
+    screen.style.setProperty('--fig-ar', '4 / 3');
+    const wrong = f.kind === 'wrong_field';
+    const p = f.kind === 'api' ? apiProblem(f.text) : null;
+    screen.innerHTML = `<div class="empty"><div class="empty-ico">${icon(wrong ? 'sparkles' : 'alert')}</div><h2 class="serif">Nem készült ábra</h2>
+      <p>${esc(p ? p.text : f.text)}</p>
+      <div class="row">${wrong ? btn('btnRerun', `Futtatás: ${esc(fieldName(f.wrong_field))}`, 'play', 'primary') : ''}${p?.label ? btn('btnApiAction', esc(p.label), '', 'primary') : ''}${!wrong ? btn('btnShowLog', 'Mi volt a hiba?', 'terminal', 'ghost small') : ''}</div></div>`;
+    if (wrong) $('#btnRerun').onclick = () => generate(t.task, t.solution_given, f.wrong_field, folder);
+    if (p?.action) $('#btnApiAction').onclick = p.action;
+    if ($('#btnShowLog')) $('#btnShowLog').onclick = () => setDock('log');
+  }
+
+  // the version chips (Manim AI's strip): current in yellow, the one shown framed
+  $('#versions').hidden = !t.ok;
+  if (t.ok) {
+    $('#chips').innerHTML = t.versions.map(v => `<button type="button" class="${v.k === n ? 'current' : ''} ${v.k === k ? 'view' : ''}" data-k="${v.k}" title="${esc(versionTitle(v))}">v${v.k}</button>`).join('');
+    $$('#chips button').forEach(b => b.onclick = () => { state.viewK = Number(b.dataset.k) === n ? null : Number(b.dataset.k); renderFigure(); });
+    $('#btnRevert').hidden = k === n || !!job;
+    $('#verCost').textContent = `összesen ${money4(t.versions[n - 1].total_usd)}`;
+  }
+
+  // the dock
+  $('#logDot').hidden = t.ok;
+  $$('.dock-tab').forEach(b => { b.disabled = !t.ok && !['task', 'log'].includes(b.dataset.dock); });
+  if (!t.ok && !['task', 'log'].includes(state.dock)) state.dock = 'log';
+  renderDock();
+  renderChat();
+  paintStepper();
+}
+
+function versionTitle(v) {
+  if (v.k === 1) return `1. változat: az eredeti ábra (${money4(v.cost_usd)})`;
+  const what = { manual: 'Kézi szerkesztés', restyle: 'Színmód/háttér', restore: 'Visszatérés' }[v.kind] || 'Módosítás';
+  return `${v.k}. változat – ${what}: ${v.request}${v.kind === 'edit' ? ` (${money4(v.cost_usd)})` : ''}`;
+}
+
+function setDock(tab) {
+  state.dock = tab; ls.set(LS.dock, tab);
+  renderDock(); paintStepper();
+}
+
+function renderDock() {
+  const t = state.thread;
+  if (!t) return;
+  $$('.dock-tab').forEach(b => { b.classList.toggle('on', b.dataset.dock === state.dock); b.setAttribute('aria-selected', String(b.dataset.dock === state.dock)); });
+  const panel = $('#dockPanel');
+  const folder = t.folder;
+  const n = t.versions?.length || 0;
+  const k = state.viewK || n;
+  const v = t.ok ? t.versions[k - 1] : null;
+  paintPending();
+  if (state.dock === 'editor' && t.ok) return renderEditor(panel);
+  let h = '';
+  if (state.dock === 'task') {
+    h = `<div class="taskcard md">${richText(t.task)}</div>`;
+    if (t.solution_given) h += expander('Megadott megoldás (az ábra ennek jelöléseit és menetét követi)', `<div class="md">${richText(t.solution_given)}</div>`, { open: true });
+    if (t.remarks) h += note('warning', 'Eltérés a megadott megoldástól: ' + richText(t.remarks));
+    h += `<div class="row"><span class="caption">${esc(fieldName(t.mode))} · ${esc(t.when)} · ${t.background === 'transparent' ? 'átlátszó háttér' : 'fehér háttér'} · ${t.colors === 'gray' ? 'fekete-fehér' : 'színes'}</span>
+      ${btn('btnDupTask', 'Feladat másolása új ábrába', 'duplicate', 'ghost small')}</div>`;
+  } else if (state.dock === 'solution') {
+    h = t.solution ? `<div class="md">${richText(t.solution)}</div>` : '<p class="dock-empty">Ehhez az ábrához nem tartozik kidolgozott megoldás.</p>';
+    if (t.solution && t.solution_given) h = '<p class="opt-label">A megadott megoldás szerint</p>' + h;
+  } else if (state.dock === 'checks') {
+    h = (t.checks.length ? `<div class="log-list">${t.checks.map(c => `<div class="act ${c.ok ? 'ok' : 'err'}">${esc(c.text)}</div>`).join('')}</div>`
+      : '<p class="hint">Ehhez az ábrához nem tartozik számszerű ellenőrzés; a szerkesztés pontosságát a program a felépítéskor ellenőrizte.</p>') +
+      `<p class="caption">Próbálkozások: ${t.attempts} · modell: ${esc(t.models.join(', ') || '–')} · idő: ${t.seconds} s</p>`;
+  } else if (state.dock === 'export') {
+    h = `<p class="hint" style="margin:0">A(z) <b>${k}. változat</b> mentése${k !== n ? ' (nem az aktuális)' : ''}.</p>
+      <div class="export-cards">
+        <button type="button" class="q-card" id="exPng"><b>${icon('image')}PNG</b><span>600 dpi, 6 cm széles nyomatra; dokumentumba, diára</span></button>
+        <button type="button" class="q-card" id="exSvg"><b>${icon('download')}SVG</b><span>vektoros, veszteség nélkül nagyítható; nyomdai anyaghoz</span></button>
+        <button type="button" class="q-card" id="exFs"><b>${icon('maximize')}Teljes képernyő</b><span>az egész ábra egyben, kivetítéshez</span></button>
+        <button type="button" class="q-card" id="exDir"><b>${icon('folder')}Mappa</b><span>az ábra összes fájlja és változata</span></button>
+      </div>
+      <p class="caption">Az ábrák helye: <code>${esc(t.path)}</code></p>`;
+  } else if (state.dock === 'log') {
+    const att = t.log.length ? t.log.map(a => `<div class="act ${a.problems.length ? 'warn' : 'ok'}">${a.attempt}. próbálkozás (${esc(a.model)}${a.effort ? ', ' + esc(a.effort) : ''}): ${a.problems.length ? a.problems.length + ' probléma' : 'rendben'}</div>
+        ${a.problems.slice(0, 8).map(p => `<div class="caption"><code>${esc(p)}</code></div>`).join('')}${a.problems.length > 8 ? `<p class="caption">… és még ${a.problems.length - 8}</p>` : ''}`).join('')
+      : `<p class="hint">${esc(t.message || 'Nincs részletes napló.')}</p>`;
+    h = `<div class="log-list">${att}</div>
+      <div class="row">${btn('btnBug', 'Hibajelentés mentése (zip)', 'bug', 'ghost small')}${btn('btnDelFig', 'Ábra törlése', 'trash', 'ghost small danger')}</div>
+      <p class="caption">A zip a futás teljes naplóját tartalmazza (feladat, a modell válaszai, az ellenőrzés eredménye); ezt érdemes továbbítani, ha egy feladatnál nem készül ábra.</p>`;
+  }
+  panel.innerHTML = `<div class="dock-pad">${h}</div>`;
+  if ($('#btnDupTask')) $('#btnDupTask').onclick = () => duplicateFigure(folder);
+  if ($('#exPng')) {
+    $('#exPng').onclick = () => saveFile(folder, v.png, `abra_${folder}_v${k}.png`, 'png');
+    $('#exSvg').onclick = () => saveFile(folder, v.svg, `abra_${folder}_v${k}.svg`, 'svg');
+    $('#exFs').onclick = () => fullScreen(folder, v, `abra_${folder}_v${k}`);
+    $('#exDir').onclick = revealFigure;
+  }
+  if ($('#btnBug')) $('#btnBug').onclick = () => saveZip('bug_report', { folder }, `hibajelentes_${folder}.zip`);
+  if ($('#btnDelFig')) $('#btnDelFig').onclick = () => deleteFigure(folder);
+}
+
+function revealFigure() {
+  const t = state.thread;
+  if (t) revealItemInDir(t.path + (t.path.includes('\\') ? '\\' : '/') + (t.ok ? 'abra.png' : 'task.txt')).catch(showError);
+}
+
+/* --- Kézi szerkesztő (free): the elements in tables, one tab per kind, changes collected in the pending bar */
+async function renderEditor(panel) {
+  const folder = state.view;
+  const t = state.thread;
+  const sig = t.versions.length;
+  if (!state.ed || state.ed.folder !== folder || state.ed.sig !== sig) {
+    panel.innerHTML = '<div class="dock-pad"><div class="act live"><span class="txt">A táblázatok készülnek…</span></div></div>';
+    let d;
+    try { d = await call('editor', { folder }); } catch (e) { panel.innerHTML = `<div class="dock-pad">${note('error', esc(e.message))}</div>`; return; }
+    if (state.view !== folder || state.dock !== 'editor') return;
+    state.ed = { folder, sig, data: d, edits: {}, bg: d.background, tab: d.tables[0]?.kind };
+  }
+  const ed = state.ed, d = ed.data;
+  if (!d.tables.some(tb => tb.kind === ed.tab)) ed.tab = d.tables[0]?.kind;
+  const tb = d.tables.find(x => x.kind === ed.tab);
+  let h = `<section class="editor"><header class="ed-head">
+      <nav class="tabs" role="tablist">${d.tables.map(x => `<button type="button" class="tab ${x.kind === ed.tab ? 'on' : ''}" data-edtab="${x.kind}">${esc(x.title)} <small>${x.rows.length}</small>${x.rows.some(r => ed.edits[r._k]) ? ' <span class="dot"></span>' : ''}</button>`).join('')}</nav>
+      <div class="ed-bg"><span class="opt-label">Háttér</span>${seg('bg', ed.bg, 'edbg')}</div>
+    </header><div class="ed-body">`;
+  if (state.viewK && state.viewK !== t.versions.length) h += note('info', 'A kézi szerkesztés mindig az aktuális változatból indul (a sárga chip).');
+  if (d.empty || !tb) h += note('info', 'Ezen az ábrán nincs külön szerkeszthető elem; a háttér itt is cserélhető.');
+  else {
+    if (tb.help) h += `<p class="hint" style="margin-top:0">${esc(tb.help)}</p>`;
+    h += `<table class="edtable"><thead><tr>${tb.columns.map(c => `<th>${esc(c.title)}</th>`).join('')}</tr></thead><tbody>`;
+    for (const r of tb.rows) {
+      const changed = ed.edits[r._k] || {};
+      h += `<tr data-k="${esc(r._k)}" class="${Object.keys(changed).length ? 'changed' : ''}">`;
+      for (const c of tb.columns) {
+        const orig = r[c.key];
+        const val = c.key in changed ? changed[c.key] : orig;
+        if (c.key === 'Elem') { h += `<td class="elem">${esc(orig)}</td>`; continue; }
+        if (orig === null || orig === undefined) { h += '<td class="na"></td>'; continue; }
+        if (c.text) { h += `<td><input data-col="${esc(c.key)}" value="${esc(val)}" spellcheck="false" /></td>`; continue; }
+        const opts = c.options.some(o => o.value === orig) ? c.options : [{ value: orig, label: orig }, ...c.options];
+        h += `<td><select data-col="${esc(c.key)}">${opts.map(o => `<option value="${esc(o.value)}" ${o.value === val ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>`;
+      }
+      h += '</tr>';
+    }
+    h += '</tbody></table><p class="caption">Az üres cellák az adott elemre nem vonatkoznak. A változtatások lent, a sárga sávban élesednek.</p>';
+  }
+  h += '</div></section>';
+  panel.innerHTML = h;
+  panel.querySelectorAll('[data-edtab]').forEach(b => b.onclick = () => { ed.tab = b.dataset.edtab; renderEditor(panel); });
+  panel.querySelectorAll('[data-edbg]').forEach(b => b.onclick = () => { ed.bg = b.dataset.edbg; renderEditor(panel); paintPending(); });
+  panel.querySelectorAll('select[data-col], input[data-col]').forEach(inp => {
+    const handler = () => {
+      const k = inp.closest('tr').dataset.k;
+      const row = tb.rows.find(r => r._k === k);
+      const cells = (ed.edits[k] ||= {});
+      if (String(row[inp.dataset.col] ?? '') === inp.value) delete cells[inp.dataset.col];
+      else cells[inp.dataset.col] = inp.value;
+      if (!Object.keys(cells).length) delete ed.edits[k];
+      inp.closest('tr').classList.toggle('changed', !!ed.edits[k]);
+      paintPending();
+    };
+    inp.onchange = handler; inp.oninput = handler;
+  });
+}
+
+function pendingCount() {
+  const ed = state.ed;
+  if (!ed || ed.folder !== state.view) return 0;
+  return Object.keys(ed.edits).length + (ed.bg !== ed.data.background ? 1 : 0);
+}
+
+function paintPending() {
+  const n = pendingCount();
+  $('#pending').hidden = !n;
+  $('#edBadge').hidden = !n;
+  $('#edBadge').textContent = n;
+  $('#edCount').textContent = `${n} módosítás`;
+}
+
+async function applyManual() {
+  const ed = state.ed;
+  if (!ed) return;
+  $('#edApply').disabled = true;
+  try {
+    await call('manual', { folder: ed.folder, background: ed.bg, edited: ed.edits });
+    state.ed = null; state.viewK = null;
+    await refreshRows();
+    renderFigure();
+    toast('Kész: új változat, kredit nélkül.');
+  } catch (e) { showError(e); } finally { $('#edApply').disabled = false; }
+}
+
+async function restoreVersion() {
+  const t = state.thread;
+  if (!t || !state.viewK) return;
+  try {
+    await call('restore', { folder: t.folder, version: state.viewK });
+    state.viewK = null; state.ed = null;
+    await refreshRows();
+    renderFigure();
+    toast('Ez a változat lett az aktuális (új változatként).');
+  } catch (e) { showError(e); }
+}
+
+/* --- jobs: a new figure, a modification */
+/** Pipeline log lines in the teacher's words, with Manim AI's status-line kind (others are not shown). */
 function friendly(line) {
   let m = line.match(/attempt (\d+): asking/);
-  if (m && !/edit attempt/.test(line)) return `${m[1]}. próbálkozás: a modell megoldja a feladatot és megtervezi az ábrát…`;
+  if (m && !/edit attempt/.test(line)) return [`${m[1]}. próbálkozás: a modell megoldja a feladatot és megtervezi az ábrát`, ''];
   m = line.match(/edit attempt (\d+): asking/);
-  if (m) return `${m[1]}. próbálkozás: a modell módosítja az ábrát…`;
-  if (/temporarily unavailable/.test(line)) return 'A szolgáltatás most túlterhelt, rövid várakozás után újrapróbálom…';
-  if (/\]\s+OK/.test(line)) return 'Ellenőrzés: a megoldás és az ábra egyezik.';
-  if (/FAILED/.test(line)) return 'Az ellenőrzés hibát talált, a modell javítja…';
-  if (/layout warning/.test(line)) return 'Az ábra helyes, de zsúfolt; a modell rendezi…';
+  if (m) return [`${m[1]}. próbálkozás: a modell módosítja az ábrát`, ''];
+  if (/temporarily unavailable/.test(line)) return ['A szolgáltatás most túlterhelt, rövid várakozás után újrapróbálom…', 'warn'];
+  if (/\]\s+OK/.test(line)) return ['Ellenőrzés: a megoldás és az ábra egyezik.', 'ok'];
+  if (/FAILED/.test(line)) return ['Az ellenőrzés hibát talált, a modell javítja…', 'warn'];
+  if (/layout warning/.test(line)) return ['Az ábra helyes, de zsúfolt; a modell rendezi…', 'warn'];
   return null;
 }
 
-function paintJob(box) {
-  const j = state.job;
-  if (!box || !j) return;
-  const title = j.kind === 'edit' ? 'A módosítás készül…' : 'Az ábra készül… (általában fél–két perc)';
-  box.innerHTML = `<div class="statusbox"><div class="head"><span class="spinner"></span>${title}<span class="spacer"></span>
-      ${btn('btnStop', 'Leállítás', 'stop', 'small')}</div>
-      ${j.lines.length ? `<ul>${j.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</div>`;
-  $('#btnStop').onclick = stopJob;
+function jobProgress(ev) {
+  if (!state.job) return;
+  if (ev.folder && !state.job.folder) {             // the new figure's folder: show it at once
+    state.job.folder = ev.folder;
+    refreshRows().then(() => { if (state.page === 'start') openFigure(ev.folder); });
+    return;
+  }
+  const t = ev.line && friendly(ev.line);
+  if (t) { state.job.lines.push(t); renderChat(); }
+}
+
+function setBusy(busy) {
+  $('#btnStop').hidden = !busy;
+  $('#btnSend').hidden = busy;
+  if ($('#btnGenerate')) $('#btnGenerate').disabled = busy;
 }
 
 async function generate(task, own, mode, folder = null) {
   if (state.job || state.busy) return toast('Még dolgozom az előző kérésen.');
-  state.job = { kind: 'generate', lines: [], folder };
-  state.view = null; state.page = 'main'; state.mode = mode;
-  render();
-  const onProgress = ev => {
-    const t = ev.line && friendly(ev.line);
-    if (t && state.job) { state.job.lines.push(t); paintJob($('#jobBox')); }
-  };
+  state.mode = mode; ls.set(LS.mode, mode);
+  state.job = { kind: 'generate', folder, task, lines: [], start: Date.now() };
+  setBusy(true);
+  if (folder) openFigure(folder); else render();
   try {
-    const r = await call('generate', { task, solution: own || '', mode, background: state.bg, colors: state.colors, folder }, onProgress);
-    state.job = null;
+    const r = await call('generate', { task, solution: own || '', mode, background: state.bg, colors: state.colors, folder }, jobProgress);
+    state.job = null; setBusy(false);
     if (!folder) { state.task = ''; state.own = ''; state.ownOpen = false; }
     await refreshRows();
-    openFigure(r.folder);
+    state.viewK = null;
+    if (state.page !== 'library') openFigure(r.folder);
     toast(r.ok ? 'Kész az ábra.' : 'Nem készült ábra.');
   } catch (e) {
-    state.job = null;
+    state.job = null; setBusy(false);
     if (!e.cancelled) { render(); showError(e); }
   } finally {
     refreshCredit();
   }
 }
 
-/* --- one figure: the thread */
-async function loadImages(root) {
-  for (const img of root.querySelectorAll('img[data-rel]')) {
-    if (img.dataset.loaded) continue;
-    img.dataset.loaded = '1';
-    call('image', { folder: img.dataset.folder, rel: img.dataset.rel })
-      .then(b64 => { if (b64) { img.src = 'data:image/png;base64,' + b64; img.classList.remove('loading'); } })
-      .catch(() => {});
+async function runEdit(folder, request) {
+  if (state.job || state.busy) return toast('Még dolgozom az előző kérésen.');
+  state.job = { kind: 'edit', folder, request, lines: [], start: Date.now() };
+  setBusy(true);
+  state.viewK = null;
+  renderFigure();
+  try {
+    const r = await call('edit', { folder, request }, jobProgress);
+    state.job = null; setBusy(false);
+    state.ed = null;
+    await refreshRows();
+    if (state.view === folder) renderFigure();
+    if (!r.ok) toast('A módosítás nem készült el; az ábra változatlan.');
+  } catch (e) {
+    state.job = null; setBusy(false);
+    if (!e.cancelled) { showError(e); if (state.view === folder) renderFigure(); }
+  } finally {
+    refreshCredit();
   }
 }
 
+/* --- the assistant: the figure's story as a chat, and the composer */
+const QUICK = ['Ne legyen kitöltés', 'Ne mutasd a megoldást', 'A keresett szakasz legyen piros', 'Nagyobb szögívek', 'Fekete-fehér legyen'];
+
+function renderChat() {
+  const box = $('#messages');
+  const t = state.page === 'figure' ? state.thread : null;
+  const job = state.job;
+  const figOpen = t && t.folder === state.view;
+  let h = '';
+  const user = html => `<div class="msg user md">${html}</div>`;
+  const act = (text, kind = '') => `<div class="act ${kind}">${text}</div>`;
+  if (figOpen) {
+    h += user(richText(t.task));
+    const genJob = job && job.kind === 'generate' && job.folder === t.folder;
+    if (!genJob) {
+      if (t.ok) h += act(`Kész: <span class="v">1. változat</span> · ${money4(t.cost_usd)}${t.attempts > 1 ? ` · ${t.attempts} próbálkozásból` : ''}`, 'ok');
+      else h += act(esc(t.failure.kind === 'api' ? apiProblem(t.failure.text).text : t.failure.text), 'err');
+    }
+    for (const e of t.events || []) {
+      if (e.kind === 'edit') {
+        h += user(esc(e.request));
+        h += e.ok ? act(`Kész: <span class="v">${e.version}. változat</span> · ${money4(e.cost_usd)}`, 'ok')
+          : act(`Nem sikerült, az ábra változatlan. ${esc(e.message)} · ${money4(e.cost_usd)}`, 'err');
+      } else if (e.kind === 'restore') {
+        h += act(`${esc(e.request)} → <span class="v">${e.version}. változat</span>`, '');
+      } else {
+        h += act(`Kézi szerkesztés (ingyenes): ${esc(e.request)} → <span class="v">${e.version}. változat</span>`, 'cost');
+      }
+    }
+  }
+  if (job && (!figOpen || job.folder === t?.folder)) {
+    if (!figOpen && job.kind === 'generate') h += user(richText(job.task));
+    if (job.kind === 'edit') h += user(esc(job.request));
+    h += job.lines.map(([text, kind]) => act(esc(text), kind)).join('');
+    h += `<div class="act live"><span class="txt">${job.kind === 'edit' ? 'A módosítás készül' : 'Az ábra készül'}…</span><span class="clock">${fmtClock((Date.now() - job.start) / 1000)}</span></div>`;
+  } else if (job && figOpen) {
+    h += act('Egy másik ábra készül; a rail-ben „készül…” jelzi.', 'warn');
+  }
+  if (!h) {
+    h = `<p class="chat-hint">Írd ide a feladat szövegét, és a kiválasztott kategóriában (${esc(fieldName(state.mode))}) elkészül az ábra. Egy kész ábránál ugyanitt kérhetsz módosítást: „az AB szakasz legyen kék”.</p>`;
+  }
+  box.innerHTML = h;
+  box.scrollTop = box.scrollHeight;
+  // composer mode and quick chips
+  const editing = figOpen && t.ok;
+  $('#composerMode').innerHTML = editing
+    ? `${icon('edit')}<span>Módosítás kérése · ${t.versions.length}. változatból (kb. 1–3 cent)</span>`
+    : `${icon('sparkles')}<span>Új ábra · ${esc(fieldName(figOpen ? t.mode : state.mode))}</span>`;
+  $('#input').placeholder = editing ? 'Pl.: az AB szakasz legyen kék; a C-nél lévő szög neve legyen γ…' : 'Illeszd be a feladat szövegét…';
+  $('#quickChips').innerHTML = editing && !job ? QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('') : '';
+  $$('#quickChips button').forEach(b => b.onclick = () => { $('#input').value = b.dataset.q; autoGrow($('#input')); $('#input').focus(); });
+}
+setInterval(() => {
+  const c = document.querySelector('#messages .act.live .clock');
+  if (c && state.job) c.textContent = fmtClock((Date.now() - state.job.start) / 1000);
+}, 1000);
+
+function autoGrow(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.36) + 'px';
+}
+
+function submitChat() {
+  const text = $('#input').value.trim();
+  if (!text) return;
+  if (state.job || state.busy) return toast('Még dolgozom az előző kérésen.');
+  const t = state.page === 'figure' ? state.thread : null;
+  $('#input').value = ''; autoGrow($('#input'));
+  if (t && t.ok && t.folder === state.view) runEdit(t.folder, text);
+  else generate(text, state.page === 'start' ? state.own : '', t ? t.mode : state.mode);
+}
+
+/* --- saving files */
 async function saveFile(folder, rel, name, ext) {
   try {
     const dest = await save({ defaultPath: await join(await downloadDir(), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
@@ -546,395 +997,54 @@ async function saveFile(folder, rel, name, ext) {
 async function saveZip(cmd, args, name) {
   try {
     const dest = await save({ defaultPath: await join(await downloadDir(), name), filters: [{ name: 'ZIP', extensions: ['zip'] }] });
-    if (!dest) return null;
+    if (!dest) return;
     await call(cmd, { ...args, dest });
     toast('Elmentve: ' + dest);
-    return dest;
-  } catch (e) { showError(e); return null; }
-}
-
-async function renderThread(el, folder) {
-  let t;
-  try {
-    t = await call('thread', { folder });
-  } catch (e) {
-    el.innerHTML = note('warning', esc(e.message));
-    return;
-  }
-  if (state.view !== folder || state.page !== 'main') return;          // the user moved on meanwhile
-  const job = state.job && state.job.folder === folder ? state.job : null;
-  let h = `<div class="taskcard md">${richText(t.task)}</div>`;
-  if (t.solution_given) h += expander('Megadott megoldás (az ábra ennek jelöléseit és menetét követi)', `<div class="md">${richText(t.solution_given)}</div>`);
-  if (t.remarks) h += note('warning', 'Eltérés a megadott megoldástól: ' + richText(t.remarks));
-
-  if (!t.ok) {
-    if (job) { el.innerHTML = h + '<div id="jobBox"></div>'; paintJob($('#jobBox')); return; }
-    const f = t.failure;
-    if (f.kind === 'wrong_field') {
-      h += note('info', esc(f.text) + `<br>${btn('btnRerun', `Futtatás a(z) ${esc(fieldName(f.wrong_field))} kategóriában`, '', 'primary')}`);
-    } else if (f.kind === 'api') {
-      const p = apiProblem(f.text);
-      h += note('error', esc(p.text) + (p.label ? `<br>${btn('btnApiAction', esc(p.label), '', 'primary')}` : ''));
-    } else {
-      h += note(f.kind, esc(f.text));
-    }
-    if (f.kind !== 'wrong_field') {
-      const att = f.attempts.length ? f.attempts.map(a => `<p><b>${a.attempt}. próbálkozás</b> (${esc(a.model)}, ${a.problems.length ? a.problems.length + ' probléma' : 'kész'})</p>
-          ${a.problems.length ? '<ul>' + a.problems.slice(0, 8).map(p => `<li><code>${esc(p)}</code></li>`).join('') + '</ul>' : ''}
-          ${a.problems.length > 8 ? `<p class="caption">… és még ${a.problems.length - 8}</p>` : ''}`).join('')
-        : `<p>${esc(f.message)}</p>`;
-      h += expander('Mi volt a hiba?', att + btn('btnBug', 'Hibajelentés mentése', 'bug') +
-        '<p class="caption">A zip a futás teljes naplóját tartalmazza (feladat, a modell válaszai, az ellenőrzés eredménye); ezt érdemes továbbítani, ha egy feladatnál nem készül ábra.</p>');
-    }
-    h += btn('btnDelete', 'Törlés', 'delete', 'small');
-    el.innerHTML = h;
-    if (f.kind === 'wrong_field') $('#btnRerun').onclick = () => generate(t.task, t.solution_given, f.wrong_field, folder);
-    const p = f.kind === 'api' ? apiProblem(f.text) : null;
-    if (p?.action) $('#btnApiAction').onclick = p.action;
-    if ($('#btnBug')) $('#btnBug').onclick = () => saveZip('bug_report', { folder }, `hibajelentes_${folder}.zip`);
-    $('#btnDelete').onclick = () => deleteFigure(folder);
-    return;
-  }
-
-  const n = t.versions.length;
-  for (const v of t.versions) {
-    const manual = v.kind === 'manual' || v.kind === 'restyle';
-    if (v.k > 1) {
-      const what = { restyle: 'Színmód/háttér csere', manual: 'Kézi szerkesztés' }[v.kind] || 'Módosítás';
-      h += `<div class="request"><b>${what}:</b> ${esc(v.request)}</div>`;
-    }
-    const cost = v.k === 1 ? `Felhasznált kredit: <b>${money4(v.cost_usd)}</b>`
-      : manual ? `Szerkesztés: ingyenes · összesen: <b>${money4(v.total_usd)}</b>`
-        : `Ez a módosítás: ${money4(v.cost_usd)} · összesen: <b>${money4(v.total_usd)}</b>`;
-    const last = v.k === n;
-    h += `<div class="figure"><img class="loading" alt="ábra" data-folder="${esc(folder)}" data-rel="${esc(v.png)}" /></div>
-      <div class="actions">
-        ${btn('', 'Letöltés', 'download', 'primary', `data-dl="${v.k}"`)}
-        ${btn('', 'Teljes képernyő', 'fullscreen', 'primary', `data-fs="${v.k}"`)}
-        ${last ? btn('btnRestyle', 'Kézi szerkesztés', 'tune', 'primary', job ? 'disabled' : '') : '<span></span>'}
-        ${last ? btn('btnMod', 'Módosítás kérése', 'edit', 'primary', job ? 'disabled' : '') : '<span></span>'}
-        <div class="cost">${cost}</div>
-      </div>`;
-    if (v.k === 1) h += '<div id="scorePanel"></div>';
-  }
-  const panel = state.panel[folder];
-  if (state.notes[folder]) { h += note('warning', esc(state.notes[folder])); delete state.notes[folder]; }
-  if (job) h += '<div id="jobBox"></div>';
-  else if (panel === 'restyle') h += '<div id="restyle" class="panel"></div>';
-  else if (panel === 'mod') {
-    h += `<div class="panel"><p class="caption">Írd le, mit változtassak az ábrán (pl. színek, feliratok, segédvonalak). Egy módosítás jóval kevesebb kreditbe kerül, mint egy új ábra.</p>
-      <label class="field"><span>Módosítás kérése</span><textarea id="modReq" rows="3" placeholder="Pl.: az AB szakasz legyen kék; ne legyen kitöltés; a C-nél lévő szög neve legyen γ"></textarea></label>
-      <div class="row end">${btn('btnModGo', 'Generál!', '', 'primary big')}</div></div>`;
-  }
-  if (t.solution) h += expander(t.solution_given ? 'Megoldás (a megadott megoldás szerint)' : 'Megoldás', `<div class="md">${richText(t.solution)}</div>`);
-  h += expander('Ellenőrzés', (t.checks.length ? t.checks.map(c => `<div>${c.ok ? '✅' : '❌'} ${esc(c.text)}</div>`).join('') : '<div class="caption">Ehhez az ábrához nem tartozik számszerű ellenőrzés.</div>') +
-    `<p class="caption">Próbálkozások: ${t.attempts} · modell: ${esc(t.models.join(', ') || '–')} · idő: ${t.seconds} s</p>
-     <div class="row">${btn('btnReveal', 'Megnyitás a mappában', 'folder', 'small')}${btn('btnDelete', 'Törlés', 'delete', 'small')}</div>`);
-  el.innerHTML = h;
-  loadImages(el);
-
-  const ver = k => t.versions.find(v => v.k === Number(k));
-  $$('[data-dl]').forEach(b => b.onclick = () => saveFile(folder, ver(b.dataset.dl).png, `abra_${folder}_v${b.dataset.dl}.png`, 'png'));
-  $$('[data-fs]').forEach(b => b.onclick = () => fullScreen(folder, ver(b.dataset.fs), `abra_${folder}_v${b.dataset.fs}`));
-  if ($('#btnRestyle')) $('#btnRestyle').onclick = () => { state.panel[folder] = state.panel[folder] === 'restyle' ? null : 'restyle'; rerenderThread(); };
-  if ($('#btnMod')) $('#btnMod').onclick = () => { state.panel[folder] = state.panel[folder] === 'mod' ? null : 'mod'; rerenderThread(() => $('#modReq')?.focus()); };
-  if ($('#btnModGo')) $('#btnModGo').onclick = () => { const r = $('#modReq').value; if (r.trim()) runEdit(folder, r); };
-  $('#btnReveal').onclick = () => revealItemInDir(t.path + (t.path.includes('\\') ? '\\' : '/') + 'abra.png').catch(showError);
-  $('#btnDelete').onclick = () => deleteFigure(folder);
-  scorePanel($('#scorePanel'), folder, t.score);
-  if (job) paintJob($('#jobBox'));
-  if (panel === 'restyle' && !job) restylePanel($('#restyle'), folder);
-}
-
-function rerenderThread(after) {
-  state.keepScroll = true;
-  const top = $('#main').scrollTop;
-  renderThread($('#content'), state.view).then(() => { $('#main').scrollTop = top; state.keepScroll = false; after?.(); });
-}
-
-async function deleteFigure(folder) {
-  if (!confirm('Törlöd ezt az ábrát az összes változatával együtt? Ez nem vonható vissza.')) return;
-  try {
-    await call('delete', { folder });
-    state.view = null;
-    await refreshRows();
-    render();
-    toast('Az ábra törölve.');
   } catch (e) { showError(e); }
 }
 
-async function runEdit(folder, request) {
-  if (state.job || state.busy) return toast('Még dolgozom az előző kérésen.');
-  state.job = { kind: 'edit', folder, lines: [] };
-  state.panel[folder] = null;
-  rerenderThread();
-  const onProgress = ev => {
-    const t = ev.line && friendly(ev.line);
-    if (t && state.job) { state.job.lines.push(t); paintJob($('#jobBox')); }
-  };
-  try {
-    const r = await call('edit', { folder, request }, onProgress);
-    state.job = null;
-    if (!r.ok) { state.notes[folder] = r.message; state.panel[folder] = 'mod'; }
-    await refreshRows();
-    if (state.view === folder) rerenderThread();
-  } catch (e) {
-    state.job = null;
-    if (!e.cancelled) { showError(e); if (state.view === folder) rerenderThread(); }
-  } finally {
-    refreshCredit();
-  }
-}
-
 function fullScreen(folder, v, stem) {
-  const d = $('#fullscreen');
-  $('#fsImg').src = '';
+  $('#fsImg').removeAttribute('src');
   call('image', { folder, rel: v.png }).then(b64 => { if (b64) $('#fsImg').src = 'data:image/png;base64,' + b64; }).catch(showError);
   $('#fsSvg').onclick = () => saveFile(folder, v.svg, stem + '.svg', 'svg');
-  d.showModal();
-}
-
-/* --- Kézi szerkesztés: the elements in tables, free */
-async function restylePanel(box, folder) {
-  box.innerHTML = '<p class="caption">Kézi szerkesztés: háttér és az ábra elemei. Ingyenes, nem használ kreditet; a nagyobb változtatásokhoz ott a Módosítás gomb.</p><div class="statusbox"><div class="head"><span class="spinner"></span>A táblázatok készülnek…</div></div>';
-  let d;
-  try { d = await call('editor', { folder }); } catch (e) { box.innerHTML = note('error', esc(e.message)); return; }
-  if (!box.isConnected) return;
-  const edited = {};
-  let bg = d.background;
-  let h = '<p class="caption">Kézi szerkesztés: háttér és az ábra elemei. Ingyenes, nem használ kreditet; a nagyobb változtatásokhoz ott a Módosítás gomb.</p>';
-  if (d.empty) h += note('info', 'Ezen az ábrán nincs külön szerkeszthető elem; a háttér itt is cserélhető.');
-  for (const tb of d.tables) {
-    h += `<div class="tabletitle">${esc(tb.title)}${tb.help ? `<span class="help" title="${esc(tb.help)}">?</span>` : ''}</div>
-      <table class="edtable"><thead><tr>${tb.columns.map(c => `<th>${esc(c.title)}</th>`).join('')}</tr></thead><tbody>`;
-    for (const r of tb.rows) {
-      h += `<tr data-k="${esc(r._k)}">`;
-      for (const c of tb.columns) {
-        const v = r[c.key];
-        if (c.key === 'Elem') { h += `<td class="elem">${esc(v)}</td>`; continue; }
-        if (v === null || v === undefined) { h += '<td class="na"></td>'; continue; }
-        if (c.text) { h += `<td><input data-col="${esc(c.key)}" value="${esc(v)}" spellcheck="false" /></td>`; continue; }
-        const opts = c.options.some(o => o.value === v) ? c.options : [{ value: v, label: v }, ...c.options];
-        h += `<td><select data-col="${esc(c.key)}">${opts.map(o => `<option value="${esc(o.value)}" ${o.value === v ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>`;
-      }
-      h += '</tr>';
-    }
-    h += '</tbody></table>';
-  }
-  h += `<p class="caption">Az üres cellák az adott elemre nem vonatkoznak.</p>
-    <div class="formrow"><div class="grow">${pill('bg', bg, 'rsbg')}</div>${btn('btnSwap', 'Csere (free)', 'refresh', 'primary big')}</div>`;
-  box.innerHTML = h;
-  box.querySelectorAll('select[data-col], input[data-col]').forEach(inp => {
-    const handler = () => {
-      const k = inp.closest('tr').dataset.k;
-      (edited[k] ||= {})[inp.dataset.col] = inp.value;
-      inp.closest('tr').classList.add('changed');
-    };
-    inp.onchange = handler; inp.oninput = handler;
-  });
-  box.querySelectorAll('[data-rsbg]').forEach(b => b.onclick = () => {
-    bg = b.dataset.rsbg;
-    box.querySelectorAll('[data-rsbg]').forEach(x => x.classList.toggle('on', x.dataset.rsbg === bg));
-  });
-  $('#btnSwap').onclick = async () => {
-    $('#btnSwap').disabled = true;
-    try {
-      await call('manual', { folder, background: bg, edited });
-      state.panel[folder] = null;
-      await refreshRows();
-      rerenderThread();
-    } catch (e) {
-      $('#btnSwap').disabled = false;
-      showError(e);
-    }
-  };
-}
-
-/* --- scoring: five criteria, each Rossz / Elfogadható / Jó (0-2 points), and a comment */
-const LEVELS = [[0, 'Rossz'], [1, 'Elfogadható'], [2, 'Jó']];
-function scorePanel(box, folder, saved) {
-  if (!box) return;
-  const crit = { ...(saved?.criteria || {}) };
-  const head = 'Értékelés' + (saved?.total != null ? ` · ${saved.total}/${saved.max} pont` : '');
-  let body = state.info.criteria.map(c => `<div class="score-row"><div class="lbl">${esc(c.label)}</div>
-      <div class="seg" data-crit="${c.key}">${LEVELS.map(([v, l]) => `<button data-v="${v}" class="${crit[c.key] === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('');
-  body += `<label class="field"><span>Megjegyzés (nem kötelező)</span><input id="scComment_${esc(folder)}" value="${esc(saved?.comment || '')}" /></label>
-    <div class="row">${btn('', 'Értékelés mentése', 'check', 'primary', 'data-scsave')}</div><div class="scmsg"></div>`;
-  box.innerHTML = expander(head, body, { open: !state.scoreClosed[folder], ic: 'grading', id: '' });
-  const det = box.querySelector('details');
-  det.ontoggle = () => { state.scoreClosed[folder] = !det.open; };
-  box.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.onclick = () => {
-    crit[seg.dataset.crit] = Number(b.dataset.v);
-    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-  }));
-  box.querySelector('[data-scsave]').onclick = async () => {
-    const msg = box.querySelector('.scmsg');
-    if (state.info.criteria.some(c => crit[c.key] == null)) { msg.innerHTML = note('warning', 'Értékeld mind az öt szempontot.'); return; }
-    try {
-      const data = await call('score', { folder, criteria: crit, comment: box.querySelector('input').value });
-      await refreshRows();
-      scorePanel(box, folder, data);
-      box.querySelector('.scmsg').innerHTML = note('success', `Elmentve: ${data.total}/${data.max} pont.`);
-    } catch (e) { showError(e); }
-  };
+  $('#fullscreen').showModal();
 }
 
 /* --- Könyvtár: every figure on this computer */
-function renderLibrary(page) {
+function renderLibrary() {
   const items = state.rows.filter(r => r.ok);
+  setHead('Könyvtár', `${items.length} ábra`);
   const shown = items.slice(0, state.libShown);
-  page.innerHTML = `<div class="pagehead"><h2>Könyvtár: minden elkészült ábra</h2>${btn('btnBack', 'Vissza', 'arrow_back')}</div>
-    <div class="row" style="margin:-.4rem 0 1rem"><span class="caption">Az ábrák helye: <code>${esc(state.info.figures)}</code></span>${btn('btnLibDir', 'Mappa megnyitása', 'folder', 'small')}</div>
-    ${items.length ? `<div class="grid">${shown.map(r => `<div class="cardbox">
-        <img data-folder="${esc(r.folder)}" data-rel="abra.png" alt="" />
-        <div class="caption">${esc(fieldName(r.mode))} · ${esc(r.when)}${r.bench_run ? ' · benchmark' : ''}</div>
-        <div class="t">${esc(r.title)}</div>
-        ${btn('', 'Megnyitás', 'open', 'small', `data-lib="${esc(r.folder)}"`)}</div>`).join('')}</div>
-      ${items.length > shown.length ? `<div class="row">${btn('btnMore', `Továbbiak betöltése (${items.length - shown.length} még)`, 'expand')}</div>` : ''}`
-      : note('info', 'Még nincs elkészült ábra.')}`;
-  $('#btnBack').onclick = () => { state.page = 'main'; render(); };
+  const el = $('#starter');
+  el.innerHTML = `<div class="library"><div class="pagehead"><div><h2 class="serif">Minden elkészült ábra</h2>
+      <p class="caption">Az ábrák helye: <code>${esc(state.info.figures)}</code></p></div>
+      <div class="row">${btn('btnLibDir', 'Mappa megnyitása', 'folder', 'ghost small')}${btn('btnBack', 'Új ábra', 'plus', 'small')}</div></div>
+    ${items.length ? `<div class="grid">${shown.map(r => `<div class="starter-card figcard" data-lib="${esc(r.folder)}">
+        <div class="paper"><img data-folder="${esc(r.folder)}" alt="" /></div>
+        <span class="p-meta caption"><span class="p-ar">${esc(fieldName(r.mode))}</span> ${esc(r.when)}${r.versions > 1 ? ` · ${r.versions} változat` : ''}</span>
+        <div class="t">${esc(r.title)}</div></div>`).join('')}</div>
+      ${items.length > shown.length ? `<div class="row">${btn('btnMore', `Továbbiak betöltése (${items.length - shown.length} még)`, 'plus', 'ghost')}</div>` : ''}`
+      : note('info', 'Még nincs elkészült ábra.')}</div>`;
+  $('#btnBack').onclick = () => newFigure();
   $('#btnLibDir').onclick = () => revealItemInDir(state.info.figures).catch(showError);
   $$('[data-lib]').forEach(b => b.onclick = () => openFigure(b.dataset.lib));
-  if ($('#btnMore')) $('#btnMore').onclick = () => { state.libShown += 12; renderLibrary(page); };
-  loadImages(page);
-}
-
-/* --- Benchmark: running, scoring and comparing the quality of the figures */
-async function renderBench(page) {
-  const B = state.bench;
-  page.innerHTML = `<div class="pagehead"><h2>Benchmark: az ábrák minőségének mérése</h2>${btn('btnBack', 'Vissza', 'arrow_back')}</div>
-    <div class="tabs">${[['run', 'Futtatás'], ['review', 'Értékelés'], ['sum', 'Összesítés']].map(([k, l]) => `<button data-tab="${k}" class="${B.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div id="benchBody"><div class="statusbox"><div class="head"><span class="spinner"></span>Betöltés…</div></div></div>`;
-  $('#btnBack').onclick = () => { state.page = 'main'; render(); };
-  $$('[data-tab]').forEach(b => b.onclick = () => { B.tab = b.dataset.tab; renderBench(page); });
-  try { B.data = await call('bench_info'); } catch (e) { $('#benchBody').innerHTML = note('error', esc(e.message)); return; }
-  if (state.page !== 'bench') return;
-  const body = $('#benchBody');
-  if (B.tab === 'run') benchRunTab(body);
-  else if (B.tab === 'review') benchReviewTab(body);
-  else benchSumTab(body);
-}
-
-function benchRunTab(body) {
-  const B = state.bench, d = B.data;
-  const now = new Date();
-  const pad = x => String(x).padStart(2, '0');
-  B.name ||= `futtatás ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  const job = state.job && state.job.kind === 'bench' ? state.job : null;
-  body.innerHTML = `<p>A feladatsor <b>${d.tasks.length}</b> feladatból áll (<code>benchmark/tasks.json</code>). Egy futtatás minden feladathoz elkészíti az ábrát a jelenlegi beállításokkal; utána az Értékelés fülön pontozhatod.</p>
-    <label class="field"><span>A futtatás neve</span><input id="benchName" value="${esc(B.name)}" /></label>
-    <p class="caption">Becsült költség: kb. ${money(d.average_cost * d.tasks.length)} · egy ábra átlagosan ${money(d.average_cost)}. Ha a futtatás megszakad, ugyanezzel a névvel újraindítva a már elkészült feladatokat kihagyja.</p>
-    <div class="row">${btn('btnBenchGo', 'Benchmark indítása', 'play', 'primary', job || state.busy ? 'disabled' : '')}${job ? btn('btnStop', 'Leállítás', 'stop') : ''}</div>
-    <div id="benchProgress">${job ? benchProgressHtml(job) : ''}</div>`;
-  $('#benchName').oninput = e => { B.name = e.target.value; };
-  if ($('#btnStop')) $('#btnStop').onclick = stopJob;
-  $('#btnBenchGo').onclick = async () => {
-    if (state.job || state.busy) return toast('Még dolgozom az előző kérésen.');
-    state.job = { kind: 'bench', lines: [], frac: 0, text: 'Indul…' };
-    benchRunTab(body);
-    try {
-      const r = await call('bench_run', { name: B.name }, ev => {
-        if (!state.job) return;
-        state.job.frac = ev.frac ?? state.job.frac; state.job.text = ev.text ?? state.job.text;
-        const p = $('#benchProgress'); if (p) p.innerHTML = benchProgressHtml(state.job);
-      });
-      state.job = null;
-      await refreshRows();
-      if (state.page === 'bench' && B.tab === 'run') {
-        benchRunTab(body);
-        $('#benchProgress').innerHTML = note('success', `A futtatás elkészült (${r.done} új ábra). Az Értékelés fülön pontozhatod az ábrákat.`);
-      }
-    } catch (e) {
-      state.job = null;
-      if (!e.cancelled) { showError(e); if (state.page === 'bench' && B.tab === 'run') benchRunTab(body); }
-    } finally { refreshCredit(); }
-  };
-}
-
-const benchProgressHtml = j => `<div class="progress"><div class="pbar"><i style="width:${Math.round(100 * (j.frac || 0))}%"></i></div><span>${Math.round(100 * (j.frac || 0))}%</span></div><p class="caption">${esc(j.text || '')}</p>`;
-
-function benchReviewTab(body) {
-  const B = state.bench, d = B.data;
-  if (!d.runs.length) { body.innerHTML = note('info', 'Még nincs benchmark-futtatás.'); return; }
-  if (!d.runs.includes(B.run)) { B.run = d.runs[0]; B.idx = 0; }
-  if (B.other === B.run || (B.other !== '—' && !d.runs.includes(B.other))) B.other = '—';
-  const items = d.items[B.run] || [];
-  const idx = Math.min(B.idx, Math.max(0, items.length - 1));
-  const scoredN = items.filter(i => i.row.score).length;
-  let h = `<div class="cols" style="grid-template-columns:1fr 1fr">
-      <label class="field"><span>Futtatás</span><select id="bRun">${d.runs.map(r => `<option ${r === B.run ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-      <label class="field"><span>Összehasonlítás ezzel (nem kötelező)</span><select id="bOther"><option>—</option>${d.runs.filter(r => r !== B.run).map(r => `<option ${r === B.other ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label></div>
-    <div class="row">${btn('btnExport', 'Futtatás exportálása', 'zip')}<span class="caption">A zip minden feladat ábráját, leírását (spec), futási naplóját, pontszámát és megjegyzését tartalmazza, és egy scores.csv táblázatot.</span></div>`;
-  if (!items.length) {
-    h += note('info', 'Ebben a futtatásban nincs ábra a jelenlegi feladatsorból.');
-  } else {
-    const it = items[idx];
-    const t = it.task, row = it.row;
-    const other = B.other !== '—' ? (d.items[B.other] || []).find(x => x.task.id === t.id) : null;
-    h += `<div class="navrow" style="margin-top:1rem">
-        ${btn('bPrev', 'Előző', 'chevron_left', '', idx === 0 ? 'disabled' : '')}
-        <label class="field" style="margin:0"><span>Feladat (${scoredN}/${items.length} értékelve)</span><select id="bPick">${items.map((x, i) => `<option value="${i}" ${i === idx ? 'selected' : ''}>${x.row.score ? '✓' : '·'} ${i + 1}. ${esc(x.task.id)}</option>`).join('')}</select></label>
-        ${btn('bNext', 'Következő', 'chevron_right', '', idx >= items.length - 1 ? 'disabled' : '')}</div>
-      <div class="panel"><b>${esc(t.id)}</b> · ${esc(fieldName(t.mode || 'geometry'))}
-        ${expander('A feladat szövege', `<div class="md">${richText(t.task)}</div>`)}
-        ${t.note ? `<p class="caption">Az ideális ábra: ${esc(t.note)}</p>` : ''}
-        <div class="cols" style="grid-template-columns:repeat(${other !== null && B.other !== '—' ? 3 : 2},1fr)">
-          <div><p class="caption">Ez a futtatás (${esc(B.run)})${row.versions > 1 ? ' · az eredeti ábra; később módosították' : ''}</p>
-            ${row.ok ? `<img data-bench="${esc(row.folder)}" alt="" />` : note('warning', 'Nem készült ábra.')}</div>
-          ${B.other !== '—' ? `<div><p class="caption">Összehasonlítás (${esc(B.other)})${other?.row.score ? ` · ${other.row.score.total}/10` : ''}</p>
-            ${other && other.row.ok ? `<img data-bench="${esc(other.row.folder)}" alt="" />` : '<p class="caption">Nincs ábra.</p>'}</div>` : ''}
-          <div><p class="caption">Jóváhagyott minta</p>${d.refs[t.id] ? `<img data-ref="${esc(t.id)}" alt="" />` : '<p class="caption">Nincs jóváhagyott minta.</p>'}</div>
-        </div>
-        <div id="benchScore"></div>
-        ${btn('', 'Megnyitás', 'open', 'small', `data-lib="${esc(row.folder)}"`)}
-      </div>`;
-    body.innerHTML = h;
-    body.querySelectorAll('img[data-bench]').forEach(img => call('bench_image', { folder: img.dataset.bench }).then(b => { if (b) img.src = 'data:image/png;base64,' + b; }).catch(() => {}));
-    body.querySelectorAll('img[data-ref]').forEach(img => call('bench_reference', { task: img.dataset.ref }).then(b => { if (b) img.src = 'data:image/png;base64,' + b; }).catch(() => {}));
-    if (row.ok) scorePanel($('#benchScore'), row.folder, row.score);
-    $('#bPrev').onclick = () => { B.idx = idx - 1; benchReviewTab(body); };
-    $('#bNext').onclick = () => { B.idx = idx + 1; benchReviewTab(body); };
-    $('#bPick').onchange = e => { B.idx = Number(e.target.value); benchReviewTab(body); };
-    $$('[data-lib]').forEach(b => b.onclick = () => openFigure(b.dataset.lib));
-  }
-  if (!items.length) body.innerHTML = h;
-  $('#bRun').onchange = e => { B.run = e.target.value; B.idx = 0; benchReviewTab(body); };
-  $('#bOther').onchange = e => { B.other = e.target.value; benchReviewTab(body); };
-  $('#btnExport').onclick = () => saveZip('bench_export', { run: B.run }, `benchmark-${B.run.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}.zip`);
-}
-
-function benchSumTab(body) {
-  const d = state.bench.data;
-  if (!d.runs.length) { body.innerHTML = note('info', 'Még nincs benchmark-futtatás.'); return; }
-  const crit = d.criteria;
-  const num = v => v == null ? '' : String(v).replace('.', ',');
-  body.innerHTML = `<div style="overflow-x:auto"><table class="data"><thead><tr><th>Futtatás</th><th>Feladat</th><th>Ábra készült</th><th>Értékelt</th>
-      ${crit.map(c => `<th>${esc(c.label.split(':')[0])}</th>`).join('')}<th>Összesen %</th><th>Költség</th></tr></thead><tbody>
-      ${d.summary.map(s => `<tr><td>${esc(s.run)}</td><td>${s.tasks}</td><td>${s.made}</td><td>${s.scored}</td>
-        ${crit.map(c => `<td>${num(s.criteria[c.key])}</td>`).join('')}<td>${num(s.percent)}</td><td>${money(s.cost_usd)}</td></tr>`).join('')}
-    </tbody></table></div>
-    <p class="caption">A szempontok átlaga 0 (rossz) és 2 (jó) között; az összesen az elérhető pontok százaléka. Egy változtatás akkor javít, ha a következő futtatás összesítése magasabb.</p>
-    ${expander('Régi futtatások törlése', d.summary.map(s => `<label class="check"><input type="checkbox" data-delrun="${esc(s.run)}" /> ${esc(s.run)} · ${s.tasks} ábra · ${esc(s.first)}</label>`).join('') +
-      `<label class="check"><input type="checkbox" id="delSure" /> Igen, a kijelölt futtatások összes ábráját és pontszámát véglegesen törlöm.</label>
-       ${btn('btnDelRuns', 'Kijelöltek törlése', 'delete', '', 'disabled')}`, { ic: 'delete' })}`;
-  const upd = () => { $('#btnDelRuns').disabled = !($('#delSure').checked && body.querySelector('[data-delrun]:checked')); };
-  body.querySelectorAll('[data-delrun], #delSure').forEach(c => c.onchange = upd);
-  $('#btnDelRuns').onclick = async () => {
-    const runs = [...body.querySelectorAll('[data-delrun]:checked')].map(c => c.dataset.delrun);
-    try {
-      const r = await call('bench_delete', { runs });
-      await refreshRows();
-      toast(`${runs.length} futtatás törölve (${r.deleted} ábra).`);
-      renderBench($('#page'));
-    } catch (e) { showError(e); }
-  };
+  if ($('#btnMore')) $('#btnMore').onclick = () => { state.libShown += 24; renderLibrary(); };
+  el.querySelectorAll('img[data-folder]').forEach(img => call('image', { folder: img.dataset.folder, rel: 'abra.png' })
+    .then(b64 => { if (b64) img.src = 'data:image/png;base64,' + b64; }).catch(() => {}));
 }
 
 /* ------------------------------------------------------------------ settings */
+function setModel(model) {
+  if (model === state.model) return;
+  state.model = model; ls.set(LS.model, model);
+  $('#modelQuick').value = model;
+  call('set_model', { model }).catch(showError);
+}
+
 async function openSettings() {
   $('#modelSelect').value = state.model;
-  $('#benchToggle').checked = state.showBench;
   $('#figDir').textContent = state.info?.figures || '';
+  $('#envDir').textContent = state.env?.env_dir || '';
   const status = $('#settingsStatus');
   status.classList.remove('err'); status.textContent = '';
   invoke('key_kind').then(async kind => {
@@ -944,17 +1054,75 @@ async function openSettings() {
     const code = await invoke('get_invite_code').catch(() => null);
     const { info } = code ? await inviteInfo(code) : {};
     if (info) status.textContent = `Meghívókóddal használod a közös fiókot (${info.name}). ${budgetText(info)}`;
-  });
+  }).catch(() => {});
   $('#settings').showModal();
 }
+
+async function repairEnv() {
+  if (!confirm('Újratelepíted a Python-környezetet? Ez néhány percig tart. Az ábráid megmaradnak.')) return;
+  $('#settings').close();
+  await invoke('agent_stop');
+  rejectAll('Újratelepítés.');
+  showSetup();
+  $$('.steps li').forEach(li => li.classList.remove('done', 'running', 'error'));
+  runInstall(true);
+}
+
+/* ------------------------------------------------------------------ resizable panels (Manim AI) */
+const panelDefaults = () => (window.innerWidth < 1180 ? { rail: 200, chat: 320, preview: 58 } : { rail: 236, chat: 380, preview: 58 });
+let panels = (() => { try { return { ...panelDefaults(), ...JSON.parse(ls.get(LS.panels, '{}')) }; } catch { return panelDefaults(); } })();
+function applyPanels(save = false) {
+  const W = window.innerWidth, MID = 480;
+  const rail = Math.round(Math.min(Math.max(panels.rail, 175), 420, W - MID - 280));
+  const chat = Math.round(Math.min(Math.max(panels.chat, 280), 700, W - MID - rail));
+  $('#app').style.setProperty('--rail-w', Math.max(175, rail) + 'px');
+  $('#app').style.setProperty('--chat-w', Math.max(280, chat) + 'px');
+  $('#workspace').style.setProperty('--preview-h', Math.min(Math.max(panels.preview, 25), 75) + '%');
+  if (save) ls.set(LS.panels, JSON.stringify(panels));
+}
+for (const [id, side] of [['#splitLeft', 'rail'], ['#splitRight', 'chat']]) {
+  const el = $(id);
+  el.onpointerdown = e => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('drag'); document.body.classList.add('resizing');
+    const move = ev => { panels[side] = side === 'rail' ? ev.clientX : window.innerWidth - ev.clientX; applyPanels(); };
+    const up = () => {
+      el.classList.remove('drag'); document.body.classList.remove('resizing');
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up);
+      applyPanels(true);
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
+  };
+  el.ondblclick = () => { panels[side] = panelDefaults()[side]; applyPanels(true); };
+}
+{
+  const el = $('#splitStage');
+  el.onpointerdown = e => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('drag'); document.body.classList.add('h-resizing');
+    const ws = $('#workspace').getBoundingClientRect();
+    const move = ev => { panels.preview = 100 * (ev.clientY - ws.top) / ws.height; applyPanels(); };
+    const up = () => {
+      el.classList.remove('drag'); document.body.classList.remove('h-resizing');
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up);
+      applyPanels(true);
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
+  };
+  el.ondblclick = () => { panels.preview = panelDefaults().preview; applyPanels(true); };
+}
+window.addEventListener('resize', () => applyPanels());
 
 /* ------------------------------------------------------------------ wiring */
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-link]'); if (a) { e.preventDefault(); openLink(a.dataset.link); }
-  const o = e.target.closest('[data-open]'); if (o) openFigure(o.dataset.open);
   const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close();
   if (!e.target.closest('.popover-wrap')) $('#creditPop').hidden = true;
 });
+wireEyeToggle('#btnKeyToggle1', '#keyInput');
+wireEyeToggle('#btnKeyToggle2', '#keyInput2');
 $('#btnCreditHelp').onclick = () => { $('#creditPop').hidden = !$('#creditPop').hidden; };
 $('#btnInstall').onclick = () => runInstall(false);
 $('#btnSaveKey').onclick = async () => { if (await saveKey($('#keyInput'), $('#keyStatus'))) afterEnv(); };
@@ -964,35 +1132,39 @@ $('#signupName').onkeydown = e => { if (e.key === 'Enter') $('#signupGroup').foc
 $('#signupGroup').onkeydown = e => { if (e.key === 'Enter') signup(); };
 $('#linkHaveKey').onclick = e => { e.preventDefault(); showKeyForm(true); };
 $('#linkSignup').onclick = e => { e.preventDefault(); showKeyForm(false); };
-$('#btnNewFigure').onclick = () => { state.page = 'main'; state.view = null; state.task = ''; state.own = ''; state.ownOpen = false; render(); };
-$('#btnLibrary').onclick = () => { state.page = 'library'; state.libShown = 12; render(); };
-$('#btnBench').onclick = () => { state.page = 'bench'; render(); };
+$('#btnNew').onclick = () => newFigure();
+$('#btnLibrary').onclick = () => { state.page = 'library'; state.view = null; state.thread = null; state.libShown = 24; render(); };
+$('#search').oninput = renderRail;
+$('#btnFigFolder').onclick = revealFigure;
+$$('.dock-tab').forEach(b => b.onclick = () => setDock(b.dataset.dock));
+$('#btnRevert').onclick = restoreVersion;
+$('#edApply').onclick = applyManual;
+$('#edDiscard').onclick = () => { if (state.ed) { state.ed.edits = {}; state.ed.bg = state.ed.data.background; } renderDock(); };
+$$('.step-pill').forEach(b => b.onclick = () => {
+  const s = b.dataset.step;
+  if (s === 'task') { if (state.page === 'figure') setDock('task'); else $('#task')?.focus(); }
+  else if (s === 'generate') { if (state.page === 'start' && state.task.trim()) $('#btnGenerate')?.click(); else $('#input').focus(); }
+  else if (s === 'edit') setDock('editor');
+  else if (s === 'export') setDock('export');
+});
+$('#composer').onsubmit = e => { e.preventDefault(); submitChat(); };
+$('#input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChat(); } };
+$('#input').oninput = () => autoGrow($('#input'));
+$('#btnStop').onclick = stopJob;
+$('#modelQuick').value = state.model;
+$('#modelQuick').onchange = () => setModel($('#modelQuick').value);
 $('#btnSettings').onclick = openSettings;
 $('#btnOpenDir').onclick = () => state.info && revealItemInDir(state.info.figures).catch(showError);
-$('#btnSettingsSave').onclick = async () => {
+$('#btnSettingsSave').onclick = async e => {
+  e.preventDefault();
   if ($('#keyInput2').value.trim()) {
     if (!(await saveKey($('#keyInput2'), $('#settingsStatus')))) return;
     if (state.job) await stopJob(); else await startEngine();
     refreshCredit();
   }
-  const model = $('#modelSelect').value;
-  if (model !== state.model) {
-    state.model = model; ls.set(LS.model, model);
-    call('set_model', { model }).catch(showError);
-  }
-  state.showBench = $('#benchToggle').checked; ls.set(LS.bench, state.showBench ? '1' : '0');
-  if (!state.showBench && state.page === 'bench') state.page = 'main';
+  setModel($('#modelSelect').value);
   $('#settings').close();
-  render();
 };
-$('#btnRepair').onclick = async () => {
-  if (!confirm('Újratelepíted a Python-környezetet? Ez néhány percig tart. Az ábráid megmaradnak.')) return;
-  $('#settings').close();
-  await invoke('agent_stop');
-  rejectAll('Újratelepítés.');
-  showSetup();
-  $$('.steps li').forEach(li => li.classList.remove('done', 'running', 'error'));
-  runInstall(true);
-};
+$('#btnRepair').onclick = repairEnv;
 
 boot();

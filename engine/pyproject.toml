@@ -25,6 +25,6 @@ include = ["mi_engine"]
 [tool.setuptools.package-data]
 mi_engine = [
     "core/*.py", "core/*.json", "core/*.md",
-    "core/examples/*.json", "core/examples3d/*.json", "core/benchmark/*.json",
-    "core/fonts/*", "core/example_output/*.png",
+    "core/examples/*.json", "core/examples3d/*.json",
+    "core/fonts/*",
 ]

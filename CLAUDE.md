@@ -25,29 +25,36 @@ for development (keys.rs).
 ```
 src/ (vanilla JS + Vite)        the window
   main.js       APP CONFIG at the top (PROXY_URL, INVITE_PREFIX); setup wizard → sign-up / key → app:
-                header band (credits), category pills, task box, figure thread (download, full screen,
-                Kézi szerkesztés tables, Módosítás kérése, scoring), sidebar history, Könyvtár, Benchmark
-  text.js       tasks/solutions with KaTeX formulas;  icons.js  inline icons;  updates.js  update notice
+                Manim AI's three columns: rail (figures: search, pin, duplicate, delete; Könyvtár and
+                Beállítások at the bottom) · stage (head: title, stepper, credits; start screen with the
+                category pills, task card, options and example tasks; or a figure: preview on top with
+                the version chips and „Visszatérés ehhez”, the dock below: Feladat, Kézi szerkesztő (with
+                the pending bar „Csere (free)”), Megoldás, Ellenőrzés, Export, Napló) · assistant (the
+                figure's story as a chat; a message is a new task, or a modification of the open figure)
+  style.css     Manim AI's design system (top, unchanged) + the illustrator's components (bottom)
+  icons.js      Manim AI's stroke icons + the categories';  fonts/  Bonum (serif headings)
+  text.js       tasks/solutions with KaTeX formulas;  updates.js  update notice
+design/         Manim AI's full style.css and index.html, as a component library (not loaded)
 src-tauri/src/  (from the starter, renamed)
   setup.rs  first run: uv → Python 3.12 venv → `pip install engine/` → `python -m mi_engine.selftest`
   agent.rs  spawns `python -m mi_engine.bridge`, relays JSON lines (stdin ↔ `agent-event`)
   keys.rs   own API key or invite code in the OS keychain;  paths.rs  env dir, Documents dir
 engine/ (pip-installed into the private venv)
   mi_engine/bridge.py    JSON-lines protocol with request ids (documented at the top)
-  mi_engine/library.py   the figures on this computer: make, modify, manual edit, score, benchmark, export
+  mi_engine/library.py   the figures on this computer: make, modify, manual edit, restore a version, export
   mi_engine/prompts.py   writes every system prompt for the proxy's approval list
   mi_engine/selftest.py  run by the installer: imports everything and draws one example
   mi_engine/core/        THE FIGURE ENGINE, unchanged from the command-line project: pipeline_core,
                          llm_providers, engine, geometry, constraints, render, solid, venn, editor, fields,
                          prompt_text, expr; config.json, style.json, SCHEMA*.md, prompt*.md, *_schema.json,
-                         examples/, examples3d/, fonts/, benchmark/tasks.json, example_output/*.png
+                         examples/, examples3d/, fonts/
                          Modules import each other by bare name; mi_engine/__init__ puts core/ on sys.path.
-dev/            not shipped: tests/, tools/, tasks/, tasks3d/, example_output (SVG + reports)
+dev/            not shipped: tests/, tools/, tasks/, tasks3d/, example_output/, benchmark/tasks.json
 proxy/          Cloudflare Worker + D1 (from the starter), APP CONFIG at the top of src/index.js
 ```
 
 Figures live in `Documents/Matekos Illusztrátor/abrak/<folder>/` (task.txt, mode.txt, abra.png/svg/
-spec/report/run.json, edits.json, versions/v<k>/, score.json, bench.json, attempts/). The window only
+spec/report/run.json, edits.json, edit<k>.run.json, versions/v<k>/, attempts/). The window only
 sees them through the engine (images come as base64).
 
 ### Proxy contract (differences from the starter)
@@ -95,7 +102,12 @@ sees them through the engine (images come as base64).
 - **Dev run on Rust 1.100:** tauri-build copies `uv.exe` and `engine/` into `src-tauri/target/debug/build/`
   instead of `target/debug/`. Copy both up one level (and again after engine changes), or the first-run
   install fails with „nem található a uv” / „A motor másolása nem sikerült”. Installers are fine.
-- An installed build and a dev build share one WebView2 profile: close the installed app first.
+- An installed build and a dev build share one WebView2 profile: close the installed app first, or give
+  the dev run its own profile with `WEBVIEW2_USER_DATA_FOLDER=<some folder>` (then the debug port works too).
+- Proxy without spending money: `cd proxy`, `npm run db:init:local`, `node admin.mjs allow-prompts --local`,
+  `node admin.mjs add "Teszt Elek" --local`, `.dev.vars` with `ANTHROPIC_KEY=sk-ant-fake…` and
+  `UPSTREAM=http://127.0.0.1:9000` (a stand-in server streaming Anthropic SSE), `npx wrangler dev`, then
+  run the engine with `ANTHROPIC_API_KEY=<the mi_ code>` and `ANTHROPIC_BASE_URL=http://127.0.0.1:8787`.
 - With `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222 --remote-allow-origins=*"`
   the dev window can be inspected over CDP.
 - stdout of the bridge carries only the protocol: bridge.py moves `sys.stdout` to stderr, so stray
@@ -104,12 +116,17 @@ sees them through the engine (images come as base64).
 
 ## Product decisions
 
-- Light UI in the earlier web page's style: house red `#DA291C`, grey sidebar, pill selectors,
-  red-bordered task cards. Hungarian texts, decimal comma.
+- The look of Manim AI (one family of apps): dark studio theme, coral accent `#ff7a6e`, Bonum serif
+  headings; the layout is Manim AI's: rail · stage (start screen, or preview + dock) · assistant. The
+  stage keeps the earlier web page's elements in that look: credits in the head, category pill bar, task
+  card with an accent left border and the line drawing, background / colour pills, Generál!, figures on
+  white paper. Hungarian texts, decimal comma.
 - The way of working is the web page's: category → task (+ own solution, `Utasítás:` lines) → Generál! →
-  the figure thread; modifications cost little, Kézi szerkesztés is free; every change is a new version.
+  the figure; modifications (in the assistant) cost little, Kézi szerkesztés is free; every change is a
+  new version (chips under the preview); an earlier version can be made current again (as a new one).
 - The header shows the remaining daily budget (invite code, from the proxy's /v1/me) or this month's
   cost on this computer (own key).
-- The Benchmark page is hidden by default: Beállítások → „Benchmark oldal megjelenítése”.
+- No scoring and no Benchmark page in the app (they were for developing the illustrator, with the shared
+  online store). The benchmark tasks are kept in dev/benchmark/tasks.json for a future dev tool.
 - A stopped job (Leállítás) restarts the engine; the half-made figure stays in the history as
   „nem készült ábra” and can be deleted.

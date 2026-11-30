@@ -29,8 +29,8 @@ Using the app and developing it: see **SETUP.md**. Architecture and release step
 - `src-tauri/`: Rust: first-run install (uv + Python), the engine process, the keychain.
 - `engine/`: the Python engine, installed into the app's private Python:
   - `mi_engine/bridge.py`: the JSON-lines protocol between the window and the engine.
-  - `mi_engine/library.py`: the figures on this computer: making, modifying, manual editing, scoring,
-    benchmark runs, exports.
+  - `mi_engine/library.py`: the figures on this computer: making, modifying, manual editing, versions,
+    exports.
   - `mi_engine/prompts.py`: writes every system prompt for the proxy's approval list.
   - `mi_engine/core/`: the figure engine itself:
     - `pipeline_core.py`: the reusable core (`illustrate_task()`, `edit_figure()`); `pipeline.py`: command line.
@@ -49,13 +49,13 @@ Using the app and developing it: see **SETUP.md**. Architecture and release step
     - `fields.py`: the categories; which parts of SCHEMA.md and which examples each one's prompt contains.
     - `llm_providers.py`: the model connection (Claude), with waiting and retrying on temporary API errors.
     - `illustrate.py`: renders hand-written specs, without Claude.
-    - `examples/`, `examples3d/`: the approved specs (also the regression set); `example_output/`: their figures.
-    - `benchmark/tasks.json`: the benchmark tasks (scored on the Benchmark page).
+    - `examples/`, `examples3d/`: the approved specs (also the regression set).
     - `fonts/`: TeX Gyre Bonum, the free Bookman clone.
 - `proxy/`: the Cloudflare Worker that holds the shared Anthropic key, with its admin tool and guide.
 - `dev/` (not shipped): `tests/test_pipeline_offline.py` tests the whole loop without an API key;
   `tools/visual_regression.py` and `tests/reference/` show which figures a renderer change affected;
-  `tools/make_schema*.py` regenerate the format schemas; `tasks/`, `tasks3d/`: task texts for testing.
+  `tools/make_schema*.py` regenerate the format schemas; `tasks/`, `tasks3d/`: task texts for testing;
+  `example_output/`: the approved examples' figures; `benchmark/tasks.json`: benchmark tasks.
 
 ## Graphics guide coverage
 

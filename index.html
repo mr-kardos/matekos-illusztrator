@@ -6,10 +6,16 @@
   <title>Matekos Illusztrátor</title>
 </head>
 <body>
-  <!-- First run: install the private Python environment, then sign up / enter a key -->
+  <!-- The look of Manim AI (src/style.css, src/icons.js: <i data-ico="name"></i> becomes an SVG,
+       headings in the Bonum serif), with the earlier web page's illustrator elements in the stage. -->
+
+  <!-- First run: install the environment, then sign up / enter a key -->
   <section id="setup" class="setup" hidden>
-    <div class="card">
-      <div class="setup-title">Matekos Illusztrátor</div>
+    <div class="setup-card">
+      <div class="setup-brand">
+        <img class="logo-lg" id="setupLogo" alt="" />
+        <h1 class="serif">Matekos Illusztrátor</h1>
+      </div>
       <div id="setupInstall">
         <p class="lead" id="setupLead">Az első indításkor letöltöm, ami a működéshez kell: egy saját Python-környezetet és a rajzolómotort. Néhány perc, és csak egyszer kell.</p>
         <ol class="steps">
@@ -17,93 +23,213 @@
           <li data-step="packages"><span class="dot"></span><div><b>Rajzolómotor</b><small>a feladatmegoldás, az ellenőrzés és a rajzolás</small></div></li>
           <li data-step="test"><span class="dot"></span><div><b>Ellenőrzés</b><small>egy mintaábra elkészítése</small></div></li>
         </ol>
-        <div class="progress" id="setupProgress" hidden><div class="pbar"><i></i></div><span id="setupPct">0%</span></div>
+        <div class="setup-progress" id="setupProgress" hidden>
+          <div class="pbar" role="progressbar" aria-label="Telepítés" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <span id="setupPct">0%</span>
+        </div>
         <p class="status" id="setupStatus"></p>
-        <div class="row end"><button class="btn primary" id="btnInstall">Telepítés indítása</button></div>
+        <div class="row">
+          <button class="primary" id="btnInstall"><i data-ico="download"></i><span>Telepítés indítása</span></button>
+        </div>
         <details class="log"><summary>Részletek</summary><pre id="setupLog"></pre></details>
       </div>
 
       <div id="setupKey" hidden>
         <div id="signupForm">
           <p class="lead">Utolsó lépés: add meg a neved és a csoportkódot, amit attól kaptál, akitől az alkalmazást. A hozzáférésed automatikusan elkészül.</p>
-          <label class="field"><span>Teljes név</span><input id="signupName" placeholder="pl. Kiss Anna" autocomplete="name" spellcheck="false" maxlength="60" /></label>
-          <label class="field"><span>Csoportkód</span><input id="signupGroup" autocomplete="off" spellcheck="false" maxlength="60" /></label>
+          <label class="field">
+            <span>Teljes név</span>
+            <input id="signupName" placeholder="pl. Kiss Anna" autocomplete="name" spellcheck="false" maxlength="60" />
+          </label>
+          <label class="field">
+            <span>Csoportkód</span>
+            <input id="signupGroup" autocomplete="off" spellcheck="false" maxlength="60" />
+          </label>
           <p class="status" id="signupStatus"></p>
-          <div class="row end"><button class="btn primary" id="btnSignup">Belépés</button></div>
+          <div class="row"><button class="primary" id="btnSignup"><i data-ico="check"></i><span>Belépés</span></button></div>
           <p class="hint"><a href="#" id="linkHaveKey">Van már meghívókódom vagy saját API-kulcsom</a></p>
         </div>
         <div id="keyForm" hidden>
           <p class="lead">Utolsó lépés: a meghívókódod vagy a saját Anthropic API-kulcsod. A gép jelszókezelőjében tárolom, máshová nem kerül.</p>
-          <label class="field"><span>Meghívókód vagy API-kulcs</span><input type="password" id="keyInput" placeholder="mi_… vagy sk-ant-…" autocomplete="off" spellcheck="false" /></label>
+          <label class="field">
+            <span>Meghívókód vagy API-kulcs</span>
+            <div class="input-with-btn">
+              <input type="password" id="keyInput" placeholder="mi_… vagy sk-ant-…" autocomplete="off" spellcheck="false" />
+              <button type="button" class="ghost icon-btn" id="btnKeyToggle1" title="Megjelenítés / elrejtés" aria-label="Megjelenítés"><i data-ico="eye"></i></button>
+            </div>
+          </label>
           <p class="hint">Saját kulcsot a <a href="#" data-link="https://console.anthropic.com/settings/keys">console.anthropic.com</a> oldalon hozhatsz létre.</p>
           <p class="status" id="keyStatus"></p>
-          <div class="row end"><button class="btn primary" id="btnSaveKey">Mentés</button></div>
+          <div class="row"><button class="primary" id="btnSaveKey"><i data-ico="check"></i><span>Kulcs mentése</span></button></div>
           <p class="hint" id="backToSignup"><a href="#" id="linkSignup">Vissza a regisztrációhoz</a></p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- The app: a sidebar with the history, the main column with the header band and the current page -->
-  <section id="app" class="app" hidden>
-    <aside id="sidebar">
-      <button class="btn primary wide" id="btnNewFigure" data-icon="add">Új ábra</button>
-      <div class="side-head">Korábbi ábráim</div>
-      <div id="history" class="history"></div>
-      <div class="side-foot">
-        <button class="btn wide" id="btnBench" data-icon="analytics" hidden>Benchmark</button>
-        <button class="btn wide" id="btnLibrary" data-icon="photo_library">Könyvtár</button>
-        <button class="btn wide" id="btnSettings" data-icon="tune">Beállítások</button>
-        <div class="side-ver" id="ver"></div>
+  <!-- Main window, as Manim AI: rail (the figures) · stage (start screen, or preview + dock) · assistant -->
+  <main id="app" class="app" hidden>
+    <nav class="rail" aria-label="Ábrák">
+      <div class="rail-head">
+        <img class="logo" id="logo" alt="" />
+        <span class="serif brand">Matekos Illusztrátor</span>
+        <span class="ver" id="ver"></span>
       </div>
-    </aside>
+      <div class="rail-actions">
+        <button class="new" id="btnNew"><i data-ico="plus"></i><span>Új ábra</span></button>
+        <div class="rail-search">
+          <i data-ico="search" class="ico-sm"></i>
+          <input type="search" id="search" placeholder="Ábrák keresése…" spellcheck="false" aria-label="Ábrák keresése" />
+        </div>
+      </div>
+      <ul class="projects" id="projects"></ul>
+      <div class="rail-foot">
+        <div class="update" id="update" hidden></div>
+        <div class="rail-foot-btns">
+          <button class="ghost small" id="btnLibrary"><i data-ico="gallery"></i><span>Könyvtár</span></button>
+          <button class="ghost icon-btn" id="btnSettings" title="Beállítások" aria-label="Beállítások"><i data-ico="settings"></i></button>
+        </div>
+      </div>
+    </nav>
 
-    <main id="main">
-      <div class="update" id="update" hidden></div>
-      <div class="block">
-        <header class="topband">
-          <div class="deco" id="deco"></div>
-          <div class="mi-title">Matekos Illusztrátor</div>
+    <section class="stage">
+      <header class="stage-head">
+        <div class="stage-title-wrap">
+          <span class="title serif" id="title">Új ábra</span>
+          <span class="meta" id="projMeta" hidden></span>
+        </div>
+        <nav class="stepper" id="stepper" aria-label="Munkafolyamat">
+          <button type="button" class="step-pill" data-step="task"><i data-ico="fileText"></i><span>1. Feladat</span></button>
+          <span class="step-arrow"></span>
+          <button type="button" class="step-pill" data-step="generate"><i data-ico="sparkles"></i><span>2. Generálás</span></button>
+          <span class="step-arrow"></span>
+          <button type="button" class="step-pill" data-step="edit"><i data-ico="sliders"></i><span>3. Szerkesztés</span></button>
+          <span class="step-arrow"></span>
+          <button type="button" class="step-pill" data-step="export"><i data-ico="download"></i><span>4. Export</span></button>
+        </nav>
+        <div class="stage-head-tools">
+          <button type="button" class="ghost icon-btn" id="btnFigFolder" title="Az ábra mappájának megnyitása" aria-label="Az ábra mappája" hidden><i data-ico="folder"></i></button>
           <div class="credit">
             <div class="credit-text"><div class="num" id="creditNum">–</div><div class="lbl" id="creditLbl">elérhető kreditek</div></div>
             <div class="popover-wrap">
-              <button class="btn qbtn" id="btnCreditHelp" title="Mit jelent ez a szám?">?</button>
+              <button class="ghost icon-btn" id="btnCreditHelp" title="Mit jelent ez a szám?" aria-label="Mit jelent ez a szám?">?</button>
               <div class="popover" id="creditPop" hidden></div>
             </div>
           </div>
-        </header>
-        <div id="page"></div>
+        </div>
+      </header>
+
+      <!-- Start screen (new figure) and the library -->
+      <div class="starter" id="starter"></div>
+
+      <!-- A figure: preview (top) + dock (bottom) -->
+      <div class="workspace" id="workspace" hidden>
+        <div class="preview-area" id="previewArea">
+          <div class="screen-wrap"><div class="screen" id="screen"></div></div>
+          <div class="versions" id="versions">
+            <span class="label"><i data-ico="history" class="ico-sm"></i><span>Változatok</span></span>
+            <div class="chips" id="chips"></div>
+            <button class="ghost small" id="btnRevert" hidden><i data-ico="reset"></i><span>Visszatérés ehhez</span></button>
+            <span class="meta" id="verCost"></span>
+          </div>
+        </div>
+        <div class="h-splitter" id="splitStage" role="separator" aria-orientation="horizontal" aria-label="Előnézet és eszközök aránya" title="Húzd az előnézet méretezéséhez (dupla kattintás: alapméret)"></div>
+        <section class="dock" id="dock">
+          <nav class="dock-tabs" id="dockTabs" role="tablist" aria-label="Eszközök">
+            <button type="button" class="dock-tab" data-dock="task" role="tab"><i data-ico="fileText"></i><span>Feladat</span></button>
+            <button type="button" class="dock-tab" data-dock="editor" role="tab"><i data-ico="sliders"></i><span>Kézi szerkesztő</span><span class="badge" id="edBadge" hidden>0</span></button>
+            <button type="button" class="dock-tab" data-dock="solution" role="tab"><i data-ico="sigma"></i><span>Megoldás</span></button>
+            <button type="button" class="dock-tab" data-dock="checks" role="tab"><i data-ico="check"></i><span>Ellenőrzés</span></button>
+            <button type="button" class="dock-tab" data-dock="export" role="tab"><i data-ico="download"></i><span>Export</span></button>
+            <button type="button" class="dock-tab" data-dock="log" role="tab"><i data-ico="terminal"></i><span>Napló</span><i class="dot err" id="logDot" hidden></i></button>
+            <span class="dock-free" title="A kézi szerkesztés, a változatok és az export a gépeden fut, nem hívja a Claude API-t.">
+              <i data-ico="check" class="ico-xs"></i><span>API-költség nélkül</span>
+            </span>
+          </nav>
+          <div class="dock-body"><div class="dock-panel" id="dockPanel"></div></div>
+        </section>
+        <div class="pending" id="pending" hidden>
+          <span class="pending-badge" id="edCount"></span>
+          <small>kézi szerkesztés: a gépeden rajzolódik újra, API-költség nélkül</small>
+          <button type="button" class="ghost small" id="edDiscard"><i data-ico="x"></i><span>Elvetés</span></button>
+          <button type="button" class="primary small" id="edApply"><i data-ico="check"></i><span>Csere (free)</span></button>
+        </div>
       </div>
-    </main>
-  </section>
+    </section>
+
+    <div class="splitter left" id="splitLeft" role="separator" aria-orientation="vertical" aria-label="Bal oldali sáv szélessége" title="Húzd a szélesség állításához (dupla kattintás: alapméret)"></div>
+    <div class="splitter right" id="splitRight" role="separator" aria-orientation="vertical" aria-label="Jobb oldali sáv szélessége" title="Húzd a szélesség állításához (dupla kattintás: alapméret)"></div>
+
+    <!-- Right: the assistant (new figures from a task, modifications of the open one) -->
+    <aside class="chat" aria-label="Asszisztens">
+      <header class="chat-head">
+        <span class="chat-title"><i data-ico="sparkles"></i><span>Asszisztens</span></span>
+      </header>
+      <div class="messages" id="messages"></div>
+      <div class="quick-chips" id="quickChips"></div>
+      <form class="composer" id="composer">
+        <div class="composer-mode" id="composerMode"></div>
+        <textarea id="input" rows="3" placeholder="Írj üzenetet…"></textarea>
+        <div class="composer-row">
+          <select class="model-select" id="modelQuick" aria-label="Claude modell" title="AI modell választása">
+            <option value="claude-sonnet-5-5">Sonnet 5.5</option>
+            <option value="claude-opus-5-5">Opus 5.5</option>
+          </select>
+          <span class="composer-hint">Enter: küldés</span>
+          <button type="button" class="stop" id="btnStop" hidden><i data-ico="stopCircle"></i><span>Leállítás</span></button>
+          <button type="submit" class="primary" id="btnSend"><i data-ico="send"></i><span>Küldés</span></button>
+        </div>
+      </form>
+    </aside>
+  </main>
 
   <!-- Teljes képernyő -->
-  <dialog id="fullscreen" class="modal large">
-    <div class="modal-head"><h3>Teljes képernyő</h3><button class="btn ghost x" data-close>✕</button></div>
-    <img id="fsImg" alt="ábra" />
-    <div class="row"><button class="btn primary" id="fsSvg" data-icon="download">Letöltés SVG-ként (nyomtatáshoz)</button></div>
+  <dialog id="fullscreen" class="wide">
+    <div class="settings">
+      <div class="dialog-head">
+        <h2 class="serif">Teljes képernyő</h2>
+        <button type="button" class="ghost icon-btn" data-close aria-label="Bezárás"><i data-ico="x"></i></button>
+      </div>
+      <div class="paper"><img id="fsImg" alt="ábra" /></div>
+      <div class="row end"><button class="primary" id="fsSvg"><i data-ico="download"></i><span>Letöltés SVG-ként (nyomtatáshoz)</span></button></div>
+    </div>
   </dialog>
 
-  <dialog id="settings" class="modal">
-    <div class="modal-head"><h3>Beállítások</h3><button class="btn ghost x" data-close>✕</button></div>
-    <label class="field"><span>Modell</span>
-      <select id="modelSelect">
-        <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gyors, a legtöbb feladathoz elég</option>
-        <option value="claude-opus-5-5">Claude Opus 5.5 – nehezebb feladatokhoz, drágább</option>
-      </select>
-    </label>
-    <label class="field"><span>Meghívókód vagy API-kulcs</span><input type="password" id="keyInput2" placeholder="Új kód vagy kulcs (a mostani megmarad, ha üresen hagyod)" autocomplete="off" spellcheck="false" /></label>
-    <label class="check"><input type="checkbox" id="benchToggle" /> Benchmark oldal megjelenítése (az ábrák minőségének mérése)</label>
-    <div class="field"><span>Az ábrák helye</span>
-      <div class="row"><code id="figDir" class="path"></code><button class="btn" id="btnOpenDir" data-icon="folder">Megnyitás</button></div>
-    </div>
-    <p class="status" id="settingsStatus"></p>
-    <div class="row">
-      <button class="btn" id="btnRepair">Környezet újratelepítése</button>
-      <span class="spacer"></span>
-      <button class="btn" data-close>Mégse</button>
-      <button class="btn primary" id="btnSettingsSave">Mentés</button>
-    </div>
+  <!-- Settings -->
+  <dialog id="settings">
+    <form method="dialog" class="settings">
+      <div class="dialog-head">
+        <h2 class="serif">Beállítások</h2>
+        <button type="button" class="ghost icon-btn" data-close aria-label="Bezárás"><i data-ico="x"></i></button>
+      </div>
+      <label class="field">
+        <span>Modell</span>
+        <select id="modelSelect">
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gyors, a legtöbb feladathoz elég</option>
+          <option value="claude-opus-5-5">Claude Opus 5.5 – nehezebb feladatokhoz, lassabb és drágább</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Meghívókód vagy API-kulcs</span>
+        <div class="input-with-btn">
+          <input type="password" id="keyInput2" placeholder="Új kód vagy kulcs (a mostani megmarad, ha üresen hagyod)" autocomplete="off" spellcheck="false" />
+          <button type="button" class="ghost icon-btn" id="btnKeyToggle2" title="Megjelenítés / elrejtés" aria-label="Megjelenítés"><i data-ico="eye"></i></button>
+        </div>
+      </label>
+      <p class="status" id="settingsStatus"></p>
+      <div class="field">
+        <span>Az ábrák helye</span>
+        <div class="row"><code id="figDir"></code><button type="button" class="ghost small" id="btnOpenDir"><i data-ico="folder"></i><span>Megnyitás</span></button></div>
+      </div>
+      <div class="field">
+        <span>Python-környezet</span>
+        <div class="row"><code id="envDir"></code><button type="button" class="ghost small" id="btnRepair"><i data-ico="refresh"></i><span>Újratelepítés</span></button></div>
+      </div>
+      <div class="row end">
+        <button type="button" class="ghost" data-close>Mégse</button>
+        <button type="submit" class="primary" id="btnSettingsSave"><i data-ico="check"></i><span>Mentés</span></button>
+      </div>
+    </form>
   </dialog>
 
   <div class="toast" id="toast" hidden></div>

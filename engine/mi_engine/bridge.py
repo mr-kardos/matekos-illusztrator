@@ -2,11 +2,11 @@
 
 The Tauri app spawns `python -m mi_engine.bridge` and talks over stdin/stdout, one JSON object per line
 in each direction. Every command carries an "id"; its answer is a "reply" with the same id. Commands run
-on worker threads, so the window stays responsive; at most one model job (figure, modification,
-benchmark) runs at a time.
+on worker threads, so the window stays responsive; at most one model job (figure or modification)
+runs at a time.
 
 Commands (stdin), all {"id": n, "cmd": ..., ...}:
-  info                                     paths, model, categories, scoring criteria
+  info                                     paths, model, categories
   list                                     every figure, newest first (history, library)
   spent                                    costs of the figures on this computer
   thread        folder                     one figure: task, versions, checks, or why none was made
@@ -15,12 +15,11 @@ Commands (stdin), all {"id": n, "cmd": ..., ...}:
   edit          folder, request            a modification (model job)
   editor        folder                     the manual editor's tables
   manual        folder, background, edited a manual edit (no model)
-  score         folder, criteria, comment
+  restore       folder, version            an earlier version becomes the current one (as a new version)
+  ideas                                    a few example tasks per category (start screen)
   export        folder, rel, dest          copy a file (PNG, SVG) to where the user chose
   bug_report    folder, dest               the folder as a zip
   delete        folder
-  bench_info / bench_image folder / bench_reference task / bench_run name (model job)
-  bench_export  run, dest / bench_delete runs
   set_model     model
 
 Events (stdout):
@@ -28,7 +27,7 @@ Events (stdout):
   {"type": "reply", "id": n, "ok": true, "data": ...}
   {"type": "reply", "id": n, "ok": false, "error": "...", "user": bool}   user: Hungarian text for the window
   {"type": "progress", "id": n, "line": "..."}                            a pipeline log line
-  {"type": "progress", "id": n, "frac": 0.4, "text": "..."}               benchmark progress
+  {"type": "progress", "id": n, "folder": "..."}                          a new figure's folder, at once
   {"type": "busy", "busy": bool}                                          a model job started / ended
 
 The API key comes from ANTHROPIC_API_KEY (own key or invite code) and, for invite codes,
@@ -92,9 +91,11 @@ class Bridge:
             return L.image_b64(a("folder"), a("rel") or "abra.png")
         if cmd == "generate":
             def run():
+                folder = a("folder") or L.new_folder()
+                emit({"type": "progress", "id": rid, "folder": folder})
                 folder, res = L.make_figure(a("task") or "", a("solution") or "", a("mode") or "geometry",
                                             a("background") or "white", a("colors") or "color", log,
-                                            folder=a("folder"))
+                                            folder=folder)
                 return {"folder": folder, "ok": res.ok, "cost_usd": res.cost_usd}
             return self._job(run)
         if cmd == "edit":
@@ -103,27 +104,16 @@ class Bridge:
             return L.editor_tables(a("folder"))
         if cmd == "manual":
             return L.apply_manual(a("folder"), a("background") or "white", a("edited") or {})
-        if cmd == "score":
-            return L.save_score(a("folder"), a("criteria") or {}, a("comment") or "")
+        if cmd == "restore":
+            return L.restore_version(a("folder"), a("version"))
+        if cmd == "ideas":
+            return L.ideas()
         if cmd == "export":
             return L.export_file(a("folder"), a("rel"), a("dest"))
         if cmd == "bug_report":
             return L.bug_report(a("folder"), a("dest"))
         if cmd == "delete":
             return L.delete_figure(a("folder"))
-        if cmd == "bench_info":
-            return L.bench_info()
-        if cmd == "bench_image":
-            return L.bench_image(a("folder"))
-        if cmd == "bench_reference":
-            return L.bench_reference_b64(a("task"))
-        if cmd == "bench_run":
-            return self._job(lambda: L.bench_run(a("name"), lambda frac, text: emit(
-                {"type": "progress", "id": rid, "frac": frac, "text": text})))
-        if cmd == "bench_export":
-            return L.bench_export(a("run"), a("dest"))
-        if cmd == "bench_delete":
-            return L.bench_delete(a("runs") or [])
         if cmd == "set_model":
             os.environ["APP_ENGINE_MODEL"] = str(a("model") or "")
             return {"model": L.config()["model"]}

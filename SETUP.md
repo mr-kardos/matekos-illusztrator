@@ -21,12 +21,30 @@ Beállítások → „Környezet újratelepítése” repairs a broken installat
 
 ## Using it
 
-Choose the category at the top, paste the task text (and, if you like, your own solution under
-„Adj hozzá saját megoldásmenetet itt!”: the figure then uses your notation and follows your method),
-choose the background and colour mode, and click **Generál!**. After about half a minute to two
-minutes the figure appears with its actions, the worked solution, and (folded) the checks.
-Every figure is kept on the computer under `Documents/Matekos Illusztrátor/abrak/` and listed in the
-sidebar under „Korábbi ábráim”; **Könyvtár** shows them all as a gallery.
+The window has three columns, as Manim AI: the figures on the left, the figure in the middle, the
+assistant on the right.
+
+**A new figure:** choose the category at the top, paste the task text (and, if you like, your own solution
+under „Adj hozzá saját megoldásmenetet itt!”: the figure then uses your notation and follows your method),
+choose the background and colour mode, and click **Generál!** (or paste the task into the assistant and
+press Enter). The example tasks on the right fill the task card with one click. After about half a minute
+to two minutes the figure appears; the assistant shows the steps meanwhile.
+
+**A figure:** the preview is on top (click it for full screen); under it the **Változatok** chips: every
+change is a new version, the current one is yellow; click an earlier one to look at it, and
+„Visszatérés ehhez” makes it current again (as a new version, nothing is lost). The divider can be dragged.
+Below, the tabs: **Feladat** (the task, your solution), **Kézi szerkesztő** (free, see below), **Megoldás**,
+**Ellenőrzés** (the checked values), **Export** (PNG, SVG, full screen, the folder) and **Napló** (every
+attempt, the bug report zip). Every figure is kept under `Documents/Matekos Illusztrátor/abrak/`; the list
+on the left can be searched, figures can be pinned, copied into a new figure or deleted; **Könyvtár** at
+the bottom shows them all as a gallery.
+
+**The assistant:** with a figure open, a message is a modification request, e.g. "az AB szakasz legyen
+kék", "a C-nél lévő szög neve legyen γ", "ne legyen kitöltés" (the chips above the box are common ones).
+The model only edits the existing figure (small prompt, short answer, low effort), so a modification costs
+about 1–3 cents instead of a new figure's 5–10. The result is checked like any figure; if the change cannot
+be made correctly, the figure stays as it was and the assistant says why. The assistant also shows the
+figure's whole story: the task, every version and what it cost.
 
 **Categories:** **Síkgeometria** (plane and coordinate geometry, vectors, transformations),
 **Térgeometria** (solids in the textbook's frontális axonometria, hidden edges dashed: prisms, pyramids,
@@ -53,15 +71,8 @@ Functions of two variables (surfaces) are never drawn.
 answers), `Utasítás: koordináta-geometriával oldd meg`, `Utasítás: a keresett szakasz legyen kék`. They
 override the usual conventions, but the mathematics is still checked.
 
-**Under each figure:** **Letöltés** saves the PNG, **Teljes képernyő** shows the whole figure and saves
-the SVG (lossless, for print). **Módosítás kérése**: e.g. "az AB szakasz legyen kék", "a C-nél lévő szög
-neve legyen γ", "ne legyen kitöltés". The model only edits the existing figure (small prompt, short
-answer, low effort), so a modification costs about 1–3 cents instead of a new figure's 5–10. The result
-is checked like any figure; if the change cannot be made correctly, the previous figure stays. Every
-change is a new version; earlier versions stay in the thread.
-
-**Kézi szerkesztés (free):** everything the figure consists of, hidden parts included, in tables, each
-offering only its own options:
+**Kézi szerkesztő (free):** everything the figure consists of, hidden parts included, in tables (one tab
+each), each offering only its own options:
 - **Pontok** (points, a solid's vertices): Megjelenés pöttyel / pötty nélkül. To hide a point
   completely: no dot, and clear its label.
 - **Vonalak** (segments, lines, polygon sides, solid edges, circles, graphs, angle marks): Megjelenés
@@ -71,30 +82,19 @@ offering only its own options:
 - Function figures also get **Határvonalak** and **Tengelypontok**, set figures get **Halmazábra**.
 
 Every table also has Szín, Felirat (Greek letters typed directly, words with spaces shown as upright
-text) and Felirat színe. Below the tables: the background and **Csere (free)**, which redraws the figure
-from its saved description: no model call, no credits; the result is a new version. Positions never
-move. Larger changes: Módosítás kérése.
+text) and Felirat színe. Changed cells turn yellow and are collected in the bar at the bottom; next to the
+tabs is the background. **Csere (free)** redraws the figure from its saved description: no model call, no
+credits; the result is a new version. Positions never move. Larger changes: ask the assistant.
 
-**When no figure is made**, the app says why (the task is not a figure task, its data contradict each
-other, the service was busy, …). „Mi volt a hiba?” lists what each attempt got wrong, and
-„Hibajelentés mentése” saves the whole run as a zip to send on. A wrong figure is never delivered as a
+**When no figure is made**, the preview says why (the task is not a figure task, its data contradict each
+other, the service was busy, …); if the task belongs to another category, one click runs it there. The
+**Napló** tab lists what each attempt got wrong, and „Hibajelentés mentése” saves the whole run as a zip
+to send on. A wrong figure is never delivered as a
 correct one.
 
-**Credits (top right):** with a group code / invite code, what is left of your daily budget on the shared
+**Credits (top right of the middle column):** with a group code / invite code, what is left of your daily budget on the shared
 account; with your own key, what the figures made on this computer cost this month (list prices; the
 exact balance is on the Console's Billing page).
-
-**Scoring and the benchmark:** under the first version of every figure there is a short scoring panel:
-five criteria (all needed elements present, nothing superfluous, colouring, label placement, angle arcs
-and marks), each Rossz / Elfogadható / Jó (0–2 points), plus a comment. Beállítások → „Benchmark oldal
-megjelenítése” adds the **Benchmark** page to the sidebar:
-- **Futtatás**: makes a figure for every task in `benchmark/tasks.json` (with the estimated cost);
-  started again with the same name it skips the tasks already done.
-- **Értékelés**: a run's figures with their scoring panels, the approved reference figure where one
-  exists, and optionally a second run's figure for the same task, side by side; „Futtatás exportálása”
-  saves a zip with every figure, spec, run log and score, plus scores.csv.
-- **Összesítés**: per run, the average of every criterion and the total percentage. A change to the
-  rules, examples or renderer helps if the next run's total is higher.
 
 **Figure size (style.json → canvas):** drawn for a 6 cm wide print (at most 5.5 cm tall) at 600 dpi,
 with 5% padding; all line widths, text sizes, dots and arrows are relative to that width. Where labels
