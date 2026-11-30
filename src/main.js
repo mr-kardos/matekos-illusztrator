@@ -764,7 +764,7 @@ async function renderEditor(panel) {
     let d;
     try { d = await call('editor', { folder }); } catch (e) { panel.innerHTML = `<div class="dock-pad">${note('error', esc(e.message))}</div>`; return; }
     if (state.view !== folder || state.dock !== 'editor') return;
-    state.ed = { folder, sig, data: d, edits: {}, moves: {}, order: null, bg: d.background,
+    state.ed = { folder, sig, data: d, edits: {}, moves: {}, order: null, texts: structuredClone(d.texts || []), bg: d.background,
       tab: d.canvas && !d.canvas.error ? 'elemek' : d.tables[0]?.kind, canvas: d.canvas, past: [], future: [], seq: 0 };
   }
   const ed = state.ed, d = ed.data;
@@ -957,6 +957,24 @@ function paintCanvas() {
     },
     moved: key => key in ed.moves,
     layer: (key, how) => setOrder(ed, reorder(curOrder(ed), key, how, ed.canvas.hits.items)),
+    text: id => ed.texts.find(t => t.id === id) || null,
+    addText: () => addText(ed),
+    setText: (id, patch, typing) => {
+      const t = ed.texts.find(x => x.id === id);
+      if (!t || Object.entries(patch).every(([k, v]) => t[k] === v)) return;
+      const key = `text:${id}|${Object.keys(patch).join()}`;
+      if (!typing || ed.typingFrom !== key) remember(ed);
+      ed.typingFrom = typing ? key : null;
+      Object.assign(t, patch);
+      edChanged(ed, typing);
+    },
+    deleteText: id => {
+      remember(ed);
+      ed.texts = ed.texts.filter(t => t.id !== id);
+      delete ed.moves[`text:${id}`];
+      wys?.select(null);
+      edChanged(ed);
+    },
     onSelect: sel => $$('#layerList li').forEach(li => li.classList.toggle('on', sel?.type === 'item' && li.dataset.key === sel.key)),
     undo: () => stepHistory(ed, ed.past, ed.future),
     redo: () => stepHistory(ed, ed.future, ed.past),
@@ -964,6 +982,19 @@ function paintCanvas() {
   wys.ed = ed;
   wys.setCanvas(ed.canvas);
 }
+
+/** Új felirat: a new free text in the middle of the figure, selected with its text box ready for typing. */
+function addText(ed) {
+  const h = ed.canvas.hits;
+  const at = [(h.box[0] + h.box[1]) / 2, (h.box[2] + h.box[3]) / 2 / h.ysc];
+  const id = 't' + Date.now().toString(36);
+  remember(ed);
+  ed.texts.push({ id, text: 'Szöveg', at, color: 'black' });
+  ed.selectAfterDraft = `text:${id}`;
+  edChanged(ed);
+}
+
+const textsChanged = ed => JSON.stringify(ed.texts) !== JSON.stringify(ed.data.texts || []);
 
 /** One cell edited (pop-up or table); typing in a text box is one undo step until the box is left. */
 function setCell(ed, k, col, value, typing) {
@@ -983,7 +1014,7 @@ function setCell(ed, k, col, value, typing) {
   edChanged(ed, typing);
 }
 
-function snapshot(ed) { return JSON.stringify({ edits: ed.edits, moves: ed.moves, order: ed.order, bg: ed.bg }); }
+function snapshot(ed) { return JSON.stringify({ edits: ed.edits, moves: ed.moves, order: ed.order, texts: ed.texts, bg: ed.bg }); }
 
 function remember(ed) {
   ed.past.push(snapshot(ed));
@@ -1010,7 +1041,8 @@ function edChanged(ed, typing = false) {
 
 async function drawDraft(ed) {
   const seq = ++ed.seq;
-  if (!Object.keys(ed.edits).length && !Object.keys(ed.moves).length && !ed.order && ed.bg === ed.data.background) {
+  if (!Object.keys(ed.edits).length && !Object.keys(ed.moves).length && !ed.order && !textsChanged(ed)
+      && ed.bg === ed.data.background) {
     ed.canvas = ed.data.canvas;                      // back to the start: nothing to draw
     if (wys) { wys.setCanvas(ed.canvas); wys.showError(null); }
     if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));
@@ -1018,11 +1050,17 @@ async function drawDraft(ed) {
   }
   wys?.busy(true);
   try {
-    const c = await call('draft', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves, order: ed.order });
+    const c = await call('draft', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves, order: ed.order,
+      texts: textsChanged(ed) ? ed.texts : null });
     if (seq !== ed.seq || state.ed !== ed) return;                 // a newer change is being drawn
     if (c.error) { wys?.showError(c.error); return; }
     ed.canvas = c;
     if (wys) { wys.setCanvas(c); wys.showError(null); }
+    if (ed.selectAfterDraft && wys) {                  // a new text: selected, ready to type
+      wys.select({ type: 'label', key: ed.selectAfterDraft, _k: null });
+      wys.focusText();
+      ed.selectAfterDraft = null;
+    }
     if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));   // order, hidden ones
   } catch (e) {
     if (seq === ed.seq) wys?.showError(e.message);
@@ -1034,7 +1072,7 @@ async function drawDraft(ed) {
 function pendingCount() {
   const ed = state.ed;
   if (!ed || ed.folder !== state.view) return 0;
-  return Object.keys(ed.edits).length + Object.keys(ed.moves || {}).length + (ed.order ? 1 : 0)
+  return Object.keys(ed.edits).length + Object.keys(ed.moves || {}).length + (ed.order ? 1 : 0) + (textsChanged(ed) ? 1 : 0)
     + (ed.bg !== ed.data.background ? 1 : 0);
 }
 
@@ -1051,7 +1089,8 @@ async function applyManual() {
   if (!ed) return;
   $('#edApply').disabled = true;
   try {
-    await call('manual', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves, order: ed.order });
+    await call('manual', { folder: ed.folder, background: ed.bg, edited: ed.edits, moves: ed.moves, order: ed.order,
+      texts: textsChanged(ed) ? ed.texts : null });
     dropWys();
     state.ed = null; state.viewK = null;
     await refreshRows();
@@ -1370,7 +1409,10 @@ $('#btnRevert').onclick = restoreVersion;
 $('#edApply').onclick = applyManual;
 $('#edDiscard').onclick = () => {
   const ed = state.ed;
-  if (ed) { remember(ed); ed.edits = {}; ed.moves = {}; ed.order = null; ed.bg = ed.data.background; edChanged(ed); wys?.select(null); }
+  if (ed) {
+    remember(ed); ed.edits = {}; ed.moves = {}; ed.order = null; ed.texts = structuredClone(ed.data.texts || []);
+    ed.bg = ed.data.background; edChanged(ed); wys?.select(null);
+  }
   renderDock();
 };
 $('#btnTaskMore').onclick = () => { state.taskOpen = !state.taskOpen; paintTaskbar(state.thread?.task || ''); };

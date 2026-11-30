@@ -14,8 +14,8 @@ Commands (stdin), all {"id": n, "cmd": ..., ...}:
   generate      task, solution, mode, background, colors, [folder]     a new figure (model job)
   edit          folder, request            a modification (model job)
   editor        folder                     the manual editor: tables, and the figure as SVG with its click map
-  draft         folder, background, edited, moves, order     the edits drawn live (SVG + click map), nothing saved
-  manual        folder, background, edited, moves, order     a manual edit (no model): a new version
+  draft         folder, background, edited, moves, order, texts     the edits drawn live (SVG + click map)
+  manual        folder, background, edited, moves, order, texts     a manual edit (no model): a new version
   restore       folder, version            an earlier version becomes the current one (as a new version)
   ideas                                    a few example tasks per category (start screen)
   export        folder, rel, dest          copy a file (PNG, SVG) to where the user chose
@@ -105,9 +105,10 @@ class Bridge:
             return L.editor_tables(a("folder"))
         if cmd == "manual":
             return L.apply_manual(a("folder"), a("background") or "white", a("edited") or {}, a("moves") or {},
-                                  a("order"))
+                                  a("order"), a("texts"))
         if cmd == "draft":
-            return L.draft(a("folder"), a("background") or "white", a("edited") or {}, a("moves") or {}, a("order"))
+            return L.draft(a("folder"), a("background") or "white", a("edited") or {}, a("moves") or {}, a("order"),
+                           a("texts"))
         if cmd == "restore":
             return L.restore_version(a("folder"), a("version"))
         if cmd == "ideas":

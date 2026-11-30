@@ -631,5 +631,42 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  editor on functions, number lines, Venn diagrams and solids: every row reachable, 3D label dragged")
 all_ok = all_ok and bool(ok)
 
+# 32. Új felirat: a free text is drawn where it was put (words as text, a $…$ formula in it), can be moved,
+#     is saved and named in the history; a model modification keeps it (the label places go)
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+edit_file = os.path.join(_home, "edit.json")
+try:
+    folder = "szoveg"
+    os.makedirs(os.path.join(lib2.results(), folder))
+    shutil.copy(os.path.join(ROOT, "examples", "06_hurnegyszog.json"),
+                os.path.join(lib2.results(), folder, "abra.spec.json"))
+    lib2.editor_tables(folder)
+    texts = [{"id": "t1", "text": "Thalész-kör: $AB$ átmérő", "at": [0, -2.5], "color": "blue"}]
+    dr = lib2.draft(folder, "white", {}, {"text:t1": [0.5, -3]}, None, texts)
+    drawn = next((h for h in dr["hits"]["labels"] if h["key"] == "text:t1"), None)
+    placed = drawn is not None and drawn["at"] == [0.5, -3.0] and drawn["_k"] is None
+    lib2.apply_manual(folder, "white", {}, {"text:t1": [0.5, -3]}, None, texts)
+    saved = lib2.read(folder, "abra.spec.json", as_json=True)
+    kept = saved["layout"]["texts"] == [dict(texts[0], at=[0.5, -3.0])] \
+        and "új szöveg" in lib2.read(folder, "edits.json", as_json=True)[-1]["request"]
+    with open(edit_file, "w", encoding="utf-8") as f:
+        json.dump({"edits": [{"op": "set", "target": "BD", "field": "role", "value": "highlight"}]}, f)
+    os.environ["MATH_ILLUSTRATOR_FAKE_SPEC"] = os.path.join(ROOT, "examples", "06_hurnegyszog.json")
+    os.environ["MATH_ILLUSTRATOR_FAKE_EDIT"] = edit_file
+    r = lib2.run_edit(folder, "a BD legyen piros", lambda m: None)
+    after = lib2.read(folder, "abra.spec.json", as_json=True)
+    survives = r["ok"] and after["layout"] == {"texts": saved["layout"]["texts"]} \
+        and any(o.get("id") == "BD" and o.get("role") == "highlight" for o in after["objects"])
+    ok = placed and kept and survives
+    if not ok:
+        print(dict(placed=placed, kept=kept, survives=survives, r=r))
+finally:
+    for v in ("APP_ENGINE_HOME", "MATH_ILLUSTRATOR_FAKE_SPEC", "MATH_ILLUSTRATOR_FAKE_EDIT"):
+        os.environ.pop(v, None)
+    shutil.rmtree(_home, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  Új felirat: free text drawn, moved, saved, kept through a model modification")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

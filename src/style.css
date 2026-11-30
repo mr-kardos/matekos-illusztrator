@@ -665,3 +665,8 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 .layers .eye .ico { width: 15px; height: 15px; }
 .wys-pop .wp-label .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
 .tab .ico { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+.wys-add { position: absolute; left: 8px; top: 8px; z-index: 3; padding: 4px 10px 4px 7px; font-size: 12px;
+  background: rgba(18, 21, 27, .85); border-color: var(--line-hi); color: var(--text); opacity: .75; }
+.screen:hover .wys-add { opacity: 1; }
+.wys-add .ico { width: 14px; height: 14px; }
+.wys-pop footer .danger { color: #ff8a8d; }

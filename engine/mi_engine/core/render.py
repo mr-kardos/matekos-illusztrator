@@ -130,7 +130,7 @@ def tex(label, style):
     inside as any other label (typed in the editor, e.g. "Terület: $T_1 = \\frac{a^2}{2}$")."""
     s = str(label)
     if "$" in s:
-        return "".join(tex(p, style) if i % 2 else _text_part(p) for i, p in enumerate(s.split("$")) if p)
+        return "".join(tex(p, style) if i % 2 else _text_part(p, style) for i, p in enumerate(s.split("$")) if p)
     # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
     s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign
@@ -165,11 +165,14 @@ def tex(label, style):
     return s
 
 
-def _text_part(s):
-    """Words of a mixed label (outside its $…$): upright letters, spaces kept, other characters as they are."""
-    s = re.sub(r"(?<![\\{A-Za-z])([A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű]+)", r"\\mathrm{\1}", s)
-    s = re.sub(r"(\d),(\d)", r"\1{,}\2", s)
-    return re.sub(r" ", r"\\ ", s)
+def _text_part(s, style=None):
+    """Words of a mixed label (outside its $…$) or of a free text: plain text (\\text keeps hyphens, colons and
+    spaces as typed); a TeX command in it (a Greek letter the editor wrote as {\\alpha}) stays a symbol."""
+    out = []
+    for i, piece in enumerate(re.split(r"(\{?\\[A-Za-z]+\}?)", s)):
+        if piece:
+            out.append((tex(piece, style) if style else piece) if i % 2 else r"\text{" + piece.replace("{", r"\{").replace("}", r"\}") + "}")
+    return "".join(out)
 
 
 _AUTO = {"=", "<", ">", ":"}                        # the formula engine spaces these itself, also in another font
@@ -317,7 +320,12 @@ class Renderer:
         # the editor: labels it placed by hand ({key: [x, y, ...]}, y before the function figures' y scale),
         # and what it can click on (shapes and labels, by key: an object's id, "<polygon>:side:AB",
         # "<circle>:disc")
-        self.pinned = dict(((getattr(sc, "layout", None) or {}).get("labels") or {}))
+        layout = getattr(sc, "layout", None) or {}
+        self.pinned = dict(layout.get("labels") or {})
+        # free texts placed in the editor (Új felirat): {"id", "text", "at": [x, y], "color"}, drawn as labels
+        self.texts = [t for t in (layout.get("texts") or []) if str(t.get("text", "")).strip() and t.get("at")]
+        for t in self.texts:
+            self.pinned.setdefault(f"text:{t['id']}", list(t["at"]))
         self.hits, self.label_hits, self.reserved = [], [], {}
         self.arts, self.order, self.layer_z = {}, [], {}     # each element's drawn artists; layer order
 
@@ -1514,6 +1522,13 @@ class Renderer:
 
     _gid, _gid_n = None, 0
 
+    def _text_label(self, t):
+        """A free text from the editor, at its place: words upright, $…$ formulas as in any label."""
+        text = str(t["text"])
+        shown = tex(text, self.st) if "$" in text else _text_part(text, self.st)
+        role = self.LABEL_ROLES.get(t.get("color"), "given")
+        self._choose([], shown, "text", 0, self.label_color(role), raw=True, owner=f"text:{t['id']}")
+
     def _tag(self, artist):
         """Give the label being drawn its id in the SVG (lbl<n>_<part>), so the editor can move it."""
         if self._gid:
@@ -2261,6 +2276,8 @@ class Renderer:
                 box = (np.array([float(p[0]), float(p[1]) * self.ysc]), float(p[2]) * self.k, float(p[3]) * self.k)
                 self.reserved[str(key)] = box
                 self.boxes.append(box)
+        for t in self.texts:
+            self.queue.append((7, self._text_label, (t,)))
         for _, fn, args in sorted(self.queue, key=lambda q: q[0]):
             fn(*args)
         unused = [id(b) for b in self.reserved.values()]      # a hand-placed label that is not drawn any more

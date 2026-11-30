@@ -300,6 +300,14 @@ def run_edit(folder, request, log):
                       log=log, field=field if field in FIELDS else "2d")
     write(folder, f"edit{version}.run.json", {"cost_usd": res.cost_usd, "request": request, "ok": res.ok,
                                               "attempts": res.attempts, "message": res.message})
+    texts = (spec.get("layout") or {}).get("texts")
+    if res.ok and texts:          # the teacher's own texts stay; the model never saw them
+        kept = dict(res.spec, layout={"texts": texts})
+        report = process_spec(kept, style_for((read(folder, "background.txt") or "white").strip(),
+                                              (read(folder, "colors.txt") or "color").strip()),
+                              os.path.join(out, NAME), human=True)
+        if report.get("rendered"):
+            write(folder, f"{NAME}.spec.json", kept)
     if res.ok:
         log_.append({"version": version, "request": request.strip(), "cost_usd": res.cost_usd,
                      "time": datetime.datetime.now().isoformat(timespec="seconds")})
@@ -489,6 +497,16 @@ def _spec_sig(spec):
     return hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
 
 
+def _texts_changed(before, after):
+    """The free texts' changes in words, for the version history."""
+    old = {t["id"]: t for t in before}
+    new = {t["id"]: t for t in after}
+    out = [f"új szöveg „{t['text']}”" for i, t in new.items() if i not in old]
+    out += [f"szöveg törölve: „{t['text']}”" for i, t in old.items() if i not in new]
+    out += [f"szöveg „{t['text']}”" for i, t in new.items() if i in old and t != old[i]]
+    return out
+
+
 def _hit_key(spec):
     """The editor's click map names elements by object id; the tables by row (_k: the object's index,
     with ":side:AB" or ":disc" for a polygon's side or a circle's disc)."""
@@ -542,13 +560,25 @@ def _draw_error(report):
     return "Az újrarajzolás nem sikerült. " + err[:300]
 
 
-def _moved(layout, moves, order=None):
+def _moved(layout, moves, order=None, texts=None):
     """The kept label places with the editor's moves: {key: [x, y]} a new place, {key: None} automatic;
-    order: the elements' layer order (keys, bottom first), None: unchanged."""
+    order: the elements' layer order (keys, bottom first), None: unchanged; texts: the free texts
+    ([{id, text, at, color}]), None: unchanged. A moved free text ("text:<id>") keeps its place in its own entry."""
     if order is not None:
         layout = dict(layout or {}, order=[str(k) for k in order])
+    if texts is not None:
+        layout = dict(layout or {}, texts=[{"id": str(t["id"]), "text": str(t.get("text", "")),
+                                            "at": [float(t["at"][0]), float(t["at"][1])],
+                                            "color": t.get("color") or "black"}
+                                           for t in texts if t.get("at")])
+    moves = dict(moves or {})
+    by_id = {f"text:{t['id']}": t for t in (layout or {}).get("texts") or []}
+    for key in [k for k in moves if k in by_id]:
+        at = moves.pop(key)
+        if at is not None:
+            by_id[key]["at"] = [float(at[0]), float(at[1])]
     labels = dict((layout or {}).get("labels") or {})
-    for key, at in (moves or {}).items():
+    for key, at in moves.items():
         if at is None:
             labels.pop(key, None)
         else:
@@ -605,7 +635,7 @@ def editor_tables(folder):
         })
     canvas.pop("layout", None)
     return {"tables": tables, "background": bg, "empty": not rows, "canvas": canvas,
-            "rows": {r["_k"]: r for r in rows}}
+            "rows": {r["_k"]: r for r in rows}, "texts": (spec.get("layout") or {}).get("texts") or []}
 
 
 def _edited(folder, edited):
@@ -623,37 +653,41 @@ def _edited(folder, edited):
     return new_spec, changes, saved
 
 
-def draft(folder, bg, edited, moves, order=None):
+def draft(folder, bg, edited, moves, order=None, texts=None):
     """The editor's live picture: the edits and label moves drawn as SVG, nothing saved (a fraction of a
     second, since every label keeps its place). {svg, hits} or {error} (e.g. a label that is no formula)."""
     if bg not in BACKGROUNDS:
         bg = "white"
     new_spec, _, saved = _edited(folder, edited)
     try:
-        out = _canvas(new_spec, bg, _moved(saved.get("layout"), moves, order))
+        out = _canvas(new_spec, bg, _moved(saved.get("layout"), moves, order, texts))
     except Exception as e:          # noqa: BLE001 - shown next to the label being typed, never a crash
         return {"error": f"{type(e).__name__}: {e}"[:300]}
     out.pop("layout", None)
     return out
 
 
-def apply_manual(folder, bg, edited, moves=None, order=None):
+def apply_manual(folder, bg, edited, moves=None, order=None, texts=None):
     """A teacher's free edit: background, the elements' display properties and the labels' places. The
     saved spec is drawn again (no model call, no credits); the result is a new version of the figure.
     edited: {_k: {column: value}} from the tables and the figure's pop-ups; moves: {label key: [x, y] or
-    None (automatic)} from dragging labels; order: the layer order (element keys, bottom first) or None.
+    None (automatic)} from dragging labels; order: the layer order (element keys, bottom first) or None;
+    texts: the free texts ([{id, text, at: [x, y], color}]) or None.
     Every label keeps its place from now on (spec["layout"])."""
     if bg not in BACKGROUNDS:
         bg = "white"
     out = _folder_path(folder)
     new_spec, changes, saved = _edited(folder, edited)
     if saved.get("layout"):
-        new_spec["layout"] = _moved(saved["layout"], moves, order)
+        before = (saved["layout"].get("texts") or [])
+        new_spec["layout"] = _moved(saved["layout"], moves, order, texts)
+        moves = {k: v for k, v in (moves or {}).items() if not str(k).startswith("text:")}
         placed = sum(1 for v in (moves or {}).values() if v is not None)
         freed = len(moves or {}) - placed
         changes = list(changes) + ([f"{placed} felirat áthelyezve"] if placed else []) \
             + ([f"{freed} felirat automatikus helyen"] if freed else []) \
-            + (["rétegsorrend"] if order is not None else [])
+            + (["rétegsorrend"] if order is not None else []) \
+            + _texts_changed(before, new_spec["layout"].get("texts") or [])
     old_bg = (read(folder, "background.txt") or "white").strip()
     log_ = read(folder, "edits.json", as_json=True) or []
     version = len(log_) + 2

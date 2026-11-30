@@ -72,8 +72,10 @@ projected parts with `_key`); labels with their SVG ids `lbl<n>_<part>`). Openin
 the live `draft` renders skip the label search (≈0.3 s instead of ≈5 s). A label with `$…$` is text with
 formulas (render.tex). Layers: render.py notes which artists each element drew (`_own`); the layout's
 `order` (element keys, bottom first) re-spaces their z values between 0.3 and 6.6, labels stay on top at 8.
-The dock's Elemek tab lists the layers (front on top: drag, eye, click to select). A model modification
-drops the layout (labels placed automatically again, default order).
+The dock's Elemek tab lists the layers (front on top: drag, eye, click to select). Új felirat (button over
+the figure, or T): free texts in the layout's `texts` ([{id, text, at, color}], key `text:<id>`), plain text
+with optional `$…$` formulas (render._text_part uses `	ext{}`). A model modification drops the layout
+(labels placed automatically again, default order) but keeps the free texts (library.run_edit redraws).
 
 ### Proxy contract (differences from the starter)
 

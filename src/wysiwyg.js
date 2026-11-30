@@ -25,6 +25,8 @@ const HIT_PX = 12;          // how far from a thin line a click still selects it
  *   layer(key, how)             the element one layer up / down or to the front / back ('forward', 'backward',
  *                               'front', 'back')
  *   onSelect(sel)               the selection changed (the Elemek list follows it)
+ *   text(id)                    a free text ({id, text, color}) or null;  addText();  setText(id, patch, typing);
+ *   deleteText(id)              the free texts (Új felirat), keyed "text:<id>" in the click map
  * }
  */
 
@@ -74,7 +76,9 @@ export class Wys {
     this.sel = null;                 // {type: 'item' | 'label', key, _k}
     this.alive = true;
     screen.innerHTML = '<div class="wys"><div class="wys-fig"></div><svg class="wys-hit" xmlns="http://www.w3.org/2000/svg"></svg></div>' +
-      '<div class="wys-busy" hidden><span class="spinner"></span></div>';
+      '<div class="wys-busy" hidden><span class="spinner"></span></div>' +
+      `<button type="button" class="wys-add small" title="Szöveg az ábrára, bárhová (T)">${icon('type')}<span>Új felirat</span></button>`;
+    screen.querySelector('.wys-add').onclick = () => ctx.addText();
     this.box = screen.querySelector('.wys');
     this.fig = screen.querySelector('.wys-fig');
     this.hit = screen.querySelector('.wys-hit');
@@ -109,12 +113,18 @@ export class Wys {
     this.hit.setAttribute('viewBox', `0 0 ${W} ${H}`);
     this.hit.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     this.buildHits();
-    if (this.sel && !this.find(this.sel)) {
+    if (this.sel && !this.find(this.sel) && !this.isText(this.sel)) {
       // a label that went back to its automatic place has a new box; an element hidden is gone
+      // (a free text being typed stays selected while it is empty, so not drawn)
       this.sel = null;
     }
     this.paintSelection();
     this.placePopover();
+  }
+
+  /** A free text that still exists (it may be empty for a moment, so not drawn). */
+  isText(sel) {
+    return sel?.type === 'label' && sel.key.startsWith('text:') && !!this.ctx.text(sel.key.slice(5));
   }
 
   find(sel) {
@@ -223,6 +233,12 @@ export class Wys {
       return;
     }
     if (e.key === 'Escape' && this.sel) { e.preventDefault(); this.select(null); return; }
+    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 't' || e.key === 'T')) {
+      e.preventDefault(); this.ctx.addText(); return;
+    }
+    if (!typing && this.isText(this.sel) && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault(); this.ctx.deleteText(this.sel.key.slice(5)); return;
+    }
     if (!typing && this.sel?.type === 'item' && (e.ctrlKey || e.metaKey) && LAYER_KEYS[e.code]) {
       e.preventDefault();         // Ctrl+] / Ctrl+PageUp: up a layer; with Shift: to the front (and [ / PageDown: down)
       const up = LAYER_KEYS[e.code] === 'forward';
@@ -297,6 +313,7 @@ export class Wys {
     const k = this.sel._k;
     const row = k != null ? ctx.rows[k] : null;
     const isLabel = this.sel.type === 'label';
+    if (this.isText(this.sel)) return this.buildTextPopover();
     let h = `<header><b>${esc(row ? row.Elem : this.sel.key)}</b><span>${isLabel ? 'felirat' : esc(KIND_NAME[row?.Típus] || '')}</span>
       <button type="button" class="ghost x" data-act="close" title="Bezárás (Esc)">×</button></header>`;
     const table = row && ctx.tables.find(t => t.kind === row.Típus);
@@ -354,18 +371,46 @@ export class Wys {
     this.placePopover();
   }
 
+  /** A free text's pop-up: its text, its colour, delete. */
+  buildTextPopover() {
+    const pop = this.pop, ctx = this.ctx, id = this.sel.key.slice(5), t = ctx.text(id);
+    const colours = [['black', 'fekete'], ['red', 'piros'], ['green', 'zöld'], ['blue', 'kék']];
+    pop.innerHTML = `<header><b>Szöveg</b><span>saját felirat</span>
+        <button type="button" class="ghost x" data-act="close" title="Bezárás (Esc)">×</button></header>
+      <div class="wp-row"><span class="wp-label">Szöveg</span>
+        <input type="text" data-text value="${esc(t.text)}" spellcheck="false" autocomplete="off" /></div>
+      <div class="wp-row"><span class="wp-label">Szín</span><div class="wp-opts swatches">${colours.map(([v, hu]) =>
+        `<button type="button" class="sw ${(t.color || 'black') === v ? 'on' : ''}" data-color="${v}" title="${hu}" style="--sw:${SWATCH[hu]}"></button>`).join('')}</div></div>
+      <p class="caption wp-help">Sima szöveg; képlet <code>$…$</code> között, pl. <code>Thalész-kör: $AB$ átmérő</code>.</p>
+      <p class="wp-err" hidden></p>
+      <footer><span class="caption">Húzd a helyére, vagy nyilakkal (Shift: nagyobb lépés).</span>
+        <button type="button" class="ghost small danger" data-act="delete">Szöveg törlése</button></footer>`;
+    pop.hidden = false;
+    pop.querySelector('[data-act="close"]').onclick = () => this.select(null);
+    pop.querySelector('[data-act="delete"]').onclick = () => ctx.deleteText(id);
+    const inp = pop.querySelector('input[data-text]');
+    inp.oninput = () => ctx.setText(id, { text: inp.value }, true);
+    inp.onchange = () => ctx.setText(id, { text: inp.value }, false);
+    inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); else if (e.key === 'Escape') { inp.blur(); this.select(null); } };
+    pop.querySelectorAll('[data-color]').forEach(b => b.onclick = () => {
+      ctx.setText(id, { color: b.dataset.color }, false);
+      pop.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x === b));
+    });
+    this.placePopover();
+  }
+
   /** After undo / redo: the same selection, its controls showing the restored values. */
   refreshPopover() { if (this.sel) this.buildPopover(); }
 
   focusText() {
-    const inp = this.pop.querySelector('input[data-col="Felirat"]');
+    const inp = this.pop.querySelector('input[data-text], input[data-col="Felirat"]');
     if (inp) { inp.focus(); inp.select(); }
   }
 
   showError(msg) {
     const p = this.pop.querySelector('.wp-err');
     if (p) { p.hidden = !msg; p.textContent = msg || ''; }
-    this.pop.querySelector('input[data-col="Felirat"]')?.classList.toggle('bad', !!msg);
+    this.pop.querySelector('input[data-text], input[data-col="Felirat"]')?.classList.toggle('bad', !!msg);
   }
 
   /** Beside the figure, so it covers nothing of it; if there is no room there, beside the selection;
