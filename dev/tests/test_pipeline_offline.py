@@ -600,5 +600,36 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  layers: default order, a fill brought to the front (drawn and clicked on top), saved")
 all_ok = all_ok and bool(ok)
 
+# 31. the editor on every kind of figure: a function figure's axis marks and domain lines, a number line's
+#     intervals, a Venn diagram's sets, universe and shading, a cube's vertices and edges are all on the
+#     click map under their table rows; their labels can be dragged (a cube's edge label here)
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    reach = {}
+    for name in ("examples/26_minimum_nyilt_intervallum.json", "examples/41_szamegyenes_unio.json",
+                 "examples/35_halmaz_harom_sport.json", "examples3d/01_kocka_testatlo.json"):
+        folder = os.path.basename(name)[:-5]
+        os.makedirs(os.path.join(lib2.results(), folder))
+        shutil.copy(os.path.join(ROOT, name), os.path.join(lib2.results(), folder, "abra.spec.json"))
+        ed = lib2.editor_tables(folder)
+        hits = ed["canvas"]["hits"]
+        on_map = {h["_k"] for h in hits["items"] + hits["labels"]}
+        reach[folder] = [r["Elem"] for k, r in ed["rows"].items() if k not in on_map]
+    cube = "01_kocka_testatlo"
+    ed = lib2.editor_tables(cube)
+    edge = next(h for h in ed["canvas"]["hits"]["labels"] if ":edge:" in h["key"])
+    dr = lib2.draft(cube, "white", {}, {edge["key"]: [edge["at"][0] + 0.4, edge["at"][1]]})
+    new = next(h for h in dr["hits"]["labels"] if h["key"] == edge["key"])
+    dragged = abs(new["c"][0] - edge["c"][0] - 0.4 / ed["canvas"]["hits"]["k"]) < 0.1 and new["_k"] == edge["_k"]
+    ok = not any(reach.values()) and dragged
+    if not ok:
+        print(dict(unreachable=reach, dragged=dragged))
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  editor on functions, number lines, Venn diagrams and solids: every row reachable, 3D label dragged")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

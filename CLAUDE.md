@@ -65,7 +65,9 @@ spec/report/run.json, edits.json, edit<k>.run.json, versions/v<k>/, attempts/). 
 sees them through the engine (images come as base64).
 
 Kézi szerkesztő on the figure: render.py writes `<name>.hits.json` next to every SVG (what is where, by
-object id; labels with their SVG ids `lbl<n>_<part>`). Opening the editor freezes every label where it is
+element key: an object id, or the table row's own name for a part, e.g. `<poly>:side:AB`, `<circle>:disc`,
+`axes:mark:x:2`, `<graph>:dline:3`, `<venn>:set:A`, `<solid>:vertex:A`, `<solid>:edge:AB` (solid.py tags its
+projected parts with `_key`); labels with their SVG ids `lbl<n>_<part>`). Opening the editor freezes every label where it is
 (`spec["layout"]`: canvas scale + label centres, editor-only, stripped before the model sees a spec), so
 the live `draft` renders skip the label search (≈0.3 s instead of ≈5 s). A label with `$…$` is text with
 formulas (render.tex). Layers: render.py notes which artists each element drew (`_own`); the layout's

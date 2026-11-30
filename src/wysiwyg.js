@@ -313,7 +313,7 @@ export class Wys {
           h += `<input type="text" data-col="${esc(c.key)}" value="${esc(val ?? '')}" spellcheck="false" autocomplete="off" />`;
         } else {
           const colour = c.key === 'Szín' || c.key === 'Felirat színe' || c.key === 'Jelölés színe';
-          const fills = row.Típus === 'terület' && c.key === 'Szín';
+          const fills = (row.Típus === 'terület' || row.Típus === 'halmaz') && c.key === 'Szín';   // fill colours
           h += `<div class="wp-opts ${colour ? 'swatches' : ''}">` + c.options.map(o => colour
             ? `<button type="button" class="sw ${o.value === val ? 'on' : ''}" data-col="${esc(c.key)}" data-val="${esc(o.value)}" title="${esc(o.value)}" style="--sw:${(fills ? FILL_SWATCH : SWATCH)[o.value] || '#888'}"></button>`
             : `<button type="button" class="opt ${o.value === val ? 'on' : ''}" data-col="${esc(c.key)}" data-val="${esc(o.value)}">${esc(o.label)}</button>`).join('') + '</div>';
@@ -321,7 +321,7 @@ export class Wys {
         h += '</div>';
       }
     }
-    if (!isLabel && ctx.layer) {
+    if (!isLabel && ctx.layer && (this.canvas.hits.order || []).includes(this.sel.key)) {   // axis marks: no layer
       const L = [['back', 'Leghátra', 'Ctrl+Shift+[  vagy  Ctrl+Shift+PageDown', '⤓'], ['backward', 'Hátrébb', 'Ctrl+[  vagy  Ctrl+PageDown', '↓'],
         ['forward', 'Előrébb', 'Ctrl+]  vagy  Ctrl+PageUp', '↑'], ['front', 'Legelőre', 'Ctrl+Shift+]  vagy  Ctrl+Shift+PageUp', '⤒']];
       h += `<div class="wp-row"><span class="wp-label">${icon('layers')}Réteg</span><div class="wp-opts">` +

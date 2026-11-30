@@ -823,9 +823,9 @@ function editorTabs(ed) {
   return `<button type="button" class="tab ${ed.tab === 'elemek' ? 'on' : ''}" data-edtab="elemek">${icon('layers')}Elemek${ed.order ? ' <span class="dot"></span>' : ''}</button>`;
 }
 
-const HIDE = { vonal: 'rejtett', 'terület': 'kitöltés nélkül', pont: 'pötty nélkül' };
-const SHOW = { vonal: 'normál', 'terület': 'kitöltéssel', pont: 'pöttyel' };
-const KIND_WORD = { pont: 'pont', vonal: 'vonal', 'terület': 'terület' };
+const HIDE = { vonal: 'rejtett', 'terület': 'kitöltés nélkül', pont: 'pötty nélkül', 'határ': 'rejtett', tengely: 'rejtett' };
+const SHOW = { vonal: 'normál', 'terület': 'kitöltéssel', pont: 'pöttyel', 'határ': 'látható', tengely: 'látható' };
+const KIND_WORD = { pont: 'pont', vonal: 'vonal', 'terület': 'terület', 'határ': 'határvonal', tengely: 'tengelypont', halmaz: 'halmaz' };
 const LIST_SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
 const curOrder = ed => ed.order || ed.canvas.hits.order || [];
 const cellOf = (ed, k, col) => (ed.edits[k] && col in ed.edits[k]) ? ed.edits[k][col] : ed.data.rows[k]?.[col];
@@ -938,8 +938,8 @@ function paintCanvas() {
     if (ed?.canvas?.error && state.dock === 'editor') toast(ed.canvas.error);
     return;
   }
-  if (wys && wys.alive && wys.screen.isConnected) return;       // already there: drafts update it
-  dropWys();
+  if (wys && wys.alive && wys.screen.isConnected && wys.ed === ed) return;   // already there: drafts update it
+  dropWys();                                    // (or wired to an earlier edit session: opened twice quickly)
   const screen = $('#screen');
   screen.classList.remove('dark');
   wys = new Wys(screen, {
@@ -961,6 +961,7 @@ function paintCanvas() {
     undo: () => stepHistory(ed, ed.past, ed.future),
     redo: () => stepHistory(ed, ed.future, ed.past),
   });
+  wys.ed = ed;
   wys.setCanvas(ed.canvas);
 }
 

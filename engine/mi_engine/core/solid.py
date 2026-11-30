@@ -872,7 +872,7 @@ def to_scene2d(sc):
                                    "label": s.obj.get("label"), "label_role": s.obj.get("label_role", "given"),
                                    "fill_color": s.obj.get("fill_color")}
             for pts, dashed in drawn:
-                s2.paths.append({"pts": pts, "role": role, "dashed": dashed, "weight": "primary"})
+                s2.paths.append({"pts": pts, "role": role, "dashed": dashed, "weight": "primary", "key": sid})
             continue
         vis = s.visible_faces()
         labels = s.obj.get("edge_labels") or {}
@@ -882,7 +882,8 @@ def to_scene2d(sc):
             key = next((k for k in (a + b, b + a) if k in labels or k in roles), a + b)
             eid = f"{sid}_{a}{b}"
             s2.lines[eid] = {"kind": "segment", "p": s2.points[a], "q": s2.points[b]}
-            o = {"id": eid, "type": "segment", "from": a, "to": b, "role": roles.get(key, s.obj.get("role", "given"))}
+            o = {"id": eid, "type": "segment", "from": a, "to": b, "role": roles.get(key, s.obj.get("role", "given")),
+                 "_key": f"{sid}:edge:{a}{b}"}          # the editor's name for it (editor.rows)
             if hidden:
                 o["dashed"] = True
             ticks = s.obj.get("edge_ticks") or {}
@@ -909,6 +910,14 @@ def to_scene2d(sc):
                 if es.get("label_color"):
                     o["label_color"] = es["label_color"]
             s2.objects[eid] = o
+    for sid, s_ in sc.solids.items():                 # the editor's names of the solids' points (editor.rows)
+        if isinstance(s_, RoundSolid):
+            names = [s_.obj[k] for k in ("base_center", "top_center", "apex", "center_name") if isinstance(s_.obj.get(k), str)]
+        else:
+            names = list(s_.names)
+        for n in names:
+            if n in s2.objects and "_key" not in s2.objects[n]:
+                s2.objects[n]["_key"] = f"{sid}:vertex:{n}"
     # triangles that count for "outside": filled ones, and ones drawn from three segments of the figure
     # (a solid's edges do not make a triangle with a helper line)
     seg_pairs = {frozenset((o["from"], o["to"])) for o in sc.segments.values()}
@@ -952,11 +961,11 @@ def to_scene2d(sc):
                                "fill_color": o.get("fill_color")}
         elif o.get("label"):                              # an outline-only section names a plane: name in a free corner
             s2.plane_labels.append({"corners": pts2, "label": o["label"], "rotation": _side_rotation(corners),
-                                    "role": o.get("label_role", "given")})
+                                    "role": o.get("label_role", "given"), "key": xid})
         for i, (p, q) in enumerate(zip(pts2, pts2[1:] + pts2[:1])):
             hidden = faces[i] is not None and faces[i] not in vis
             s2.paths.append({"pts": np.array([p, q]), "role": o.get("role", "given"), "dashed": hidden,
-                             "weight": "primary"})
+                             "weight": "primary", "key": xid})
     for cid, (c, r, o) in sc.circles3d.items():
         ts = np.linspace(0, 2 * math.pi, 241)
         pts3 = [circle_point(c, r, t) for t in ts]
@@ -968,18 +977,19 @@ def to_scene2d(sc):
             run.append(i)
             if hid[i] != hid[run[0]] or i == len(ts) - 1:
                 s2.paths.append({"pts": np.array([project(pts3[j]) for j in run]), "role": o.get("role", "given"),
-                                 "dashed": hid[run[0]], "weight": "primary"})
+                                 "dashed": hid[run[0]], "weight": "primary", "key": cid})
                 run = [i]
     for plid, (corners, _) in sc.planes.items():
         o = sc.objects[plid]
         pts2 = [project(p) for p in corners] + [project(corners[0])]
-        s2.paths.append({"pts": np.array(pts2), "role": o.get("role", "given"), "weight": "primary", "frame": True})
+        s2.paths.append({"pts": np.array(pts2), "role": o.get("role", "given"), "weight": "primary", "frame": True,
+                         "key": plid})
         if o.get("label"):
             c2 = [project(p) for p in corners]
             side = c2[3] - c2[0]                         # a slanted side of the parallelogram
             # the letter is turned so its axis runs along the slanted sides (the renderer subtracts the
             # font's italic lean, which already tilts the letter to the right)
-            s2.plane_labels.append({"corners": c2, "label": o["label"], "role": o.get("role", "given"),
+            s2.plane_labels.append({"corners": c2, "label": o["label"], "role": o.get("role", "given"), "key": plid,
                                     "rotation": math.degrees(math.atan2(side[1], side[0])) - 90})
     for pid, o in sc.polygons.items():
         if o.get("fill", True) is False and o.get("outline", True) is False:
@@ -987,7 +997,8 @@ def to_scene2d(sc):
             if o.get("label"):
                 corners3 = [sc.point(n) for n in o["vertices"]]
                 s2.plane_labels.append({"corners": [s2.points[n] for n in o["vertices"]], "label": o["label"],
-                                        "rotation": _side_rotation(corners3), "role": o.get("label_role", "given")})
+                                        "rotation": _side_rotation(corners3), "role": o.get("label_role", "given"),
+                                        "key": pid})
             continue
         s2.polygons[pid] = [s2.points[n] for n in o["vertices"]]
         s2.objects[pid] = {k: v for k, v in o.items() if k != "type"} | {"type": "polygon", "id": pid}
@@ -1015,14 +1026,15 @@ def to_scene2d(sc):
         ts = np.linspace(0, theta, 60)
         arc = np.array([project(V + rho * (math.cos(t) * u + math.sin(t) * w)) for t in ts])
         right = abs(math.degrees(theta) - 90) < 1e-3 and o.get("mark", "auto") != "arc"
-        s2.paths.append({"pts": arc, "role": o.get("role", "given")})
+        s2.paths.append({"pts": arc, "role": o.get("role", "given"), "key": o.get("id")})
         mid = V + rho * (math.cos(theta / 2) * u + math.sin(theta / 2) * w)
         if right:
             s2.paths.append({"dot": project(V + 0.5 * rho * (math.cos(theta / 2) * u + math.sin(theta / 2) * w)),
-                             "role": o.get("role", "given")})
+                             "role": o.get("role", "given"), "key": o.get("id")})
         lab = o.get("label")
         if lab is not None:
             text = f"{math.degrees(theta):.1f}".rstrip("0").rstrip(".") + r"\degree" if lab == "value" else lab
             out = _u(project(mid) - project(V)) if np.linalg.norm(project(mid) - project(V)) > 1e-9 else np.array([1, 0])
-            s2.free_labels.append({"anchor": project(mid), "dir": out, "label": text, "role": o.get("role", "given")})
+            s2.free_labels.append({"anchor": project(mid), "dir": out, "label": text, "role": o.get("role", "given"),
+                                   "key": o.get("id")})
     return s2

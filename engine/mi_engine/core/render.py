@@ -17,6 +17,7 @@ Guide rules implemented here (numbers refer to the guide):
 """
 import glob
 import logging
+import functools
 import math
 import os
 import re
@@ -748,17 +749,20 @@ class Renderer:
                          markeredgecolor=colour, markeredgewidth=st["lines"]["primary_pt"])
             self.obstacles.append(("point", np.array([v, y]), d_pt / 2 * k))
         for o in shown:
+            self._own(o.get("id"))
             rs = self.role(o.get("role", "highlight"))
             y = int(o.get("level", 1)) * self.interval_step
             if o["type"] == "number_points":
                 closed = o.get("closed") or [True] * len(o["values"])
                 for v, inc in zip(o["values"], closed):
                     dot(float(v), y, rs["color"], inc)
+                    self._hit(o.get("id"), "point", np.array([float(v), y]))
                 continue
             a, b = interval_end(o["ends"][0]), interval_end(o["ends"][1])
             xa = a if math.isfinite(a) else x0 + 0.3 * L
             xb = b if math.isfinite(b) else x1 - 1.6 * L
             self._line(np.array([xa, y]), np.array([xb, y]), dict(rs, linestyle="solid"), z=3.5, join=False)
+            self._hit(o.get("id"), "seg", np.array([xa, y]), np.array([xb, y]))
             closed = o.get("closed", [True, True])
             for v, inc in ((a, closed[0]), (b, closed[1])):
                 if math.isfinite(v):
@@ -781,8 +785,9 @@ class Renderer:
                     cands.append((lambda hw, hh, r1=r1, l2=l2, y=y: np.array([(r1 + l2) / 2, y]), 2))
             if not cands:                              # a row from edge to edge: just above it
                 cands.append((lambda hw, hh, y=y: np.array([(x0 + x1) / 2, y + hh + 3 * k]), 3))
-            self.queue.append((3, self._choose, (cands, owner["label"], f"row {owner.get('id')}", 1,
-                                                 self.label_color(self.lrole(owner, owner.get("role", "highlight"))))))
+            self.queue.append((3, functools.partial(self._choose, owner=owner.get("id")),
+                               (cands, owner["label"], f"row {owner.get('id')}", 1,
+                                self.label_color(self.lrole(owner, owner.get("role", "highlight"))))))
 
     def _graph_end_xs(self):
         out = []
@@ -826,7 +831,9 @@ class Renderer:
             if key in self.domain_numbers:
                 continue
             a, b = np.array([x, self.window[2]]), np.array([x, self.window[3]])
+            self._own(f"{gid}:dline:{mark_key(x)}")
             self._line(a, b, rs, z=2.5)
+            self._hit(f"{gid}:dline:{mark_key(x)}", "seg", a, b)
             self.domain_numbers.add(key)
 
     def _graph_label(self, obj, paths, color):
@@ -865,6 +872,7 @@ class Renderer:
     def draw_paths(self):
         st, k = self.st, self.k
         for p in getattr(self.sc, "paths", []):
+            self._own(p.get("key"))
             color = self.role(p.get("role", "given"))["color"]
             if "dot" in p:
                 d = p["dot"]
@@ -878,6 +886,7 @@ class Renderer:
             z = 3 if p.get("weight") else 5            # outlines of solids lie under labels and angle marks
             self.ax.plot(pts[:, 0], pts[:, 1], color=color, lw=st["lines"]["primary_pt"], linestyle=dash,
                          solid_capstyle="butt", dash_capstyle="butt", solid_joinstyle="miter", zorder=z)
+            self._hit(p.get("key"), "path", pts)
             if len(pts) == 2 and not p.get("dashed"):
                 self.join_lines.append((pts[0], pts[1], color, st["lines"]["primary_pt"], z))
             step = max(1, len(pts) // 60)
@@ -904,7 +913,8 @@ class Renderer:
         if lean:
             italic = math.tan(math.radians(self.st["font"].get("italic_slant_deg", 0.0)))
             shear = math.degrees(math.atan(math.tan(math.radians(lean)) - italic))
-        self._choose(cands, pl["label"], "plane", 2, self.label_color(pl.get("role", "given")), shear=shear)
+        self._choose(cands, pl["label"], "plane", 2, self.label_color(pl.get("role", "given")), shear=shear,
+                     owner=pl.get("key"))
 
     def _free_label(self, fl):
         gap = self.st["angle"]["label_gap_pt"] * self.k
@@ -917,7 +927,7 @@ class Renderer:
                 cands.append((lambda hw, hh, dd=dd, e=(gap + 2 * j * self.k): base + dd * (e + self._support(dd, hw, hh)),
                               i * 2 + j * 1.0))
         self._choose(cands, fl["label"], "3D angle", self.st["angle"]["label_clearance_pt"],
-                     self.label_color(fl.get("role", "given")))
+                     self.label_color(fl.get("role", "given")), owner=fl.get("key"))
 
     # ------------------------------------------------------------ set theory (Venn diagrams)
     def draw_venns(self):
@@ -937,29 +947,37 @@ class Renderer:
                 path = MPath(verts, codes)
                 from matplotlib.patches import PathPatch
                 shade_colour = self.fill_hex(v.get("fill_color", "red"))
+                self._own(f"{vid}:shade")
                 self.ax.add_patch(PathPatch(path, facecolor=shade_colour, edgecolor="none", zorder=0.5))
+                for poly in getattr(shade, "geoms", [shade]):
+                    self._hit(f"{vid}:shade", "area", [np.array(c) for c in list(poly.exterior.coords)[:-1]])
                 self.shade_colours = getattr(self, "shade_colours", []) + [(shade, shade_colour)]
                 self.fill_shapes = getattr(self, "fill_shapes", []) + [shade]
             rs = self.role("given")
             centres, rad = _venn.layout(v)
             for s, c in centres.items():
+                self._own(f"{vid}:set:{s}")
                 self.ax.add_patch(Circle(c, rad, fill=False, edgecolor=rs["color"], linewidth=rs["linewidth"], zorder=2))
                 self.obstacles.append(("circle", np.array(c), rad))
+                self._hit(f"{vid}:set:{s}", "circle", np.array(c), rad)
             if v.get("universe"):
                 x0, y0, x1, y1 = _venn.UNIVERSE
                 corners = [np.array(p) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]
+                self._own(f"{vid}:universe")
                 self._plot([p[0] for p in corners], [p[1] for p in corners], rs, 2)
+                self._hit(f"{vid}:universe", "path", np.array(corners))
                 self.obstacles += [("seg", a, b) for a, b in zip(corners, corners[1:])]
                 if v.get("universe_label", v["universe"]):
-                    self.queue.append((0, self._venn_universe_label, (v.get("universe_label", v["universe"]),)))
+                    self.queue.append((0, self._venn_universe_label, (v.get("universe_label", v["universe"]),
+                                                                      f"{vid}:universe")))
             for i, s in enumerate(v["sets"]):
-                self.queue.append((0, self._venn_set_label, (v, s, i)))
+                self.queue.append((0, self._venn_set_label, (v, s, i, f"{vid}:set:{s}")))
             for code in _venn.region_codes(v["sets"]):
                 entry = _venn.region_entry(v, code)
                 if entry and str(entry[0]).strip() and not regions[code].is_empty:
-                    self.queue.append((2, self._venn_region_label, (entry, regions[code])))
+                    self.queue.append((2, self._venn_region_label, (entry, regions[code], f"{vid}:region:{code}")))
 
-    def _venn_set_label(self, v, s, i):
+    def _venn_set_label(self, v, s, i, owner=None):
         import venn as _venn
         centres, rad = _venn.layout(v)
         c = np.array(centres[s])
@@ -971,18 +989,18 @@ class Renderer:
             cands.append((lambda hw, hh, d=d: c + d * (rad + gap + self._support(d, hw, hh)), j * 3))
         shown = (v.get("set_labels") or {}).get(s, s)         # a display name set in the editor
         if shown:
-            self._choose(cands, shown, f"set {s}", 2)
+            self._choose(cands, shown, f"set {s}", 2, owner=owner)
 
-    def _venn_universe_label(self, name):
+    def _venn_universe_label(self, name, owner=None):
         import venn as _venn
         x0, y0, x1, y1 = _venn.UNIVERSE
         gap = self.st["labels"]["segment_gap_pt"] * self.k
         corner = np.array([x0, y1])
         cands = [(lambda hw, hh: corner + np.array([gap + hw, -(gap + hh)]), 0),        # inside the top-left corner
                  (lambda hw, hh: corner + np.array([gap + hw, gap + hh]), 6)]           # just above it
-        self._choose(cands, name, "universe", 2)
+        self._choose(cands, name, "universe", 2, owner=owner)
 
-    def _venn_region_label(self, entry, geom):
+    def _venn_region_label(self, entry, geom, owner=None):
         import venn as _venn
         text, _, role = entry
         x, y = _venn.label_point(geom)
@@ -996,7 +1014,7 @@ class Renderer:
         color = self.label_color(role) if role else None
         t = str(text).replace("∅", r"\emptyset").replace(" ", "")
         t = self._wrap_list(t, geom, p)
-        self._choose(cands, t, "venn region", 2, color, raw=True)
+        self._choose(cands, t, "venn region", 2, color, raw=True, owner=owner)
 
     def _wrap_list(self, t, geom, p):
         """A list of elements ("1;3;5;7;9") wider than its region goes on several balanced lines, each
@@ -1108,12 +1126,14 @@ class Renderer:
                     tick_color = (self.role(self.LABEL_ROLES[m["tick_color"]])["color"]
                                   if m.get("tick_color") in self.LABEL_ROLES else None)
                     self.queue.append((-1, self._fixed_label, (text, val * sa * e, d, off, True, color, True,
-                                                                m.get("tick", True) is not False, tick_color)))
+                                                                m.get("tick", True) is not False, tick_color,
+                                                                f"{ax_spec.get('id', 'axes')}:mark:{axis}:{mark_key(val)}")))
                     self.marks_drawn.append((axis, val, self._axis_value_color(axis, val)))   # for the editor
             # axis names: x beneath the right arrowhead, y left of the upward arrowhead
             name_anchor = tip - 0.5 * L * e
             self.queue.append((-2, self._fixed_label, (axis, name_anchor, -n if axis == "x" else n, off,
-                                                        False, None, False)))
+                                                        False, None, False, True, None,
+                                                        f"{ax_spec.get('id', 'axes')}:name:{axis}")))
 
     def _auto_tick_label(self, values, e, d, off, sa=1.0):
         def fmt(v):
@@ -1156,7 +1176,8 @@ class Renderer:
                 found.add(col)
         return found.pop() if len(found) == 1 else None
 
-    def _fixed_label(self, text, anchor, d, off, flip=False, color=None, number=True, tick=True, tick_color=None):
+    def _fixed_label(self, text, anchor, d, off, flip=False, color=None, number=True, tick=True, tick_color=None,
+                     owner=None):
         """Number or name at a fixed place next to an axis. With flip, it may also go to the other
         side of the axis or beside its tick (e.g. next to a zero, where the curve crosses)."""
         e = np.array([abs(d[1]), abs(d[0])])       # along the axis
@@ -1179,9 +1200,10 @@ class Renderer:
             if tick:
                 self._plot([anchor[0] - tl * d[0], anchor[0] + tl * d[0]], [anchor[1] - tl * d[1], anchor[1] + tl * d[1]],
                            rs, 1.3, join=False)
+            self._hit(owner, "seg", anchor - 2 * tl * d, anchor + 2 * tl * d)
             off = off + (acfg["number_tick_length_pt"] - acfg["tick_length_pt"]) / 2 * self.k
         if text:
-            self._choose(cands if flip else cands[:1], text, f"axis label {text}", 1, color)
+            self._choose(cands if flip else cands[:1], text, f"axis label {text}", 1, color, owner=owner)
 
     # ------------------------------------------------------------ fills (rules 23-27)
     def draw_fills(self):
@@ -1316,17 +1338,25 @@ class Renderer:
     # ------------------------------------------------------------ the editor: what can be clicked
     HIT_ORDER = {"area": 0, "disc": 0, "circle": 1, "arc": 2, "path": 2, "seg": 2, "point": 3}
 
+    def _key(self, oid):
+        """The editor's name of an element: its id, or the key its scene gives it (a solid's vertex or edge:
+        "<solid>:vertex:A", "<solid>:edge:AB", as the tables name them)."""
+        if oid is None:
+            return None
+        o = self.sc.objects.get(oid) if isinstance(oid, str) else None
+        return str((o or {}).get("_key", oid))
+
     def _hit(self, key, kind, *geom):
         """Remember a drawn shape for the editor (data coordinates; turned into SVG points at the end)."""
         if key is not None:
-            self.hits.append((str(key), kind, geom))
+            self.hits.append((self._key(key), kind, geom))
 
     def _own(self, key):
         """From here on, what is drawn belongs to element `key` (None: to no element), for the layer order."""
         ch = self.ax._children
         if getattr(self, "_owner", None) is not None:
             self.arts.setdefault(self._owner, []).extend(ch[self._owner_from:])
-        self._owner, self._owner_from = (str(key) if key is not None else None), len(ch)
+        self._owner, self._owner_from = self._key(key), len(ch)
 
     LAYER_LO, LAYER_HI = 0.3, 6.6          # the editor's layers fill this z range (below the labels at 8)
 
@@ -1349,7 +1379,7 @@ class Renderer:
 
     def _pin(self, owner):
         """The hand-placed centre of a label, in drawing coordinates, or None."""
-        p = self.pinned.get(owner) if owner is not None else None
+        p = self.pinned.get(self._key(owner)) if owner is not None else None
         if not p:
             return None
         return np.array([float(p[0]), float(p[1]) * self.ysc])
@@ -1391,6 +1421,7 @@ class Renderer:
 
     def _choose(self, cands, label, what, gap, color=None, own_seg=None, raw=False, rotation=0.0, shear=None,
                 owner=None):
+        owner = self._key(owner)
         pieces = None
         if isinstance(label, list):          # several colours in one label, e.g. "H_max = Q(6;0)"
             pieces = [(str(p[0]), p[1] if len(p) > 1 else None) for p in label]
