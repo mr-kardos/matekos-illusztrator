@@ -47,7 +47,7 @@ const state = {
   view: null,                    // the open figure's folder
   thread: null,                  // its data from the engine
   viewK: null,                   // the version shown in the preview (null: the current one)
-  dock: (d => DOCKS.includes(d) ? d : 'editor')(ls.get(LS.dock, 'editor')), // the dock tab
+  dock: null,                    // the dock tab open (null: none; a figure opens with none)
   taskOpen: false,               // the task bar shows the whole task
   ed: null,                      // Kézi szerkesztő: {folder, data, edits: {_k: {column: value}}, moves: {label: [x, y] | null},
                                  //   order (layer order, bottom first; null: unchanged), bg, tab, canvas (the live
@@ -480,7 +480,7 @@ function renderRail() {
 }
 
 function openFigure(folder) {
-  if (state.view !== folder) { state.viewK = null; state.ed = null; state.taskOpen = false; }
+  if (state.view !== folder) { state.viewK = null; state.ed = null; state.taskOpen = false; state.dock = null; }
   state.page = 'figure'; state.view = folder;
   render();
 }
@@ -548,7 +548,9 @@ function render() {
   $('#app').classList.toggle('no-chat', state.page === 'start');
   $('#starter').hidden = !!fig;
   $('#workspace').hidden = !fig;
-  $('#btnFigFolder').hidden = !fig;
+  // the credits: in the assistant's corner on a figure's page, in the stage head elsewhere
+  (fig ? $('.chat-head') : $('.stage-head-tools')).prepend($('.credit'));
+  $('.credit').classList.toggle('in-chat', !!fig);
   if (!fig) paintTaskbar('');
   if (state.page === 'library') renderLibrary();
   else if (fig) renderFigure();
@@ -679,7 +681,8 @@ function versionTitle(v) {
 
 function setDock(tab) {
   const was = state.dock;
-  state.dock = tab; ls.set(LS.dock, tab);
+  if (tab === was) tab = null;                    // a second click on the open tab closes it
+  state.dock = tab;
   if ((was === 'editor') !== (tab === 'editor') && state.thread?.ok) renderFigure();   // the preview: picture or editor
   else renderDock();
 }
@@ -714,6 +717,8 @@ function renderDock() {
   const k = state.viewK || n;
   const v = t.ok ? t.versions[k - 1] : null;
   paintPending();
+  $('#workspace').classList.toggle('dock-closed', !state.dock);
+  if (!state.dock) { panel.innerHTML = ''; return; }
   if (state.dock === 'editor' && t.ok) return renderEditor(panel);
   let h = '';
   if (state.dock === 'solution') {
@@ -724,13 +729,12 @@ function renderDock() {
         : '<p class="hint">Ehhez az ábrához nem tartozik számszerű ellenőrzés; a szerkesztés pontosságát a program a felépítéskor ellenőrizte.</p>') +
       `<p class="caption">Próbálkozások: ${t.attempts} · modell: ${esc(t.models.join(', ') || '–')} · idő: ${t.seconds} s</p>`;
   } else if (state.dock === 'export') {
-    h = `<p class="hint" style="margin:0">A(z) <b>${k}. változat</b> mentése${k !== n ? ' (nem az aktuális)' : ''}.</p>
-      <div class="export-cards">
-        <button type="button" class="q-card" id="exPng"><b>${icon('image')}PNG</b><span>600 dpi, 6 cm széles nyomatra; dokumentumba, diára</span></button>
-        <button type="button" class="q-card" id="exSvg"><b>${icon('download')}SVG</b><span>vektoros, veszteség nélkül nagyítható; nyomdai anyaghoz</span></button>
-        <button type="button" class="q-card" id="exDir"><b>${icon('folder')}Mappa</b><span>az ábra összes fájlja és változata</span></button>
-      </div>
-      <p class="caption">Az ábrák helye: <code>${esc(t.path)}</code></p>`;
+    h = `<div class="export-row">
+        ${btn('exPng', 'PNG', 'image', 'small', 'title="600 dpi, 6 cm széles nyomatra"')}
+        ${btn('exSvg', 'SVG', 'download', 'small', 'title="Vektoros, veszteség nélkül nagyítható"')}
+        ${btn('exDir', 'Mappa', 'folder', 'small ghost', 'title="Az ábra összes fájlja és változata"')}
+        <span class="caption">${k}. változat${k !== n ? ' (nem az aktuális)' : ''}</span>
+      </div>`;
   } else if (state.dock === 'log') {
     const att = t.log.length ? t.log.map(a => `<div class="act ${a.problems.length ? 'warn' : 'ok'}">${a.attempt}. próbálkozás (${esc(a.model)}${a.effort ? ', ' + esc(a.effort) : ''}): ${a.problems.length ? a.problems.length + ' probléma' : 'rendben'}</div>
         ${a.problems.slice(0, 8).map(p => `<div class="caption"><code>${esc(p)}</code></div>`).join('')}${a.problems.length > 8 ? `<p class="caption">… és még ${a.problems.length - 8}</p>` : ''}`).join('')
@@ -754,144 +758,54 @@ function revealFigure() {
   if (t) revealItemInDir(t.path + (t.path.includes('\\') ? '\\' : '/') + (t.ok ? 'abra.png' : 'task.txt')).catch(showError);
 }
 
-/* --- Kézi szerkesztő (free): the elements in tables, one tab per kind, changes collected in the pending bar */
+/* --- Kézi szerkesztő (free): the figure itself is the editor (wysiwyg.js); the tab holds the background, Új felirat
+   and the hidden elements (they cannot be clicked on the figure); changes collect in the pending bar */
 async function renderEditor(panel) {
   const folder = state.view;
   const t = state.thread;
   const sig = t.versions.length;
   if (!state.ed || state.ed.folder !== folder || state.ed.sig !== sig) {
-    panel.innerHTML = '<div class="dock-pad"><div class="act live"><span class="txt">A táblázatok készülnek…</span></div></div>';
+    panel.innerHTML = '<div class="dock-pad"><div class="act live"><span class="txt">A szerkesztő készül…</span></div></div>';
     let d;
     try { d = await call('editor', { folder }); } catch (e) { panel.innerHTML = `<div class="dock-pad">${note('error', esc(e.message))}</div>`; return; }
     if (state.view !== folder || state.dock !== 'editor') return;
     state.ed = { folder, sig, data: d, edits: {}, moves: {}, order: null, texts: structuredClone(d.texts || []), bg: d.background,
-      tab: d.canvas && !d.canvas.error ? 'elemek' : d.tables[0]?.kind, canvas: d.canvas, past: [], future: [], seq: 0 };
+      canvas: d.canvas, past: [], future: [], seq: 0 };
   }
-  const ed = state.ed, d = ed.data;
-  const hasList = !!(ed.canvas && !ed.canvas.error);
-  if (!(hasList && ed.tab === 'elemek') && !d.tables.some(tb => tb.kind === ed.tab)) ed.tab = hasList ? 'elemek' : d.tables[0]?.kind;
-  if (ed.tab === 'elemek') return renderLayers(panel, ed);
-  const tb = d.tables.find(x => x.kind === ed.tab);
+  const ed = state.ed;
+  const canEdit = !!(ed.canvas && !ed.canvas.error);
+  const shownK = new Set(canEdit ? ed.canvas.hits.items.map(h => h._k).filter(k => k != null) : []);
+  const hidden = canEdit ? Object.values(ed.data.rows).filter(r => HIDE[r.Típus] && !shownK.has(r._k)) : [];
   let h = `<section class="editor"><header class="ed-head">
-      <nav class="tabs" role="tablist">${editorTabs(ed)}${d.tables.map(x => `<button type="button" class="tab ${x.kind === ed.tab ? 'on' : ''}" data-edtab="${x.kind}">${esc(x.title)} <small>${x.rows.length}</small>${x.rows.some(r => ed.edits[r._k]) ? ' <span class="dot"></span>' : ''}</button>`).join('')}</nav>
       <div class="ed-bg"><span class="opt-label">Háttér</span>${seg('bg', ed.bg, 'edbg')}</div>
+      ${canEdit ? btn('edAddText', 'Új felirat', 'type', 'small', 'title="Szöveg az ábrára, bárhová (T)"') : ''}
     </header><div class="ed-body">`;
   if (state.viewK && state.viewK !== t.versions.length) h += note('info', 'A kézi szerkesztés mindig az aktuális változatból indul (a sárga chip).');
-  if (d.empty || !tb) h += note('info', 'Ezen az ábrán nincs külön szerkeszthető elem; a háttér itt is cserélhető.');
-  else {
-    if (tb.help) h += `<p class="hint" style="margin-top:0">${esc(tb.help)}</p>`;
-    h += `<table class="edtable"><thead><tr>${tb.columns.map(c => `<th>${esc(c.title)}</th>`).join('')}</tr></thead><tbody>`;
-    for (const r of tb.rows) {
-      const changed = ed.edits[r._k] || {};
-      h += `<tr data-k="${esc(r._k)}" class="${Object.keys(changed).length ? 'changed' : ''}">`;
-      for (const c of tb.columns) {
-        const orig = r[c.key];
-        const val = c.key in changed ? changed[c.key] : orig;
-        if (c.key === 'Elem') { h += `<td class="elem">${esc(orig)}</td>`; continue; }
-        if (orig === null || orig === undefined) { h += '<td class="na"></td>'; continue; }
-        if (c.text) { h += `<td><input data-col="${esc(c.key)}" value="${esc(val)}" spellcheck="false" /></td>`; continue; }
-        const opts = c.options.some(o => o.value === orig) ? c.options : [{ value: orig, label: orig }, ...c.options];
-        h += `<td><select data-col="${esc(c.key)}">${opts.map(o => `<option value="${esc(o.value)}" ${o.value === val ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td>`;
-      }
-      h += '</tr>';
-    }
-    h += '</tbody></table><p class="caption">Az üres cellák az adott elemre nem vonatkoznak. A változtatások lent, a sárga sávban élesednek.</p>';
+  if (!canEdit) h += note('info', ed.canvas?.error ? esc(ed.canvas.error) : 'Ezen az ábrán nincs külön szerkeszthető elem; a háttér itt is cserélhető.');
+  else h += '<p class="hint" style="margin-top:0">Kattints az ábrán egy elemre vagy feliratra: mellette megjelennek a beállításai. A feliratokat húzással mozgathatod.</p>';
+  if (hidden.length) {
+    h += `<p class="opt-label sec">Rejtett elemek</p><ul class="layers">${hidden.map(r => `<li class="hidden" data-k="${esc(r._k)}">
+      <span class="nm">${esc(r.Elem)}</span><small>${esc(KIND_WORD[r.Típus] || '')}</small>
+      <button type="button" class="ghost small" data-show title="Megjelenítés">${icon('eye')}<span>Megjelenítés</span></button></li>`).join('')}</ul>`;
   }
   h += '</div></section>';
   panel.innerHTML = h;
-  panel.querySelectorAll('[data-edtab]').forEach(b => b.onclick = () => { ed.tab = b.dataset.edtab; renderEditor(panel); });
   panel.querySelectorAll('[data-edbg]').forEach(b => b.onclick = () => {
     if (ed.bg === b.dataset.edbg) return;
     remember(ed); ed.bg = b.dataset.edbg; renderEditor(panel); edChanged(ed);
   });
-  panel.querySelectorAll('select[data-col], input[data-col]').forEach(inp => {
-    const handler = e => {
-      const k = inp.closest('tr').dataset.k;
-      setCell(ed, k, inp.dataset.col, inp.value, e.type === 'input');
-      inp.closest('tr').classList.toggle('changed', !!ed.edits[k]);
-      wys?.refreshPopover();
-    };
-    inp.onchange = handler; inp.oninput = handler;
-    inp.onfocus = () => { ed.typingFrom = null; };
-  });
+  if ($('#edAddText')) $('#edAddText').onclick = () => addText(ed);
+  panel.querySelectorAll('[data-show]').forEach(b => b.onclick = () => setShown(ed, b.closest('li').dataset.k, true));
   paintCanvas();
 }
 
-/** The editor's first tab, Elemek, before the tables' tabs (only when the figure itself can be edited). */
-function editorTabs(ed) {
-  if (!ed.canvas || ed.canvas.error) return '';
-  return `<button type="button" class="tab ${ed.tab === 'elemek' ? 'on' : ''}" data-edtab="elemek">${icon('layers')}Elemek${ed.order ? ' <span class="dot"></span>' : ''}</button>`;
-}
-
-const HIDE = { vonal: 'rejtett', 'terület': 'kitöltés nélkül', pont: 'pötty nélkül', 'határ': 'rejtett', tengely: 'rejtett' };
-const SHOW = { vonal: 'normál', 'terület': 'kitöltéssel', pont: 'pöttyel', 'határ': 'látható', tengely: 'látható' };
-const KIND_WORD = { pont: 'pont', vonal: 'vonal', 'terület': 'terület', 'határ': 'határvonal', tengely: 'tengelypont', halmaz: 'halmaz' };
-const LIST_SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
+const HIDE = { vonal: 'rejtett', 'szög': 'rejtett', 'terület': 'kitöltés nélkül', pont: 'pötty nélkül', 'határ': 'rejtett', tengely: 'rejtett' };
+const SHOW = { vonal: 'normál', 'szög': 'normál', 'terület': 'kitöltéssel', pont: 'pöttyel', 'határ': 'látható', tengely: 'látható' };
+const KIND_WORD = { pont: 'pont', vonal: 'vonal', 'szög': 'szög', 'terület': 'terület', 'határ': 'határvonal', tengely: 'tengelypont', halmaz: 'halmaz' };
 const curOrder = ed => ed.order || ed.canvas.hits.order || [];
 const cellOf = (ed, k, col) => (ed.edits[k] && col in ed.edits[k]) ? ed.edits[k][col] : ed.data.rows[k]?.[col];
 
-/** Elemek: the figure's elements as layers, the front one on top; drag to reorder, the eye hides or shows. */
-function renderLayers(panel, ed) {
-  const hits = ed.canvas.hits, rows = ed.data.rows, keyK = hits.layers || {};
-  const order = curOrder(ed).slice().reverse();
-  const shownK = new Set(Object.values(keyK).filter(k => k != null));
-  const sel = wys?.sel?.type === 'item' ? wys.sel.key : null;
-  const item = (key, k, hidden) => {
-    const r = k != null ? rows[k] : null;
-    const colour = r ? cellOf(ed, k, 'Szín') : null;
-    const eye = r && HIDE[r.Típus] ? `<button type="button" class="ghost icon-btn eye" data-eye="${hidden ? 'show' : 'hide'}" title="${hidden ? 'Megjelenítés' : 'Elrejtés'}">${icon(hidden ? 'eyeOff' : 'eye')}</button>` : '<span class="eye"></span>';
-    return `<li ${hidden ? '' : `draggable="true" data-key="${esc(key)}"`} data-k="${esc(k ?? '')}" class="${hidden ? 'hidden' : ''} ${key && key === sel ? 'on' : ''}">
-      <span class="grip" aria-hidden="true">${hidden ? '' : '⋮⋮'}</span>
-      <span class="sw" style="--sw:${LIST_SWATCH[colour] || 'transparent'}"></span>
-      <span class="nm">${esc(r ? r.Elem : key)}</span><small>${esc(KIND_WORD[r?.Típus] || '')}</small>${eye}</li>`;
-  };
-  const hiddenRows = Object.values(rows).filter(r => HIDE[r.Típus] && !shownK.has(r._k));
-  let h = `<section class="editor"><header class="ed-head">
-      <nav class="tabs" role="tablist">${editorTabs(ed)}${ed.data.tables.map(x => `<button type="button" class="tab" data-edtab="${x.kind}">${esc(x.title)} <small>${x.rows.length}</small>${x.rows.some(r => ed.edits[r._k]) ? ' <span class="dot"></span>' : ''}</button>`).join('')}</nav>
-      <div class="ed-bg"><span class="opt-label">Háttér</span>${seg('bg', ed.bg, 'edbg')}</div>
-    </header><div class="ed-body">
-    <p class="hint" style="margin-top:0">Felül az ábra legfelső rétege. Húzással rendezheted; kattintásra kijelölöd az ábrán. Gyorsbillentyű a kijelölt elemre: Ctrl+PageUp / Ctrl+PageDown (Shifttel: legelőre / leghátra).</p>
-    <ul class="layers" id="layerList">${order.map(key => item(key, keyK[key], false)).join('')}</ul>`;
-  if (hiddenRows.length) h += `<p class="opt-label sec">Rejtett elemek</p><ul class="layers">${hiddenRows.map(r => item(null, r._k, true)).join('')}</ul>`;
-  h += '</div></section>';
-  panel.innerHTML = h;
-  panel.querySelectorAll('[data-edtab]').forEach(b => b.onclick = () => { ed.tab = b.dataset.edtab; renderEditor(panel); });
-  panel.querySelectorAll('[data-edbg]').forEach(b => b.onclick = () => {
-    if (ed.bg === b.dataset.edbg) return;
-    remember(ed); ed.bg = b.dataset.edbg; renderEditor(panel); edChanged(ed);
-  });
-  panel.querySelectorAll('.layers li').forEach(li => {
-    li.onclick = e => { if (!e.target.closest('[data-eye]') && li.dataset.key) wys?.selectKey(li.dataset.key); };
-    const eye = li.querySelector('[data-eye]');
-    if (eye) eye.onclick = () => setShown(ed, li.dataset.k, eye.dataset.eye === 'show');
-  });
-  // dragging a row: dropped on the upper half of another row it goes above it (one layer higher), else below
-  const list = $('#layerList');
-  let dragKey = null;
-  list.querySelectorAll('li[data-key]').forEach(li => {
-    li.ondragstart = e => { dragKey = li.dataset.key; e.dataTransfer.effectAllowed = 'move'; li.classList.add('dragging'); };
-    li.ondragend = () => { dragKey = null; list.querySelectorAll('li').forEach(x => x.classList.remove('dragging', 'drop-above', 'drop-below')); };
-    li.ondragover = e => {
-      if (!dragKey || dragKey === li.dataset.key) return;
-      e.preventDefault();
-      const r = li.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
-      li.classList.toggle('drop-above', above); li.classList.toggle('drop-below', !above);
-    };
-    li.ondragleave = () => li.classList.remove('drop-above', 'drop-below');
-    li.ondrop = e => {
-      e.preventDefault();
-      if (!dragKey || dragKey === li.dataset.key) return;
-      const above = li.classList.contains('drop-above');
-      const o = curOrder(ed).filter(k => k !== dragKey);            // bottom first
-      const at = o.indexOf(li.dataset.key);
-      o.splice(above ? at + 1 : at, 0, dragKey);
-      setOrder(ed, o);
-    };
-  });
-  paintCanvas();
-}
-
-/** Hide or show an element from the Elemek list (a point: its dot and its name together). */
+/** Show a hidden element again, or hide one (a point: its dot and its name together). */
 function setShown(ed, k, show) {
   const r = ed.data.rows[k];
   if (!r) return;
@@ -919,7 +833,6 @@ function setOrder(ed, order) {
   remember(ed);
   ed.order = order;
   edChanged(ed);
-  if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));
 }
 
 /* --- the figure as the editor (wysiwyg.js): click to select, pop-up beside it, drag labels */
@@ -948,12 +861,18 @@ function paintCanvas() {
     value: (k, col) => (ed.edits[k] && col in ed.edits[k]) ? ed.edits[k][col] : ed.data.rows[k]?.[col],
     setCell: (k, col, v, typing) => {
       setCell(ed, k, col, v, typing);
-      if (state.dock === 'editor' && !typing) renderEditor($('#dockPanel'));        // the tables show it too
+      if (state.dock === 'editor' && !typing) renderEditor($('#dockPanel'));        // the hidden list
     },
     move: (key, at) => {
       remember(ed);
       ed.moves[key] = at;                            // null: back to an automatic place
+      if (at === null && !ed.data.canvas.hits.labels.find(l => l.key === key)?.custom) delete ed.moves[key];   // as it was
       edChanged(ed);
+      wys?.refreshPopover();                         // its place: egyéni now (or auto)
+    },
+    labelMode: key => {                              // 'custom': placed by hand; 'auto': where the program puts it
+      if (key in ed.moves) return ed.moves[key] ? 'custom' : 'auto';
+      return ed.canvas.hits.labels.find(l => l.key === key)?.custom ? 'custom' : 'auto';
     },
     moved: key => key in ed.moves,
     layer: (key, how) => setOrder(ed, reorder(curOrder(ed), key, how, ed.canvas.hits.items)),
@@ -975,7 +894,6 @@ function paintCanvas() {
       wys?.select(null);
       edChanged(ed);
     },
-    onSelect: sel => $$('#layerList li').forEach(li => li.classList.toggle('on', sel?.type === 'item' && li.dataset.key === sel.key)),
     undo: () => stepHistory(ed, ed.past, ed.future),
     redo: () => stepHistory(ed, ed.future, ed.past),
   });
@@ -1045,7 +963,7 @@ async function drawDraft(ed) {
       && ed.bg === ed.data.background) {
     ed.canvas = ed.data.canvas;                      // back to the start: nothing to draw
     if (wys) { wys.setCanvas(ed.canvas); wys.showError(null); }
-    if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));
+    if (state.dock === 'editor') renderEditor($('#dockPanel'));
     return;
   }
   wys?.busy(true);
@@ -1061,7 +979,7 @@ async function drawDraft(ed) {
       wys.focusText();
       ed.selectAfterDraft = null;
     }
-    if (state.dock === 'editor' && ed.tab === 'elemek') renderEditor($('#dockPanel'));   // order, hidden ones
+    if (state.dock === 'editor') renderEditor($('#dockPanel'));                        // the hidden ones
   } catch (e) {
     if (seq === ed.seq) wys?.showError(e.message);
   } finally {
@@ -1229,9 +1147,10 @@ function renderChat() {
   // composer mode
   const editing = figOpen && t.ok;
   $('#composerMode').innerHTML = editing
-    ? `${icon('edit')}<span>Módosítás kérése · ${t.versions.length}. változatból (kb. 1–3 cent)</span>`
+    ? `<p class="composer-tip">Az asszisztenssel új elemeket adhatsz az ábrához (szakaszt, egyenest, pontot, szöget…). A színeket, a vonalakat és a feliratok helyét ingyen állíthatod a <b>Kézi szerkesztőben</b>.</p>
+       <span class="composer-line">${icon('edit')}<span>Módosítás kérése · ${t.versions.length}. változatból (kb. 1–3 cent)</span></span>`
     : `${icon('sparkles')}<span>Új ábra · ${esc(fieldName(figOpen ? t.mode : state.mode))}</span>`;
-  $('#input').placeholder = editing ? 'Pl.: az AB szakasz legyen kék; a C-nél lévő szög neve legyen γ…' : 'Illeszd be a feladat szövegét…';
+  $('#input').placeholder = editing ? 'Pl.: húzd be az AC átlót; jelöld a BC oldal felezőpontját F-fel…' : 'Illeszd be a feladat szövegét…';
 }
 setInterval(() => {
   const c = document.querySelector('#messages .act.live .clock');
@@ -1399,7 +1318,6 @@ $('#linkSignup').onclick = e => { e.preventDefault(); showKeyForm(false); };
 $('#btnNew').onclick = () => newFigure();
 $('#btnLibrary').onclick = () => { state.page = 'library'; state.view = null; state.thread = null; state.libShown = 24; render(); };
 $('#search').oninput = renderRail;
-$('#btnFigFolder').onclick = revealFigure;
 $$('.dock-tab[data-dock]').forEach(b => b.onclick = () => setDock(b.dataset.dock));
 $('#btnFs').onclick = fullScreenNow;
 $('#btnMore').onclick = e => { e.stopPropagation(); toggleMore(); };

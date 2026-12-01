@@ -9,8 +9,8 @@ import { icon } from './icons.js';
 const NS = 'http://www.w3.org/2000/svg';
 const SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
 const FILL_SWATCH = { piros: '#F8CECC', 'zöld': '#BFF2BF', 'kék': '#B3D0EF', 'szürke': '#E5E5E5' };
-const KIND_NAME = { pont: 'pont', vonal: 'vonal', 'terület': 'terület', halmaz: 'halmaz', 'határ': 'határvonal', tengely: 'tengelypont' };
-const LABEL_COLS = ['Felirat', 'Felirat színe', 'Felirat helye'];
+const KIND_NAME = { pont: 'pont', vonal: 'vonal', 'szög': 'szög', 'terület': 'terület', halmaz: 'halmaz', 'határ': 'határvonal', tengely: 'tengelypont' };
+const LABEL_COLS = ['Felirat', 'Felirat színe'];
 const HIT_PX = 12;          // how far from a thin line a click still selects it (screen pixels)
 
 /**
@@ -24,7 +24,7 @@ const HIT_PX = 12;          // how far from a thin line a click still selects it
  *   undo(), redo()
  *   layer(key, how)             the element one layer up / down or to the front / back ('forward', 'backward',
  *                               'front', 'back')
- *   onSelect(sel)               the selection changed (the Elemek list follows it)
+ *   labelMode(key)              'auto' (placed by the program) or 'custom' (moved by hand)
  *   text(id)                    a free text ({id, text, color}) or null;  addText();  setText(id, patch, typing);
  *   deleteText(id)              the free texts (Új felirat), keyed "text:<id>" in the click map
  * }
@@ -76,9 +76,7 @@ export class Wys {
     this.sel = null;                 // {type: 'item' | 'label', key, _k}
     this.alive = true;
     screen.innerHTML = '<div class="wys"><div class="wys-fig"></div><svg class="wys-hit" xmlns="http://www.w3.org/2000/svg"></svg></div>' +
-      '<div class="wys-busy" hidden><span class="spinner"></span></div>' +
-      `<button type="button" class="wys-add small" title="Szöveg az ábrára, bárhová (T)">${icon('type')}<span>Új felirat</span></button>`;
-    screen.querySelector('.wys-add').onclick = () => ctx.addText();
+      '<div class="wys-busy" hidden><span class="spinner"></span></div>';
     this.box = screen.querySelector('.wys');
     this.fig = screen.querySelector('.wys-fig');
     this.hit = screen.querySelector('.wys-hit');
@@ -263,10 +261,9 @@ export class Wys {
     this.sel = sel;
     this.paintSelection();
     this.buildPopover();
-    this.ctx.onSelect?.(sel);
   }
 
-  /** Select an element by its key (from the Elemek list). */
+  /** Select an element by its key. */
   selectKey(key) {
     const it = this.canvas.hits.items.find(i => i.key === key);
     if (it) this.select({ type: 'item', key, _k: it._k ?? null });
@@ -321,7 +318,7 @@ export class Wys {
       h += `<p class="hint">${isLabel ? 'Ez a felirat csak áthelyezhető: húzd az egérrel, vagy használd a nyilakat.' : 'Ennek az elemnek itt nincs beállítása.'}</p>`;
     } else {
       for (const c of table.columns) {
-        if (c.key === 'Elem') continue;
+        if (c.key === 'Elem' || c.key === 'Felirat helye') continue;      // the label's place: auto / egyéni below
         if (isLabel && !LABEL_COLS.includes(c.key)) continue;
         if (row[c.key] === null || row[c.key] === undefined) continue;
         const val = ctx.value(k, c.key);
@@ -345,19 +342,28 @@ export class Wys {
         L.map(([how, name, keys, ch]) => `<button type="button" class="opt" data-layer="${how}" title="${name} (${keys})">${ch} ${name}</button>`).join('') + '</div></div>';
     }
     const labelKey = isLabel ? this.sel.key : this.canvas.hits.labels.find(l => l._k === k && k != null)?.key;
+    if (labelKey) {
+      const mode = ctx.labelMode(labelKey);
+      h += `<div class="wp-row"><span class="wp-label">Felirat helye</span><div class="wp-opts">
+        <button type="button" class="opt ${mode === 'auto' ? 'on' : ''}" data-place="auto" title="Ahová a program helyezi">auto</button>
+        <button type="button" class="opt ${mode === 'custom' ? 'on' : ''}" data-place="custom" title="Ahová húzod (húzáskor magától bekapcsol)">egyéni</button></div></div>`;
+    }
     if (row && row.Felirat !== null && row.Felirat !== undefined) {
       h += '<p class="caption wp-help">Képlet <code>$…$</code> között, pl. <code>Terület: $T_1 = \\frac{a}{2}$</code>; görög betű: <code>\\alpha</code> vagy α.</p>';
     }
     h += '<p class="wp-err" hidden></p>';
     if (labelKey) {
-      h += `<footer><span class="caption">${isLabel ? 'Húzd a feliratot, vagy nyilakkal (Shift: nagyobb lépés).' : 'A feliratára kattintva áthelyezheted.'}</span>
-        <button type="button" class="ghost small" data-act="auto" title="A felirat helyét a program választja">Automatikus hely</button></footer>`;
+      h += `<footer><span class="caption">${isLabel ? 'Húzd a feliratot, vagy nyilakkal (Shift: nagyobb lépés).' : 'A feliratára kattintva áthelyezheted.'}</span></footer>`;
     }
     pop.innerHTML = h;
     pop.hidden = false;
     pop.querySelector('[data-act="close"]').onclick = () => this.select(null);
-    const auto = pop.querySelector('[data-act="auto"]');
-    if (auto) auto.onclick = () => ctx.move(labelKey, null);
+    pop.querySelectorAll('[data-place]').forEach(b => b.onclick = () => {
+      if (ctx.labelMode(labelKey) === (b.dataset.place === 'auto' ? 'auto' : 'custom')) return;
+      if (b.dataset.place === 'auto') return ctx.move(labelKey, null);
+      const l = this.canvas.hits.labels.find(x => x.key === labelKey);    // egyéni: stays exactly where it is now
+      if (l) ctx.move(labelKey, l.at);
+    });
     pop.querySelectorAll('button[data-layer]').forEach(b => b.onclick = () => ctx.layer(this.sel.key, b.dataset.layer));
     pop.querySelectorAll('button[data-val]').forEach(b => b.onclick = () => {
       ctx.setCell(k, b.dataset.col, b.dataset.val, false);

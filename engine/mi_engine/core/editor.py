@@ -99,6 +99,8 @@ HU_LABEL_COLOR = {v: k for k, v in LABEL_COLOR_OF.items()}
 LINE_TYPES = {"segment", "segment3d", "line", "ray", "vector", "tangent", "circle", "incircle", "circumcircle",
               "circle3d", "arc", "graph", "angle", "angle3d", "plane3d", "interval", "number_points"}
 STRAIGHT = {"segment", "segment3d", "line", "ray", "vector", "tangent"}
+ANGLES = {"angle", "angle3d"}                   # angle marks: their own kind (szög), drawn like lines
+APPEAR_ANGLE = ["normál", "szaggatott", "vékony", "rejtett"]
 AREA_TYPES = {"polygon", "polygon3d", "section3d", "region"}
 CIRCLES = {"circle", "incircle", "circumcircle"}
 
@@ -141,7 +143,7 @@ def _solid_parts(spec):
 
 def rows(spec, gray_filled=None, dots=None, axes=None):
     """The table: everything the figure consists of, hidden parts too (they can be shown again), each
-    as a point (pont), a line (vonal: segments, lines, sides, edges, circles, graphs, angle marks) or an
+    as a point (pont), a line (vonal: segments, lines, sides, edges, circles, graphs), an angle mark (szög) or an
     area (terület: shapes to fill, circles' discs). "_k" says which part a row edits. Cells that do not
     apply are None and are ignored. gray_filled: for a black-and-white figure, the shapes that drawing
     filled (the table then shows what is seen); dots: the points that are drawn with a dot."""
@@ -191,7 +193,8 @@ def rows(spec, gray_filled=None, dots=None, axes=None):
                 add(str(i), _name(o), "terület", "kitöltéssel" if filled and not hidden else "kitöltés nélkül",
                     fill_colour, "" if hidden else label, _label_colour(o, fill_colour), None)
             elif t in LINE_TYPES:
-                add(str(i), _name(o) + (" (kör)" if t in CIRCLES or t == "circle3d" else ""), "vonal", _line_look(o),
+                add(str(i), _name(o) + (" (kör)" if t in CIRCLES or t == "circle3d" else ""),
+                    "szög" if t in ANGLES else "vonal", _line_look(o),
                     colour, label, _label_colour(o, colour),
                     ("másik oldal" if o.get("label_flip") else "auto") if t in STRAIGHT else None)
                 if t in CIRCLES:                                    # its disc, as an area
@@ -278,6 +281,7 @@ APPEAR_SHOWN = ["látható", "rejtett"]
 TABLES = [("halmaz", "Halmazábra", None, ["piros", "zöld", "kék", "szürke"], False),
           ("pont", "Pontok", APPEAR_POINT, ["fekete", "piros", "zöld", "kék"], False),
           ("vonal", "Vonalak", APPEAR_LINE, ["fekete", "piros", "zöld", "kék"], True),
+          ("szög", "Szögek", APPEAR_ANGLE, ["fekete", "piros", "zöld", "kék"], False),
           ("terület", "Területek", APPEAR_AREA, ["piros", "zöld", "kék", "szürke"], False),
           ("határ", "Határvonalak", APPEAR_SHOWN, ["fekete", "piros", "zöld", "kék"], False),
           ("tengely", "Tengelypontok", APPEAR_SHOWN, ["fekete", "piros", "zöld", "kék"], False)]
@@ -404,7 +408,7 @@ def apply(spec, before, after, explicit=False):
                 changes.append(f"kitöltés: {r['Szín']}")
             continue
         look = r.get("Megjelenés")
-        valid = {"pont": APPEAR_POINT, "vonal": APPEAR_LINE, "terület": APPEAR_AREA}[kind]
+        valid = {"pont": APPEAR_POINT, "vonal": APPEAR_LINE, "szög": APPEAR_ANGLE, "terület": APPEAR_AREA}[kind]
         look_changed = changed("Megjelenés") and look in valid
         colour_now = r.get("Szín") if r.get("Szín") in COLOURS else old["Szín"]
         colour_set = old["Szín"] is not None and colour_now != old["Szín"] or (explicit and old["Szín"] is not None)
@@ -431,7 +435,7 @@ def apply(spec, before, after, explicit=False):
                     o["show"] = False
                 elif kind == "pont":
                     o["marker"] = look == "pöttyel"
-                elif kind == "vonal":                             # (takarás szerint: only edges; plain here)
+                elif kind in ("vonal", "szög"):                   # (takarás szerint: only edges; plain here)
                     o.pop("dashed", None)
                     o.pop("thin", None)
                     if o.get("role") == "auxiliary":

@@ -668,5 +668,34 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  Új felirat: free text drawn, moved, saved, kept through a model modification")
 all_ok = all_ok and bool(ok)
 
+# 33. angle marks are their own kind (szög), restyled like lines; a label moved by hand is "egyéni" (custom) from
+#     then on, the others "auto"; sending it back to auto makes it automatic again
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    folder = "szogek"
+    os.makedirs(os.path.join(lib2.results(), folder))
+    shutil.copy(os.path.join(ROOT, "examples", "06_hurnegyszog.json"),
+                os.path.join(lib2.results(), folder, "abra.spec.json"))
+    ed = lib2.editor_tables(folder)
+    angles = [r for r in ed["rows"].values() if r["Elem"].startswith("∠")]
+    kinds = {r["Típus"] for r in angles}
+    bc = next(h for h in ed["canvas"]["hits"]["labels"] if h["key"] == "BC")
+    ak = angles[0]["_k"]
+    lib2.apply_manual(folder, "white", {ak: {"Megjelenés": "szaggatott"}}, {"BC": [bc["at"][0] + 0.3, bc["at"][1]]})
+    spec_ = lib2.read(folder, "abra.spec.json", as_json=True)
+    dashed = spec_["objects"][int(ak)].get("dashed") is True
+    labels = {h["key"]: h["custom"] for h in lib2.editor_tables(folder)["canvas"]["hits"]["labels"]}
+    custom_ok = labels["BC"] and not labels["CD"]
+    back = {h["key"]: h["custom"] for h in lib2.draft(folder, "white", {}, {"BC": None})["hits"]["labels"]}
+    ok = kinds == {"szög"} and len(angles) >= 4 and dashed and custom_ok and not back["BC"]
+    if not ok:
+        print(dict(kinds=kinds, dashed=dashed, custom_ok=custom_ok, back=back.get("BC")))
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  angles as szög; label places auto / egyéni")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

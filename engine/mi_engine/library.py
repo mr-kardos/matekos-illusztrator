@@ -486,6 +486,7 @@ TABLE_HELP = {
     "terület": "Kitöltéssel vagy anélkül. A terület teljes elrejtéséhez: kitöltés nélkül, töröld a nevét, és "
                "rejtsd el az oldalait a Vonalak között.",
     "határ": "Az értelmezési tartomány végén álló szaggatott függőleges vonal.",
+    "szög": "A szög íve: normál, szaggatott vagy vékony; rejtett: nem látszik.",
     "tengely": "A kiemelt szám jelölése a tengelyen (a rövid vonás); a Felirat a szám a tengely mellett, "
                "üresen hagyva nem látszik.",
     "halmaz": "A halmazok neve, az alaphalmaz neve és az ismeretlenek jele; üresen hagyva nem látszik. "
@@ -541,8 +542,11 @@ def _canvas(spec, bg, layout=None):
         layout = {"scale": report.get("scale", 1.0),
                   "labels": {h["key"]: h["at"] + [h["hw"], h["hh"]] for h in hits["labels"]}}
     k = _hit_key(spec)
+    custom = set(layout.get("custom") or [])
     for h in hits["items"] + hits["labels"]:
         h["_k"] = k(h["key"])
+    for h in hits["labels"]:                     # placed by hand (egyéni), or where the program put it (auto)
+        h["custom"] = h["key"] in custom or h["key"].startswith("text:")
     hits["layers"] = {key: k(key) for key in hits.get("order", [])}
     svg = svg[svg.find("<svg"):]                       # inline in the window: no XML prolog or doctype
     return {"svg": svg, "hits": hits, "layout": layout}
@@ -578,13 +582,18 @@ def _moved(layout, moves, order=None, texts=None):
         if at is not None:
             by_id[key]["at"] = [float(at[0]), float(at[1])]
     labels = dict((layout or {}).get("labels") or {})
+    custom = set((layout or {}).get("custom") or [])          # the labels the teacher placed (egyéni hely)
     for key, at in moves.items():
+        if at is None:
+            custom.discard(key)
+        else:
+            custom.add(key)
         if at is None:
             labels.pop(key, None)
         else:
             size = (labels.get(key) or [0, 0, 0, 0])[2:4]
             labels[key] = [float(at[0]), float(at[1])] + list(size)
-    return dict(layout or {}, labels=labels)
+    return dict(layout or {}, labels=labels, custom=sorted(custom))
 
 
 def editor_tables(folder):

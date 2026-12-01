@@ -30,17 +30,19 @@ src/ (vanilla JS + Vite)        the window
   main.js       APP CONFIG at the top (PROXY_URL, INVITE_PREFIX); setup wizard → sign-up / key → app:
                 Manim AI's three columns: rail (figures: search, pin, duplicate, delete; Könyvtár and
                 Beállítások, stacked, at the bottom) · stage (head: title or the figure's category badge,
-                the red line drawing, credits; the app opens on the start screen: category pills, task
+                the red line drawing, credits (in the assistant's corner on a figure's page); the app opens on the start screen: category pills, task
                 card, options, no assistant; or a figure: its task on top (two lines, expandable), the
                 preview with the version chips and „Visszatérés ehhez”, the dock below: Kézi szerkesztő
                 (with the pending bar „Csere (free)”), Export, Teljes képernyő, Továbbiak menu: Megoldás
-                és ellenőrzés, Napló) · assistant (the figure's story; a message modifies it). Sonnet only.
+                és ellenőrzés, Napló) · assistant (the figure's story; a message modifies it: adding things;
+                colours and label places belong to the free editor, as its tip says). Sonnet only.
   style.css     Manim AI's design system (top, unchanged) + the illustrator's components (bottom)
   icons.js      Manim AI's stroke icons + the categories';  fonts/  Bonum (serif headings)
   text.js       tasks/solutions with KaTeX formulas;  updates.js  update notice
   wysiwyg.js    Kézi szerkesztő on the figure: the engine's SVG + a click layer (hits), a pop-up with the
-                tables' own options and layer buttons, label dragging / arrow nudging; main.js keeps edits,
-                moves, layer order, undo, `draft`, and the dock's Elemek list
+                engine's table definitions as options (the tables themselves are not shown), layer buttons,
+                label place auto / egyéni, label dragging / arrow nudging; main.js keeps edits, moves, layer
+                order, free texts, undo, `draft`; the editor tab holds Háttér, Új felirat, Rejtett elemek
 design/         Manim AI's full style.css and index.html, as a component library (not loaded)
 src-tauri/src/  (from the starter, renamed)
   setup.rs  first run: uv → Python 3.12 venv → `pip install engine/` → `python -m mi_engine.selftest`
@@ -72,8 +74,9 @@ projected parts with `_key`); labels with their SVG ids `lbl<n>_<part>`). Openin
 the live `draft` renders skip the label search (≈0.3 s instead of ≈5 s). A label with `$…$` is text with
 formulas (render.tex). Layers: render.py notes which artists each element drew (`_own`); the layout's
 `order` (element keys, bottom first) re-spaces their z values between 0.3 and 6.6, labels stay on top at 8.
-The dock's Elemek tab lists the layers (front on top: drag, eye, click to select). Új felirat (button over
-the figure, or T): free texts in the layout's `texts` ([{id, text, at, color}], key `text:<id>`), plain text
+No dock tab is open when a figure opens; a second click closes a tab. Labels the teacher moved are
+`custom` in the layout (egyéni), the rest auto. Angle marks are their own row kind, szög. Új felirat (button in
+the editor tab, or T): free texts in the layout's `texts` ([{id, text, at, color}], key `text:<id>`), plain text
 with optional `$…$` formulas (render._text_part uses `	ext{}`). A model modification drops the layout
 (labels placed automatically again, default order) but keeps the free texts (library.run_edit redraws).
 
