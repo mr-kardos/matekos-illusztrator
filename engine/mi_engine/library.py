@@ -63,7 +63,7 @@ def _folder_path(folder: str) -> str:
 
 
 def _rel_path(folder: str, rel: str) -> str:
-    root = _folder_path(folder)
+    root = os.path.normpath(_folder_path(folder))        # either slash in the home folder's path
     path = os.path.normpath(os.path.join(root, rel))
     if not path.startswith(root + os.sep):
         raise UserError("Ismeretlen fájl.")

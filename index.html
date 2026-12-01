@@ -121,6 +121,7 @@
       <!-- A figure: preview (top) + dock (bottom) -->
       <div class="workspace" id="workspace" hidden>
         <div class="preview-area" id="previewArea">
+          <div class="edit-badge" id="editBadge" title="Kézi szerkesztés: kattints az ábrán egy elemre vagy feliratra" hidden><i data-ico="edit"></i></div>
           <div class="screen-wrap"><div class="screen" id="screen"></div></div>
           <div class="versions" id="versions">
             <span class="label"><i data-ico="history" class="ico-sm"></i><span>Változatok</span></span>
@@ -177,9 +178,14 @@
     <div class="settings">
       <div class="dialog-head">
         <h2 class="serif">Teljes képernyő</h2>
+        <div class="fs-zoom" role="group" aria-label="Nagyítás">
+          <button type="button" class="ghost icon-btn" id="fsOut" title="Kicsinyítés (−)" aria-label="Kicsinyítés"><i data-ico="zoomOut"></i></button>
+          <button type="button" class="ghost small" id="fsFit" title="Az ablakhoz igazítás (0)">100%</button>
+          <button type="button" class="ghost icon-btn" id="fsIn" title="Nagyítás (+)" aria-label="Nagyítás"><i data-ico="zoomIn"></i></button>
+        </div>
         <button type="button" class="ghost icon-btn" data-close aria-label="Bezárás"><i data-ico="x"></i></button>
       </div>
-      <div class="paper"><img id="fsImg" alt="ábra" /></div>
+      <div class="paper" id="fsPaper"><img id="fsImg" alt="ábra" /></div>
     </div>
   </dialog>
 

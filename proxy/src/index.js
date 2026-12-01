@@ -77,7 +77,8 @@ async function sha256(text) {
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest' });
 function today() { return dayFmt.format(new Date()); }    // YYYY-MM-DD, Hungarian time
 
-const usd = x => (x == null ? '–' : '$' + Number(x).toFixed(2).replace('.', ','));
+// limits as the app shows them: in credits, 100 kredit = $1 (the app's CREDITS_PER_USD)
+const usd = x => (x == null ? '–' : `${Math.round(Number(x) * 100)} kredit`);
 
 function cost(model, u) {
   const p = PRICES[model];

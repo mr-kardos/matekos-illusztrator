@@ -10,7 +10,7 @@
 //   node admin.mjs allow-prompts [--note v2.1.0]                accept all the app's system prompts (every release!)
 //   node admin.mjs allow-prompt <file> [--note v2.1.0]          accept one system prompt file
 //   node admin.mjs prompts                                      accepted prompt hashes
-//   node admin.mjs set-group-code matek2026                     turn on self sign-up in the app ("off" = turn it off)
+//   node admin.mjs set-group-code PELDA-KOD                     turn on self sign-up in the app ("off" = turn it off)
 //   node admin.mjs set global-daily 10                          change a setting ("none" = no limit), see `settings`
 //   node admin.mjs settings                                     show all settings
 //
@@ -210,7 +210,7 @@ switch (cmd) {
       sql(`DELETE FROM settings WHERE key = 'group_code_hash'`);
       console.log('Self sign-up is OFF. Existing users keep working.');
     } else {
-      // the app sends it trimmed and lower-cased, so "Matek2026" and "matek2026 " both work
+      // the app sends it trimmed and lower-cased, so "Pelda-Kod" and "pelda-kod " both work
       const norm = v.trim().toLowerCase();
       if (norm.length < 6) { console.error('Use at least 6 characters.'); process.exit(1); }
       sql(`INSERT INTO settings (key, value) VALUES ('group_code_hash', ${q(sha256(norm))})

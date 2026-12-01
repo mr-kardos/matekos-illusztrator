@@ -409,7 +409,7 @@ kbd {
 }
 .h-splitter:hover::after, .h-splitter.drag::after { background: var(--accent); width: 52px; }
 .h-resizing, .h-resizing * { cursor: row-resize !important; user-select: none !important; }
-.dock { flex: 1 1 0; min-height: 210px; display: flex; flex-direction: column; background: var(--panel); overflow: hidden; }
+.dock { flex: 1 1 0; min-height: 84px; display: flex; flex-direction: column; background: var(--panel); overflow: hidden; }
 .dock-tabs {
   flex: none; display: flex; align-items: center; gap: 2px; padding: 0 12px;
   border-bottom: 1px solid var(--line); background: var(--bg); overflow-x: auto;
@@ -667,11 +667,6 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 .tab .ico { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 .wys-pop footer .danger { color: #ff8a8d; }
 
-/* the dock with no tab open: the preview takes the room */
-.workspace.dock-closed .preview-area { flex: 1 1 auto; height: auto; max-height: none; }
-.workspace.dock-closed .h-splitter { display: none; }
-.workspace.dock-closed .dock { flex: 0 0 auto; min-height: 0; }
-.workspace.dock-closed .dock-body { display: none; }
 .dock-tab.on { cursor: pointer; }
 
 /* Export: three small buttons */
@@ -685,8 +680,6 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 
 /* the credits in the assistant's corner on a figure's page */
 .credit.in-chat { padding-left: 0; }
-.credit.in-chat .credit-text { text-align: left; }
-.credit.in-chat .popover { left: 0; right: auto; }
 .chat-head { gap: 10px; }
 
 /* the assistant's advice above the composer */
@@ -695,3 +688,23 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
   border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; line-height: 1.45; }
 .composer-tip b { color: var(--text); font-weight: 600; }
 .composer-line { display: inline-flex; align-items: center; gap: 5px; }
+
+/* a transparent background: a light checkerboard behind the figure */
+.screen.checker, #fullscreen.checker .paper {
+  background: repeating-conic-gradient(#eef0f3 0% 25%, #ffffff 0% 50%) 50% / 18px 18px; }
+
+/* the pencil while the figure is being edited: below the task, left of the figure */
+.preview-area { position: relative; }
+.edit-badge { position: absolute; left: 18px; top: 12px; z-index: 3; width: 46px; height: 46px; border-radius: 12px;
+  display: grid; place-items: center; background: #DA291C; color: #fff; box-shadow: 0 6px 18px rgba(218, 41, 28, .35); }
+.edit-badge .ico { width: 26px; height: 26px; stroke-width: 2; }
+
+/* the save bar's buttons while nothing is changed */
+.pending button:disabled { opacity: .45; }
+
+/* full screen: zoom */
+.fs-zoom { display: flex; align-items: center; gap: 2px; margin-left: auto; margin-right: 8px; }
+.fs-zoom #fsFit { min-width: 56px; justify-content: center; font-variant-numeric: tabular-nums; }
+dialog.wide .paper { max-height: 76vh; overflow: auto; }
+dialog.wide .paper.zoomed { display: block; place-items: unset; }
+dialog.wide .paper.zoomed img { max-width: none; max-height: none; display: block; margin: 0 auto; }

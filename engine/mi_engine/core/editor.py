@@ -265,6 +265,28 @@ def rows(spec, gray_filled=None, dots=None, axes=None):
     return out
 
 
+def _polygon_side_shown(spec, a, b, shown):
+    """The sides of the spec's polygons that run from a to b: hidden (shown False) or drawn again."""
+    for p in spec.get("objects", []):
+        vs = p.get("vertices") or []
+        if p.get("type") != "polygon" or a not in vs or b not in vs:
+            continue
+        for x, y in zip(vs, vs[1:] + vs[:1]):
+            if {x, y} != {a, b}:
+                continue
+            sides = p.setdefault("sides", {})
+            key = next((k for k in (x + y, y + x) if k in sides), x + y)
+            side = sides.setdefault(key, {})
+            if shown:
+                side.pop("show", None)
+            else:
+                side["show"] = False
+            if not side:
+                del sides[key]
+            if not sides:
+                del p["sides"]
+
+
 def _settle_label_colour(target, final, element_colour):
     """What the table shows is what you get: the label gets its own colour only if it differs from the
     one it takes by default (its element's colour); otherwise it keeps following its element."""
@@ -431,6 +453,9 @@ def apply(spec, before, after, explicit=False):
                         unhidden.add(parts[0])
             if look_changed:
                 o.pop("show", None)
+                if o.get("type") == "segment" and "from" in o:
+                    # a polygon draws a side itself when the segment on it is hidden: hide or show that side too
+                    _polygon_side_shown(new, o["from"], o["to"], look != "rejtett")
                 if look == "rejtett":
                     o["show"] = False
                 elif kind == "pont":

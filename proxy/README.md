@@ -373,7 +373,7 @@ chat). It stops strangers who find the app on GitHub from signing up.
    spaces at the ends don't matter.
 
    ```powershell
-   node admin.mjs set-group-code matek2026
+   node admin.mjs set-group-code PELDA-KOD
    ```
 
 6. Check everything:
@@ -460,7 +460,7 @@ node admin.mjs set-group-code off
 A message you can send your peers (in Hungarian):
 
 > Szia! Itt az új appom: https://github.com/FELHASZNALONEV/REPO/releases
-> Telepítsd, és az első indításnál add meg a teljes neved és ezt a csoportkódot: `matek2026`
+> Telepítsd, és az első indításnál add meg a teljes neved és ezt a csoportkódot: `PELDA-KOD`
 > A kódot ne add tovább senkinek.
 
 ### B. Make a code by hand
@@ -507,7 +507,7 @@ Run these from `<project>\proxy`.
 | Switch them back on | `node admin.mjs unrevoke "Name"` |
 | Replace a lost or leaked code | `node admin.mjs new-code "Name"` |
 | List approved system prompts | `node admin.mjs prompts` |
-| Switch self sign-up on / change the group code | `node admin.mjs set-group-code matek2026` |
+| Switch self sign-up on / change the group code | `node admin.mjs set-group-code PELDA-KOD` |
 | Switch self sign-up off | `node admin.mjs set-group-code off` |
 | Total limit for everyone together | `node admin.mjs set global-daily 10` / `set global-monthly 60` |
 | Limits for new sign-ups | `node admin.mjs set default-daily 1` / `set default-monthly 10` |

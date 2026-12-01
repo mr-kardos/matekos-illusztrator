@@ -108,8 +108,8 @@ with optional `$…$` formulas (render._text_part uses `	ext{}`). A model modifi
 2. `npm run build` regenerates `engine/mi_engine/_version.py`.
 3. Prompts changed? `cd proxy && node admin.mjs allow-prompts` first.
 4. Push, then `gh workflow run "Build installers"` (Windows NSIS + macOS universal dmg, prerelease
-   `v<version>`). The repository must be **public** for the update notice and the downloads
-   (it is private now: raw.githubusercontent.com then answers 404 and the app shows no notice).
+   `v<version>`). The repository (mr-kardos/matekos-illusztrator) is public; the update notice reads update.json
+   from its `main` branch.
 
 ## Hard-won lessons (from the starter, still true)
 
@@ -147,8 +147,11 @@ with optional `$…$` formulas (render._text_part uses `	ext{}`). A model modifi
 - The way of working is the web page's: category → task (+ own solution, `Utasítás:` lines) → Generál! →
   the figure; modifications (in the assistant) cost little, Kézi szerkesztés is free; every change is a
   new version (chips under the preview); an earlier version can be made current again (as a new one).
-- The header shows the remaining daily budget (invite code, from the proxy's /v1/me) or this month's
-  cost on this computer (own key).
+- The header (in the assistant's corner on a figure's page) shows the remaining daily budget (invite code,
+  from the proxy's /v1/me) or this month's cost on this computer (own key). Every cost is shown in
+  credits: 100 kredit = $1 at list price (CREDITS_PER_USD in main.js; the proxy's quota messages too).
+- App icon: src-tauri/icons/app-icon.png is the source; `npx tauri icon src-tauri/icons/app-icon.png -o
+  src-tauri/icons` regenerates the sizes (delete the android/ and ios/ folders it adds).
 - No scoring and no Benchmark page in the app (they were for developing the illustrator, with the shared
   online store). The benchmark tasks are kept in dev/benchmark/tasks.json for a future dev tool.
 - A stopped job (Leállítás) restarts the engine; the half-made figure stays in the history as

@@ -65,9 +65,18 @@ function toast(text, ms = 4200) {
   t.textContent = text; t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
 }
-const money = v => '$' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const money4 = v => '$' + Number(v || 0).toFixed(4).replace('.', ',');
+// Costs are shown in credits, not dollars: 100 kredit = $1 at the API's list price (1 kredit = 1 cent).
+const CREDITS_PER_USD = 100;
+/** A number of credits: whole ones, with one decimal below 10 when `exact` (a single figure's cost). */
+const creditNum = (usd, exact = false) => {
+  const c = Number(usd || 0) * CREDITS_PER_USD;
+  const digits = exact && c > 0 && c < 10 ? 1 : 0;
+  return c.toFixed(digits).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+};
+const money = v => `${creditNum(v)} kredit`;               // budgets, totals
+const money4 = v => `${creditNum(v, true)} kredit`;        // one figure or one modification
 const fmtLimit = x => x == null ? 'korlátlan' : money(x);
+const CREDIT_NOTE = '1 kredit = 1 cent az Anthropic API listaárán (100 kredit = 1 dollár).';
 const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const fieldName = k => (state.info?.fields.find(f => f.key === k) || {}).name || '';
 const note = (kind, html) => `<div class="note ${kind}">${html}</div>`;
@@ -414,17 +423,19 @@ async function refreshCredit() {
     }
     const left = info.daily_usd != null ? Math.max(0, info.daily_usd - info.today_usd)
       : info.monthly_usd != null ? Math.max(0, info.monthly_usd - info.month_usd) : null;
-    num.textContent = left == null ? 'korlátlan' : money(left);
-    lbl.textContent = info.daily_usd != null ? 'mai keretből elérhető' : 'havi keretből elérhető';
+    num.textContent = left == null ? 'korlátlan' : creditNum(Math.floor(left * CREDITS_PER_USD + 1e-9) / CREDITS_PER_USD);   // what is left: rounded down
+    lbl.textContent = left == null ? 'kredit' : info.daily_usd != null ? 'kredit ma elérhető' : 'kredit e hónapban';
     pop.innerHTML = `<p><b>Ez a te kereted a közös fiókban (${esc(info.name)}).</b></p>
       <p>Ma: ${fmtLimit(info.today_usd)} / ${fmtLimit(info.daily_usd)} · e hónapban: ${fmtLimit(info.month_usd)} / ${fmtLimit(info.monthly_usd)}.</p>
-      <p>Egy ábra elkészítése átlagosan kb. <b>${perFigure}</b>; egy módosítás ennél jóval kevesebb, a kézi szerkesztés ingyenes.</p>`;
+      <p>Egy ábra elkészítése átlagosan kb. <b>${perFigure}</b>; egy módosítás ennél jóval kevesebb, a kézi szerkesztés ingyenes.</p>
+      <p class="caption">${CREDIT_NOTE}</p>`;
   } else {
     const s = await call('spent').catch(() => null);
-    num.textContent = s ? money(s.month) : '–';
-    lbl.textContent = 'e havi költség';
+    num.textContent = s ? creditNum(s.month) : '–';
+    lbl.textContent = 'kredit e hónapban';
     pop.innerHTML = `<p><b>Saját Anthropic API-kulcsot használsz.</b></p>
-      <p>Az ezen a gépen készült ábrák költsége listaáron: ma ${money(s?.today)}, e hónapban ${money(s?.month)}, összesen ${money(s?.total)}.</p>
+      <p>Az ezen a gépen készült ábrák költsége: ma ${money(s?.today)}, e hónapban ${money(s?.month)}, összesen ${money(s?.total)}.</p>
+      <p class="caption">${CREDIT_NOTE}</p>
       <p>Egy ábra elkészítése átlagosan kb. <b>${perFigure}</b>; egy módosítás ennél jóval kevesebb, a kézi szerkesztés ingyenes.</p>
       <p>A pontos egyenleg a <a href="#" data-link="https://console.anthropic.com/settings/billing">Claude Console Billing</a> oldalán látható.</p>`;
   }
@@ -549,7 +560,7 @@ function render() {
   $('#starter').hidden = !!fig;
   $('#workspace').hidden = !fig;
   // the credits: in the assistant's corner on a figure's page, in the stage head elsewhere
-  (fig ? $('.chat-head') : $('.stage-head-tools')).prepend($('.credit'));
+  if (fig) $('.chat-head').append($('.credit')); else $('.stage-head-tools').prepend($('.credit'));
   $('.credit').classList.toggle('in-chat', !!fig);
   if (!fig) paintTaskbar('');
   if (state.page === 'library') renderLibrary();
@@ -632,6 +643,7 @@ async function renderFigure() {
   dropWys();
   const screen = $('#screen');
   screen.classList.toggle('dark', !t.ok);
+  screen.classList.toggle('checker', t.ok && t.background === 'transparent');
   if (t.ok) {
     const v = t.versions[k - 1];
     screen.innerHTML = `<img alt="ábra" title="Teljes képernyő" />${job ? `<div class="working"><span class="spinner"></span><span>${job.kind === 'edit' ? 'A módosítás készül…' : 'Készül…'}</span></div>` : ''}`;
@@ -695,7 +707,8 @@ function toggleMore(open = $('#moreMenu').hidden) {
   if (!open) return;
   const r = b.getBoundingClientRect();
   menu.style.left = Math.min(r.left, window.innerWidth - 240) + 'px';
-  menu.style.top = (r.bottom + 4) + 'px';
+  const h = menu.offsetHeight;                       // below the button, or above it when there is no room
+  menu.style.top = (r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - 4 - h) : r.bottom + 4) + 'px';
   menu.querySelectorAll('[data-more]').forEach(x => x.classList.toggle('on', x.dataset.more === state.dock));
 }
 
@@ -717,7 +730,6 @@ function renderDock() {
   const k = state.viewK || n;
   const v = t.ok ? t.versions[k - 1] : null;
   paintPending();
-  $('#workspace').classList.toggle('dock-closed', !state.dock);
   if (!state.dock) { panel.innerHTML = ''; return; }
   if (state.dock === 'editor' && t.ok) return renderEditor(panel);
   let h = '';
@@ -777,14 +789,15 @@ async function renderEditor(panel) {
   const shownK = new Set(canEdit ? ed.canvas.hits.items.map(h => h._k).filter(k => k != null) : []);
   const hidden = canEdit ? Object.values(ed.data.rows).filter(r => HIDE[r.Típus] && !shownK.has(r._k)) : [];
   let h = `<section class="editor"><header class="ed-head">
+      ${canEdit ? btn('edAddText', 'Új felirat', 'type', 'small', 'title="Szöveg az ábrára, bárhová (T)"') : '<span></span>'}
       <div class="ed-bg"><span class="opt-label">Háttér</span>${seg('bg', ed.bg, 'edbg')}</div>
-      ${canEdit ? btn('edAddText', 'Új felirat', 'type', 'small', 'title="Szöveg az ábrára, bárhová (T)"') : ''}
     </header><div class="ed-body">`;
   if (state.viewK && state.viewK !== t.versions.length) h += note('info', 'A kézi szerkesztés mindig az aktuális változatból indul (a sárga chip).');
   if (!canEdit) h += note('info', ed.canvas?.error ? esc(ed.canvas.error) : 'Ezen az ábrán nincs külön szerkeszthető elem; a háttér itt is cserélhető.');
   else h += '<p class="hint" style="margin-top:0">Kattints az ábrán egy elemre vagy feliratra: mellette megjelennek a beállításai. A feliratokat húzással mozgathatod.</p>';
   if (hidden.length) {
     h += `<p class="opt-label sec">Rejtett elemek</p><ul class="layers">${hidden.map(r => `<li class="hidden" data-k="${esc(r._k)}">
+      <span class="sw" style="--sw:${LIST_SWATCH[cellOf(ed, r._k, 'Szín')] || 'transparent'}"></span>
       <span class="nm">${esc(r.Elem)}</span><small>${esc(KIND_WORD[r.Típus] || '')}</small>
       <button type="button" class="ghost small" data-show title="Megjelenítés">${icon('eye')}<span>Megjelenítés</span></button></li>`).join('')}</ul>`;
   }
@@ -803,6 +816,7 @@ const HIDE = { vonal: 'rejtett', 'szög': 'rejtett', 'terület': 'kitöltés né
 const SHOW = { vonal: 'normál', 'szög': 'normál', 'terület': 'kitöltéssel', pont: 'pöttyel', 'határ': 'látható', tengely: 'látható' };
 const KIND_WORD = { pont: 'pont', vonal: 'vonal', 'szög': 'szög', 'terület': 'terület', 'határ': 'határvonal', tengely: 'tengelypont', halmaz: 'halmaz' };
 const curOrder = ed => ed.order || ed.canvas.hits.order || [];
+const LIST_SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
 const cellOf = (ed, k, col) => (ed.edits[k] && col in ed.edits[k]) ? ed.edits[k][col] : ed.data.rows[k]?.[col];
 
 /** Show a hidden element again, or hide one (a point: its dot and its name together). */
@@ -835,11 +849,19 @@ function setOrder(ed, order) {
   edChanged(ed);
 }
 
+/** A transparent background shows as a light checkerboard (the editor's choice while it is open). */
+function paintChecker() {
+  const ed = state.ed;
+  const bg = state.dock === 'editor' && ed && ed.folder === state.view ? ed.bg : state.thread?.background;
+  $('#screen')?.classList.toggle('checker', bg === 'transparent');
+}
+
 /* --- the figure as the editor (wysiwyg.js): click to select, pop-up beside it, drag labels */
 let wys = null;
 
 function dropWys() {
   if (wys) { wys.destroy(); wys = null; }
+  $('#editBadge').hidden = true;
 }
 
 /** The editable figure in the preview, when the editor is open on the current version. */
@@ -899,6 +921,8 @@ function paintCanvas() {
   });
   wys.ed = ed;
   wys.setCanvas(ed.canvas);
+  $('#editBadge').hidden = false;                     // the pencil: the figure is being edited
+  paintChecker();
 }
 
 /** Új felirat: a new free text in the middle of the figure, selected with its text box ready for typing. */
@@ -996,7 +1020,11 @@ function pendingCount() {
 
 function paintPending() {
   const n = pendingCount();
-  $('#pending').hidden = !n;
+  const editing = state.dock === 'editor' && !!state.thread?.ok;
+  $('#pending').hidden = !n && !editing;             // while the editor tab is open: always there
+  $('#edApply').disabled = !n;
+  $('#edDiscard').disabled = !n;
+  paintChecker();
   $('#edBadge').hidden = !n;
   $('#edBadge').textContent = n;
   $('#edCount').textContent = `${n} módosítás`;
@@ -1148,7 +1176,7 @@ function renderChat() {
   const editing = figOpen && t.ok;
   $('#composerMode').innerHTML = editing
     ? `<p class="composer-tip">Az asszisztenssel új elemeket adhatsz az ábrához (szakaszt, egyenest, pontot, szöget…). A színeket, a vonalakat és a feliratok helyét ingyen állíthatod a <b>Kézi szerkesztőben</b>.</p>
-       <span class="composer-line">${icon('edit')}<span>Módosítás kérése · ${t.versions.length}. változatból (kb. 1–3 cent)</span></span>`
+       <span class="composer-line">${icon('edit')}<span>Módosítás kérése · ${t.versions.length}. változatból (kb. 1–3 kredit)</span></span>`
     : `${icon('sparkles')}<span>Új ábra · ${esc(fieldName(figOpen ? t.mode : state.mode))}</span>`;
   $('#input').placeholder = editing ? 'Pl.: húzd be az AC átlót; jelöld a BC oldal felezőpontját F-fel…' : 'Illeszd be a feladat szövegét…';
 }
@@ -1191,7 +1219,20 @@ async function saveZip(cmd, args, name) {
   } catch (e) { showError(e); }
 }
 
+let fsZoom = 1;                                  // full screen: 1 = fits the window; up to 8x
+
+function fsSetZoom(z) {
+  const img = $('#fsImg'), paper = $('#fsPaper');
+  if (fsZoom === 1 && z !== 1) fsSetZoom.base = img.clientWidth;      // the fitted width, measured once
+  fsZoom = Math.min(8, Math.max(1, Math.round(z * 100) / 100));
+  paper.classList.toggle('zoomed', fsZoom > 1);
+  img.style.width = fsZoom > 1 ? `${fsSetZoom.base * fsZoom}px` : '';
+  $('#fsFit').textContent = `${Math.round(fsZoom * 100)}%`;
+}
+
 function fullScreen(folder, v, stem) {
+  fsSetZoom(1);
+  $('#fullscreen').classList.toggle('checker', state.thread?.background === 'transparent');
   $('#fsImg').removeAttribute('src');
   call('image', { folder, rel: v.png }).then(b64 => { if (b64) $('#fsImg').src = 'data:image/png;base64,' + b64; }).catch(showError);
   $('#fullscreen').showModal();
@@ -1210,12 +1251,12 @@ function renderLibrary() {
         <div class="paper"><img data-folder="${esc(r.folder)}" alt="" /></div>
         <span class="p-meta caption"><span class="p-ar">${esc(fieldName(r.mode))}</span> ${esc(r.when)}${r.versions > 1 ? ` · ${r.versions} változat` : ''}</span>
         <div class="t">${esc(r.title)}</div></div>`).join('')}</div>
-      ${items.length > shown.length ? `<div class="row">${btn('btnMore', `Továbbiak betöltése (${items.length - shown.length} még)`, 'plus', 'ghost')}</div>` : ''}`
+      ${items.length > shown.length ? `<div class="row">${btn('btnLibMore', `Továbbiak betöltése (${items.length - shown.length} még)`, 'plus', 'ghost')}</div>` : ''}`
       : note('info', 'Még nincs elkészült ábra.')}</div>`;
   $('#btnBack').onclick = () => newFigure();
   $('#btnLibDir').onclick = () => revealItemInDir(state.info.figures).catch(showError);
   $$('[data-lib]').forEach(b => b.onclick = () => openFigure(b.dataset.lib));
-  if ($('#btnMore')) $('#btnMore').onclick = () => { state.libShown += 24; renderLibrary(); };
+  if ($('#btnLibMore')) $('#btnLibMore').onclick = () => { state.libShown += 24; renderLibrary(); };
   el.querySelectorAll('img[data-folder]').forEach(img => call('image', { folder: img.dataset.folder, rel: 'abra.png' })
     .then(b64 => { if (b64) img.src = 'data:image/png;base64,' + b64; }).catch(() => {}));
 }
@@ -1321,6 +1362,19 @@ $('#search').oninput = renderRail;
 $$('.dock-tab[data-dock]').forEach(b => b.onclick = () => setDock(b.dataset.dock));
 $('#btnFs').onclick = fullScreenNow;
 $('#btnMore').onclick = e => { e.stopPropagation(); toggleMore(); };
+$('#fsIn').onclick = () => fsSetZoom(fsZoom * 1.5);
+$('#fsOut').onclick = () => fsSetZoom(fsZoom / 1.5);
+$('#fsFit').onclick = () => fsSetZoom(1);
+$('#fsPaper').addEventListener('wheel', e => {          // Ctrl + wheel zooms too
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  fsSetZoom(fsZoom * (e.deltaY < 0 ? 1.25 : 0.8));
+}, { passive: false });
+$('#fullscreen').addEventListener('keydown', e => {
+  if (e.key === '+' || e.key === '=') fsSetZoom(fsZoom * 1.5);
+  else if (e.key === '-') fsSetZoom(fsZoom / 1.5);
+  else if (e.key === '0') fsSetZoom(1);
+});
 $$('[data-more]').forEach(b => b.onclick = () => { toggleMore(false); setDock(b.dataset.more); });
 window.addEventListener('blur', () => toggleMore(false));
 $('#btnRevert').onclick = restoreVersion;

@@ -4,7 +4,7 @@
 // To announce an update: edit update.json in the GitHub repository (version, message, url).
 // Change per app: raw URL of update.json in the app's PUBLIC GitHub repository (a private repo
 // returns 404, and then the notice silently never appears).
-export const UPDATE_URL = 'https://raw.githubusercontent.com/mr-kardos/math_illustrator/main/update.json';
+export const UPDATE_URL = 'https://raw.githubusercontent.com/mr-kardos/matekos-illusztrator/main/update.json';
 export const APP_VERSION = __APP_VERSION__;
 
 const parts = v => String(v || '').replace(/^v/i, '').split(/[.\-+]/).map(x => parseInt(x, 10) || 0);

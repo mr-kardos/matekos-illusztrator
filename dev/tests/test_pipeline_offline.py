@@ -697,5 +697,30 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  angles as szög; label places auto / egyéni")
 all_ok = all_ok and bool(ok)
 
+# 34. hiding a segment that lies on a polygon's side hides the line (the polygon does not draw that side
+#     instead); showing it again brings it back
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    folder = "oldal"
+    os.makedirs(os.path.join(lib2.results(), folder))
+    shutil.copy(os.path.join(ROOT, "examples", "06_hurnegyszog.json"),
+                os.path.join(lib2.results(), folder, "abra.spec.json"))
+    ed = lib2.editor_tables(folder)
+    k = next(h["_k"] for h in ed["canvas"]["hits"]["items"] if h["key"] == "BC")
+    lines = lambda d: {h["key"] for h in d["hits"]["items"] if h["kind"] == "line" and len(h["pts"]) == 2}  # noqa: E731
+    hidden = lines(lib2.draft(folder, "white", {k: {"Megjelenés": "rejtett"}}, {}))
+    lib2.apply_manual(folder, "white", {k: {"Megjelenés": "rejtett"}}, {})
+    lib2.editor_tables(folder)
+    shown = lines(lib2.draft(folder, "white", {k: {"Megjelenés": "normál"}}, {}))
+    ok = not any("BC" in x for x in hidden) and "BC" in shown and "ABCD:side:BC" not in shown
+    if not ok:
+        print(dict(hidden=hidden, shown=shown))
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  a hidden segment on a polygon side stays hidden; shown again")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)
