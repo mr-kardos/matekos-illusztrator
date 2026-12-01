@@ -556,7 +556,7 @@ function render() {
   renderRail();
   const fig = state.page === 'figure' && state.view;
   if (!fig) dropWys();
-  $('#app').classList.toggle('no-chat', state.page === 'start');
+  $('#app').classList.toggle('no-chat', state.page === 'start' || state.page === 'library');   // the assistant: a figure's only
   $('#starter').hidden = !!fig;
   $('#workspace').hidden = !fig;
   // the credits: in the assistant's corner on a figure's page, in the stage head elsewhere
