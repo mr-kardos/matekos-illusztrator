@@ -409,14 +409,10 @@ async function stopJob() {
 }
 
 /* ------------------------------------------------------------------ credits (stage head) */
-// the credits follow the proxy: on returning to the window, every few minutes (the daily budget restarts at midnight,
-// Hungarian time), and again a little after a job (its cost is recorded once the answer has ended)
-window.addEventListener('focus', () => { if (Date.now() - (refreshCredit.at || 0) > 20000) refreshCredit(); });
-setInterval(() => { if (!document.hidden) refreshCredit(); }, 5 * 60 * 1000);
-
+// the credits are fetched from the proxy at start-up and after every job (once more a little later: the proxy records
+// a job's cost when its answer has ended); no polling
 async function refreshCredit() {
   if ($('#app').hidden) return;                  // not signed in yet
-  refreshCredit.at = Date.now();
   const num = $('#creditNum'), lbl = $('#creditLbl'), pop = $('#creditPop');
   const perFigure = money(state.info?.figure_cost_usd ?? 0.06);
   const kind = await invoke('key_kind').catch(() => 'none');
@@ -1131,8 +1127,7 @@ async function generate(task, own, mode, folder = null) {
     state.job = null; setBusy(false);
     if (!e.cancelled) { render(); showError(e); }
   } finally {
-    refreshCredit();
-    setTimeout(refreshCredit, 5000);                // the proxy records the cost when the answer has ended
+    setTimeout(refreshCredit, 5000);                // once: the proxy records the cost when the answer has ended
   }
 }
 
@@ -1153,8 +1148,7 @@ async function runEdit(folder, request) {
     state.job = null; setBusy(false);
     if (!e.cancelled) { showError(e); if (state.view === folder) renderFigure(); }
   } finally {
-    refreshCredit();
-    setTimeout(refreshCredit, 5000);                // the proxy records the cost when the answer has ended
+    setTimeout(refreshCredit, 5000);                // once: the proxy records the cost when the answer has ended
   }
 }
 
