@@ -1,6 +1,6 @@
 [project]
 name = "mi-engine"
-version = "2.6.1"
+version = "2.6.2"
 description = "Matekos Illusztrátor: the Python engine of the desktop app (verified math figures)"
 requires-python = ">=3.10"
 dependencies = [
