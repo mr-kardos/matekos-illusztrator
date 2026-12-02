@@ -744,15 +744,31 @@ def bug_report(folder, dest):
 
 
 def delete_figure(folder):
-    """The folder and everything in it. A synced Documents folder (OneDrive) may hold a just-emptied folder
-    for a moment, so removing is retried briefly; a leftover empty folder is not listed anyway."""
+    """The folder and everything in it (every version, attempt, edit and export file). A synced Documents
+    folder (OneDrive) may hold a file or a just-emptied folder for a moment, and may mark files read-only, so
+    read-only flags are cleared and removing is retried briefly. Files that still cannot be removed (open in
+    another program) are reported, never silently left behind."""
+    import stat
     import time
     path = _folder_path(folder)
+
+    def writable_again(func, p, *_):
+        try:
+            os.chmod(p, stat.S_IWRITE)
+            func(p)
+        except OSError:
+            pass
     for wait in (0, 0.3, 1.0, 2.0):
         time.sleep(wait)
-        shutil.rmtree(path, ignore_errors=True)
+        if os.path.exists(path):
+            shutil.rmtree(path, onexc=writable_again)
         if not os.path.exists(path):
             break
+    left = [os.path.relpath(os.path.join(b, f), path) for b, _, fs in os.walk(path) for f in fs] \
+        if os.path.exists(path) else []
+    if left:
+        raise UserError(f"Nem sikerült mindent törölni: {len(left)} fájl maradt (pl. {left[0]}), valószínűleg "
+                        "egy másik program használja. Zárd be, és töröld újra.")
     return {"ok": True}
 
 

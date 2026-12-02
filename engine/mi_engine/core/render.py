@@ -130,7 +130,17 @@ def tex(label, style):
     inside as any other label (typed in the editor, e.g. "Terület: $T_1 = \\frac{a^2}{2}$")."""
     s = str(label)
     if "$" in s:
-        return "".join(tex(p, style) if i % 2 else _text_part(p, style) for i, p in enumerate(s.split("$")) if p)
+        parts = s.split("$")
+        last_open = len(parts) % 2 == 0           # an odd number of $: the last formula is still being typed
+        out = []
+        for i, p in enumerate(parts):
+            if not p:
+                continue
+            if last_open and i == len(parts) - 1:      # being typed: plain text for now (its commands are no
+                out.append(_text_part(p.replace("\\", ""), style))   # formula yet, so they would not parse)
+            else:
+                out.append(tex(p, style) if i % 2 else _text_part(p, style))
+        return "".join(out)
     # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
     s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign

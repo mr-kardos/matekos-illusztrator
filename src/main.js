@@ -409,7 +409,14 @@ async function stopJob() {
 }
 
 /* ------------------------------------------------------------------ credits (stage head) */
+// the credits follow the proxy: on returning to the window, every few minutes (the daily budget restarts at midnight,
+// Hungarian time), and again a little after a job (its cost is recorded once the answer has ended)
+window.addEventListener('focus', () => { if (Date.now() - (refreshCredit.at || 0) > 20000) refreshCredit(); });
+setInterval(() => { if (!document.hidden) refreshCredit(); }, 5 * 60 * 1000);
+
 async function refreshCredit() {
+  if ($('#app').hidden) return;                  // not signed in yet
+  refreshCredit.at = Date.now();
   const num = $('#creditNum'), lbl = $('#creditLbl'), pop = $('#creditPop');
   const perFigure = money(state.info?.figure_cost_usd ?? 0.06);
   const kind = await invoke('key_kind').catch(() => 'none');
@@ -513,9 +520,28 @@ async function duplicateFigure(folder) {
   } catch (e) { showError(e); }
 }
 
+/** The app's own yes / no question; resolves true on yes. */
+function askConfirm(title, text, yes = 'Törlés') {
+  const d = $('#confirmBox');
+  $('#confirmTitle').textContent = title;
+  $('#confirmText').textContent = text;
+  $('#confirmYes').textContent = yes;
+  d.showModal();
+  $('#confirmNo').focus();                         // the safe answer is the default
+  return new Promise(res => {                      // answered by the buttons themselves (Esc: no)
+    const done = yes => { $('#confirmYes').onclick = $('#confirmNo').onclick = d.oncancel = null; d.close(); res(yes); };
+    $('#confirmYes').onclick = e => { e.preventDefault(); done(true); };
+    $('#confirmNo').onclick = e => { e.preventDefault(); done(false); };
+    d.oncancel = e => { e.preventDefault(); done(false); };
+  });
+}
+
 async function deleteFigure(folder) {
   if (state.job && state.job.folder === folder) return toast('Ez az ábra most készül; előbb állítsd le.');
-  if (!confirm('Törlöd ezt az ábrát az összes változatával együtt? Ez nem vonható vissza.')) return;
+  const row = state.rows.find(r => r.folder === folder);
+  const name = (row?.title || row?.task || '').trim();
+  if (!await askConfirm('Törlöd az ábrát?', `${name ? `„${name.length > 80 ? name.slice(0, 79) + '…' : name}” ` : 'Az ábra '}`
+      + 'minden változatával, a feladat szövegével és az összes fájljával együtt törlődik. Ez nem vonható vissza.')) return;
   try {
     await call('delete', { folder });
     state.pins = state.pins.filter(f => f !== folder); savePins();
@@ -680,7 +706,6 @@ async function renderFigure() {
   $('#logDot').hidden = t.ok;
   $$('.dock-tab').forEach(b => { b.disabled = !t.ok && b.id !== 'btnMore'; });
   $('[data-more="solution"]').disabled = !t.ok;
-  if (!t.ok && state.dock !== 'log') state.dock = 'log';
   renderDock();
   renderChat();
 }
@@ -1107,6 +1132,7 @@ async function generate(task, own, mode, folder = null) {
     if (!e.cancelled) { render(); showError(e); }
   } finally {
     refreshCredit();
+    setTimeout(refreshCredit, 5000);                // the proxy records the cost when the answer has ended
   }
 }
 
@@ -1128,6 +1154,7 @@ async function runEdit(folder, request) {
     if (!e.cancelled) { showError(e); if (state.view === folder) renderFigure(); }
   } finally {
     refreshCredit();
+    setTimeout(refreshCredit, 5000);                // the proxy records the cost when the answer has ended
   }
 }
 
@@ -1224,9 +1251,10 @@ let fsZoom = 1;                                  // full screen: 1 = fits the wi
 function fsSetZoom(z) {
   const img = $('#fsImg'), paper = $('#fsPaper');
   if (fsZoom === 1 && z !== 1) fsSetZoom.base = img.clientWidth;      // the fitted width, measured once
-  fsZoom = Math.min(8, Math.max(1, Math.round(z * 100) / 100));
-  paper.classList.toggle('zoomed', fsZoom > 1);
-  img.style.width = fsZoom > 1 ? `${fsSetZoom.base * fsZoom}px` : '';
+  fsZoom = Math.min(8, Math.max(0.2, Math.round(z * 100) / 100));    // 20% … 800% of the fitted size
+  if (Math.abs(fsZoom - 1) < 0.01) fsZoom = 1;
+  paper.classList.toggle('zoomed', fsZoom !== 1);
+  img.style.width = fsZoom !== 1 ? `${fsSetZoom.base * fsZoom}px` : '';
   $('#fsFit').textContent = `${Math.round(fsZoom * 100)}%`;
 }
 
@@ -1279,7 +1307,7 @@ async function openSettings() {
 }
 
 async function repairEnv() {
-  if (!confirm('Újratelepíted a Python-környezetet? Ez néhány percig tart. Az ábráid megmaradnak.')) return;
+  if (!await askConfirm('Újratelepíted a Python-környezetet?', 'Ez néhány percig tart. Az ábráid megmaradnak.', 'Újratelepítés')) return;
   $('#settings').close();
   await invoke('agent_stop');
   rejectAll('Újratelepítés.');

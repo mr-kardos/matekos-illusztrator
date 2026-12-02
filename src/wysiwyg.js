@@ -11,6 +11,8 @@ const SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék'
 const FILL_SWATCH = { piros: '#F8CECC', 'zöld': '#BFF2BF', 'kék': '#B3D0EF', 'szürke': '#E5E5E5' };
 const KIND_NAME = { pont: 'pont', vonal: 'vonal', 'szög': 'szög', 'terület': 'terület', halmaz: 'halmaz', 'határ': 'határvonal', tengely: 'tengelypont' };
 const LABEL_COLS = ['Felirat', 'Felirat színe'];
+/** The text just got the $ that closes a formula: drawn at once (otherwise after a short pause in typing). */
+const closesFormula = v => v.endsWith('$') && (v.match(/\$/g) || []).length % 2 === 0;
 const HIT_PX = 12;          // how far from a thin line a click still selects it (screen pixels)
 
 /**
@@ -370,7 +372,7 @@ export class Wys {
       pop.querySelectorAll(`button[data-col="${CSS.escape(b.dataset.col)}"]`).forEach(x => x.classList.toggle('on', x === b));
     });
     pop.querySelectorAll('input[data-col]').forEach(inp => {
-      inp.oninput = () => ctx.setCell(k, inp.dataset.col, inp.value, true);
+      inp.oninput = () => ctx.setCell(k, inp.dataset.col, inp.value, !closesFormula(inp.value));
       inp.onchange = () => ctx.setCell(k, inp.dataset.col, inp.value, false);
       inp.onkeydown = e => { if (e.key === 'Enter') { inp.blur(); } else if (e.key === 'Escape') { inp.blur(); this.select(null); } };
     });
@@ -395,7 +397,7 @@ export class Wys {
     pop.querySelector('[data-act="close"]').onclick = () => this.select(null);
     pop.querySelector('[data-act="delete"]').onclick = () => ctx.deleteText(id);
     const inp = pop.querySelector('input[data-text]');
-    inp.oninput = () => ctx.setText(id, { text: inp.value }, true);
+    inp.oninput = () => ctx.setText(id, { text: inp.value }, !closesFormula(inp.value));
     inp.onchange = () => ctx.setText(id, { text: inp.value }, false);
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); else if (e.key === 'Escape') { inp.blur(); this.select(null); } };
     pop.querySelectorAll('[data-color]').forEach(b => b.onclick = () => {

@@ -722,5 +722,35 @@ finally:
 print(f"{'PASS' if ok else 'FAIL'}  a hidden segment on a polygon side stays hidden; shown again")
 all_ok = all_ok and bool(ok)
 
+# 35. a formula is drawn once its closing $ is typed (before that, the rest is plain text, never an error);
+#     deleting a figure removes every file of it, a read-only one too
+import stat  # noqa: E402
+import render as _render_mod  # noqa: E402
+from engine import load_style as _load_style  # noqa: E402
+_st = _load_style()
+typing = _render_mod.tex("a = $\\frac{1}{2", _st)
+closed = _render_mod.tex("a = $\\frac{1}{2}$", _st)
+formula_ok = "\\dfrac" not in typing and "\\text{" in typing and "\\dfrac{1}{2}" in closed
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    folder = "torles"
+    root_ = os.path.join(lib2.results(), folder)
+    os.makedirs(os.path.join(root_, "versions", "v1"))
+    for rel in ("abra.spec.json", "task.txt", os.path.join("versions", "v1", "abra.png")):
+        with open(os.path.join(root_, rel), "w") as f:
+            f.write("x")
+    os.chmod(os.path.join(root_, "task.txt"), stat.S_IREAD)          # as a synced folder may leave it
+    lib2.delete_figure(folder)
+    deleted = not os.path.exists(root_)
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+ok = formula_ok and deleted
+if not ok:
+    print(dict(typing=typing, closed=closed, deleted=deleted))
+print(f"{'PASS' if ok else 'FAIL'}  formulas drawn when their $ closes; a figure deleted with all its files")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

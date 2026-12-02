@@ -119,14 +119,19 @@ async function lookup(req, env) {
   if (!code.startsWith(CODE_PREFIX)) return fail(401, 'authentication_error', 'bad_code', 'Ez a meghívókód nem érvényes.');
   const day = today();
   const user = await env.DB.prepare(
-    `SELECT u.id, u.name, u.daily_usd, u.monthly_usd, u.revoked,
-            COALESCE((SELECT cost_usd FROM usage WHERE user_id = u.id AND day = ?1), 0) AS today_usd,
-            COALESCE((SELECT SUM(cost_usd) FROM usage WHERE user_id = u.id AND day LIKE ?2), 0) AS month_usd
-       FROM users u WHERE u.code_hash = ?3`)
-    .bind(day, day.slice(0, 8) + '%', await sha256(code)).first();
+    'SELECT id, name, daily_usd, monthly_usd, revoked FROM users WHERE code_hash = ?1')
+    .bind(await sha256(code)).first();
   if (!user) return fail(401, 'authentication_error', 'bad_code', 'Ez a meghívókód nem érvényes.');
   if (user.revoked) return fail(403, 'permission_error', 'revoked', 'Ezt a meghívókódot letiltották.');
-  return user;
+  // The spend is counted per person, not per code: signing up again (e.g. after reinstalling the app) under the
+  // same name gives "Kiss Anna (2)", whose spend is added to Kiss Anna's, so a new code is no new budget.
+  const base = user.name.replace(/ \(\d+\)$/, '');
+  const spent = await env.DB.prepare(
+    `SELECT COALESCE(SUM(CASE WHEN day = ?1 THEN cost_usd END), 0) AS today_usd,
+            COALESCE(SUM(CASE WHEN day LIKE ?2 THEN cost_usd END), 0) AS month_usd
+       FROM usage WHERE user_id IN (SELECT id FROM users WHERE name = ?3 OR name LIKE ?4)`)
+    .bind(day, day.slice(0, 8) + '%', base, base + ' (%)').first();
+  return { ...user, today_usd: spent.today_usd, month_usd: spent.month_usd };
 }
 
 // ------------------------------------------------------------------ GET /v1/me

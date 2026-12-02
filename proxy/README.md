@@ -429,6 +429,11 @@ node admin.mjs revoke 12
 mistake, they see a message in the app with an **Újra regisztrálok** button and can sign up again
 with the group code. Their new account is listed as, for example, `Kiss Anna (2)`.
 
+**Spending is counted per person, by name.** `Kiss Anna`, `Kiss Anna (2)`, `Kiss Anna (3)`… share one
+daily and one monthly spend, so signing up again (for example after reinstalling the app or deleting the
+code) gives a new code but no new budget. Two different people with exactly the same name would share it
+too: rename one of them in the dashboard of D1 (`users.name`) if that ever happens.
+
 **Default limits for new sign-ups** are $1 a day and $10 a month. Raise them for people you know:
 
 ```powershell

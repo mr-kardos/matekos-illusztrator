@@ -189,6 +189,18 @@
     </div>
   </dialog>
 
+  <!-- A question before something that cannot be undone (window.confirm is unreliable in the app's window) -->
+  <dialog id="confirmBox" class="confirm-box">
+    <form method="dialog" class="settings">
+      <h2 class="serif" id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="row confirm-actions">
+        <button type="submit" value="no" class="ghost" id="confirmNo">Mégse</button>
+        <button type="submit" value="yes" class="primary danger-fill" id="confirmYes">Törlés</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Settings -->
   <dialog id="settings">
     <form method="dialog" class="settings">
