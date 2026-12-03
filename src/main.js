@@ -198,13 +198,17 @@ function onSetupProgress(p) {
 }
 
 async function afterEnv() {
-  if (!(await invoke('has_api_key'))) {
-    showSetup();
-    $('#setupInstall').hidden = true; $('#setupKey').hidden = false;
-    showKeyForm(!PROXY_URL);   // sign-up needs the shared server; without it only the key form makes sense
-    return;
+  if (!(await invoke('has_api_key'))) return showSignin();
+  // no working access (an invite code revoked or unknown): the sign-in window at once, with the reason
+  // (offline or a busy server is no reason: the app opens, and says so when it is used)
+  const kind = await invoke('key_kind').catch(() => 'none');
+  if (kind === 'invite') {
+    const code = await invoke('get_invite_code').catch(() => null);
+    const r = await inviteInfo(code || '');
+    if (r.dead) return showSignin(r.problem);
   }
   $('#setup').hidden = true; $('#app').hidden = false;
+  $('#signinBack').hidden = true;
   applyPanels();
   await startEngine();
   try {
@@ -219,6 +223,13 @@ async function afterEnv() {
   state.page = 'start';                // the app always opens on a new figure
   render();
   refreshCredit();
+  if (kind === 'own') {          // an own key Anthropic refuses: the sign-in window (a network problem is no reason)
+    call('check_key').then(async r => {
+      if (r?.ok !== false || state.busy) return;
+      await stopEngineQuietly();
+      showSignin('Az Anthropic nem fogadja el a mentett API-kulcsot. Lépj be a csoportkóddal, vagy adj meg másik kulcsot.');
+    }).catch(() => {});
+  }
   checkForUpdate().then(u => {
     if (!u) return;
     const box = $('#update');
@@ -266,20 +277,49 @@ async function signup() {
   }
 }
 
+/** From the settings: the sign-up window (name + group code, or an invite code / key), keeping the present key
+ *  until a new one is saved; „Vissza az alkalmazásba” returns to the app unchanged. */
+async function openSignin() {
+  if (state.busy) return toast('Előbb várd meg, amíg a mostani munka elkészül.');
+  $('#settings').close();
+  await stopEngineQuietly();                          // started again by afterEnv (new key, or Vissza)
+  showSignin('', true);
+}
+
+/** The sign-in window: name + group code (or, without the shared server, the key form). reason: why it is shown
+ *  (a revoked code…); canGoBack: „Vissza az alkalmazásba” (the present access works, the user only looks). */
+function showSignin(reason = '', canGoBack = false) {
+  showSetup();
+  $('#setupInstall').hidden = true; $('#setupKey').hidden = false;
+  $('#signinBack').hidden = !canGoBack;
+  for (const st of [$('#signupStatus'), $('#keyStatus')]) { st.textContent = reason; st.classList.toggle('err', !!reason); }
+  showKeyForm(!PROXY_URL);   // sign-up needs the shared server; without it only the key form makes sense
+}
+
+/** Stop the engine on purpose: its exit is no crash (not restarted, not counted), its jobs are told why. */
+async function stopEngineQuietly() {
+  state.pid = null;
+  await invoke('agent_stop').catch(() => {});
+  rejectAll('Belépés.');
+}
+
 /** After a revoked / unknown invite code: forget it and show the sign-up window again. */
 async function reRegister() {
-  await invoke('agent_stop').catch(() => {});
+  if (state.busy) return toast('Előbb várd meg, amíg a mostani munka elkészül.');
+  await stopEngineQuietly();
   await invoke('delete_api_key').catch(() => {});
   afterEnv();
 }
 
 /** The invite code's owner and remaining budget from the proxy: {info} or {problem}. */
 async function inviteInfo(code) {
-  if (!PROXY_URL) return { problem: 'Ebben a verzióban nincs beállítva a közös szerver, ezért a meghívókód nem használható.' };
+  // dead: the code will never work (unknown, revoked, no shared server) – unlike being offline
+  if (!PROXY_URL) return { dead: true, problem: 'Ebben a verzióban nincs beállítva a közös szerver, ezért a meghívókód nem használható.' };
+  if (!code) return { dead: true, problem: 'Nincs meghívókód.' };
   const r = await fetch(PROXY_URL + '/v1/me', { headers: { 'x-api-key': code } }).catch(() => null);
   if (!r) return { problem: 'Nem érem el a közös szervert. Van internetkapcsolat?' };
-  if (r.status === 401) return { problem: 'Ez a meghívókód nem érvényes. Másold be újra pontosan.' };
-  if (r.status === 403) return { problem: 'Ezt a meghívókódot letiltották.' };
+  if (r.status === 401) return { dead: true, problem: 'Ez a meghívókód nem érvényes. Lépj be újra a csoportkóddal.' };
+  if (r.status === 403) return { dead: true, problem: 'Ezt a meghívókódot letiltották. Lépj be újra a csoportkóddal, vagy kérj új kódot.' };
   if (!r.ok) return { problem: `A közös szerver hibát jelzett (${r.status}). Próbáld újra később.` };
   return { info: await r.json() };
 }
@@ -562,6 +602,22 @@ function setHead(title, meta = '', cat = null) {
   $('#projMeta').textContent = meta;
 }
 
+/** Height (px) of a text's first two lines when it has more than two, else 0. */
+function twoLinesHeight(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const lines = [];
+  for (const q of range.getClientRects()) {
+    if (q.height <= 0 || q.width <= 0) continue;
+    const l = lines.find(L => q.top < L.bottom - 2 && q.bottom > L.top + 2);     // overlapping: the same line
+    if (l) { l.top = Math.min(l.top, q.top); l.bottom = Math.max(l.bottom, q.bottom); }
+    else lines.push({ top: q.top, bottom: q.bottom });
+  }
+  if (lines.length <= 2) return 0;
+  lines.sort((a, b) => a.top - b.top);
+  return Math.ceil(lines[1].bottom - el.getBoundingClientRect().top + el.scrollTop) + 3;
+}
+
 /** The figure's task under the head: two lines when long, the button opens the whole text. */
 function paintTaskbar(task) {
   const bar = $('#taskbar');
@@ -570,7 +626,10 @@ function paintTaskbar(task) {
   const text = $('#taskText');
   if (text.dataset.src !== task) { text.innerHTML = richText(task); text.dataset.src = task; }
   text.classList.toggle('open', state.taskOpen);
-  const long = state.taskOpen || text.scrollHeight > text.clientHeight + 2;
+  // closed: exactly the first two lines (however tall their formulas are), measured on the drawn text
+  const two = twoLinesHeight(text);
+  text.style.maxHeight = state.taskOpen ? '' : (two ? two + 'px' : 'none');
+  const long = state.taskOpen || !!two;
   bar.classList.toggle('clamped', long && !state.taskOpen);
   $('#btnTaskMore').hidden = !long;
   $('#btnTaskMore').innerHTML = state.taskOpen ? `${icon('chevronUp')}<span>Kevesebb</span>` : `${icon('chevronDown')}<span>Teljes szöveg</span>`;
@@ -1291,14 +1350,19 @@ async function openSettings() {
   $('#envDir').textContent = state.env?.env_dir || '';
   const status = $('#settingsStatus');
   status.classList.remove('err'); status.textContent = '';
+  // „Belépés a csoportkóddal”: for whoever is not on the shared account (own key, no key) or whose code stopped working
+  const signin = on => { $('#settingsSigninRow').hidden = !(on && PROXY_URL); };
+  signin(false);
   invoke('key_kind').then(async kind => {
     if (kind === 'own') status.textContent = 'Saját Anthropic API-kulcsot használsz.';
-    if (kind !== 'invite') return;
+    if (kind !== 'invite') return signin(true);
     status.textContent = 'Meghívókóddal használod a közös fiókot.';
     const code = await invoke('get_invite_code').catch(() => null);
-    const { info } = code ? await inviteInfo(code) : {};
+    const { info, problem, dead } = await inviteInfo(code || '');
     if (info) status.textContent = `Meghívókóddal használod a közös fiókot (${info.name}). ${budgetText(info)}`;
-  }).catch(() => {});
+    if (problem) { status.classList.add('err'); status.textContent = problem; }
+    signin(!!dead);                                    // revoked / unknown code (not: offline)
+  }).catch(() => signin(true));
   $('#settings').showModal();
 }
 
@@ -1382,6 +1446,8 @@ $('#signupName').onkeydown = e => { if (e.key === 'Enter') $('#signupGroup').foc
 $('#signupGroup').onkeydown = e => { if (e.key === 'Enter') signup(); };
 $('#linkHaveKey').onclick = e => { e.preventDefault(); showKeyForm(true); };
 $('#linkSignup').onclick = e => { e.preventDefault(); showKeyForm(false); };
+$('#linkSigninBack').onclick = e => { e.preventDefault(); afterEnv(); };
+$('#btnSettingsSignin').onclick = openSignin;
 $('#btnNew').onclick = () => newFigure();
 $('#btnLibrary').onclick = () => { state.page = 'library'; state.view = null; state.thread = null; state.libShown = 24; render(); };
 $('#search').oninput = renderRail;

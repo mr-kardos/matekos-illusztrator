@@ -8,10 +8,16 @@ fn entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(SERVICE, USER).map_err(|e| e.to_string())
 }
 
-/// Keychain first; the ANTHROPIC_API_KEY variable is a fallback for development.
+/// Keychain first; the ANTHROPIC_API_KEY variable is a fallback for development builds only. An installed app
+/// never takes it: many computers have one for other programs (Claude Code…), and then a revoked code could not
+/// be replaced (the app found "a key" and never showed the sign-in window).
 pub fn get_key() -> Option<String> {
-    entry().ok().and_then(|e| e.get_password().ok()).filter(|k| !k.is_empty())
-        .or_else(|| std::env::var("ANTHROPIC_API_KEY").ok().filter(|k| !k.is_empty()))
+    let stored = entry().ok().and_then(|e| e.get_password().ok()).filter(|k| !k.is_empty());
+    if cfg!(debug_assertions) {
+        stored.or_else(|| std::env::var("ANTHROPIC_API_KEY").ok().filter(|k| !k.is_empty()))
+    } else {
+        stored
+    }
 }
 
 #[tauri::command]

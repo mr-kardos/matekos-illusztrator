@@ -48,6 +48,7 @@
           <p class="status" id="signupStatus"></p>
           <div class="row"><button class="primary" id="btnSignup"><i data-ico="check"></i><span>Belépés</span></button></div>
           <p class="hint"><a href="#" id="linkHaveKey">Van már meghívókódom vagy saját API-kulcsom</a></p>
+          <p class="hint" id="signinBack" hidden><a href="#" id="linkSigninBack">Vissza az alkalmazásba (a mostani kulcs marad)</a></p>
         </div>
         <div id="keyForm" hidden>
           <p class="lead">Utolsó lépés: a meghívókódod vagy a saját Anthropic API-kulcsod. A gép jelszókezelőjében tárolom, máshová nem kerül.</p>
@@ -147,7 +148,7 @@
           <span class="pending-badge" id="edCount"></span>
           <small>kézi szerkesztés: a gépeden rajzolódik újra, API-költség nélkül</small>
           <button type="button" class="ghost small" id="edDiscard"><i data-ico="x"></i><span>Elvetés</span></button>
-          <button type="button" class="primary small" id="edApply"><i data-ico="check"></i><span>Csere (free)</span></button>
+          <button type="button" class="primary small" id="edApply"><i data-ico="check"></i><span>Mentés</span></button>
         </div>
       </div>
     </section>
@@ -216,6 +217,9 @@
         </div>
       </label>
       <p class="status" id="settingsStatus"></p>
+      <div class="row" id="settingsSigninRow" hidden>
+        <button type="button" class="primary-soft small" id="btnSettingsSignin"><i data-ico="link"></i><span>Belépés a csoportkóddal</span></button>
+      </div>
       <div class="field">
         <span>Az ábrák helye</span>
         <div class="row"><code id="figDir"></code><button type="button" class="ghost small" id="btnOpenDir"><i data-ico="folder"></i><span>Megnyitás</span></button></div>

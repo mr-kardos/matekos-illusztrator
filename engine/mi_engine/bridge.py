@@ -22,6 +22,7 @@ Commands (stdin), all {"id": n, "cmd": ..., ...}:
   bug_report    folder, dest               the folder as a zip
   delete        folder
   set_model     model
+  check_key                                whether an own API key works: {"ok": true | false | null} (null: can't tell)
 
 Events (stdout):
   {"type": "ready", "engine_version": ...}
@@ -54,6 +55,24 @@ def emit(ev: dict) -> None:
         _proto.flush()
 
 
+def check_key() -> dict:
+    """Whether the own API key (ANTHROPIC_API_KEY) works, by listing one model (costs nothing): ok true; false with
+    the reason when Anthropic refuses the key; null when it cannot be told (offline, overloaded…)."""
+    try:
+        import anthropic
+    except Exception:
+        return {"ok": None}
+    try:
+        anthropic.Anthropic(max_retries=0, timeout=15).models.list(limit=1)
+        return {"ok": True}
+    except anthropic.AuthenticationError:
+        return {"ok": False, "reason": "auth"}
+    except anthropic.PermissionDeniedError:
+        return {"ok": False, "reason": "permission"}
+    except Exception:
+        return {"ok": None}
+
+
 class Bridge:
     def __init__(self) -> None:
         from . import library
@@ -82,6 +101,8 @@ class Bridge:
 
         if cmd == "info":
             return L.info()
+        if cmd == "check_key":
+            return check_key()
         if cmd == "list":
             return L.list_rows()
         if cmd == "spent":

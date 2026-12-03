@@ -249,7 +249,8 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .chat-title .ico { color: var(--accent); }
 .messages { flex: 1; overflow: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 10px; }
 .chat-hint { margin: auto 10px; text-align: center; color: var(--muted); font-size: 13px; max-width: 34ch; align-self: center; line-height: 1.55; }
-.msg { max-width: 100%; overflow-wrap: anywhere; font-size: 13.5px; }
+.msg { max-width: 100%; overflow-wrap: anywhere; font-size: 12.5px; }
+.chat .mtext { font-size: 1.04em; }      /* the task in the assistant: Bonum, a little smaller than in the task bar */
 .msg.user { align-self: flex-end; background: var(--raised); border: 1px solid var(--line); border-radius: 12px 12px 3px 12px; padding: 8px 12px; max-width: 90%; white-space: pre-wrap; }
 .msg.assistant p { margin: 0 0 8px; }
 .msg.assistant p:last-child { margin-bottom: 0; }
@@ -581,10 +582,9 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 /* the figure's task, under the head */
 .taskbar { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 10px 18px;
   border-bottom: 1px solid var(--line); background: var(--surface); }
-.taskbar-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.5; max-height: 3em; overflow: hidden; }
-.taskbar-text.open { max-height: 40vh; overflow: auto; }
-.taskbar.clamped .taskbar-text { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+/* closed: the first two lines in full (main.js measures them: formulas make lines taller); open: all of it */
+.taskbar-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.5; max-height: 3.6em; overflow: hidden; }
+.taskbar-text.open { max-height: 40vh !important; overflow: auto; }
 .taskbar > button { flex: none; }
 
 /* start screen: one column */

@@ -21,7 +21,9 @@ Without spending money: set `MATH_ILLUSTRATOR_FAKE_SPEC` to an approved spec (e.
 `engine/mi_engine/core/examples/06_hurnegyszog.json`) before `npm run tauri dev`; the engine then replays
 it instead of calling Claude (`MATH_ILLUSTRATOR_FAKE_EDIT` for modifications). Such figures get a
 `demo.txt` and are not counted in the costs. `ANTHROPIC_API_KEY` in the environment is a fallback key
-for development (keys.rs).
+in dev builds only (keys.rs); an installed app uses the keychain alone (many computers have that variable for
+other tools, which kept a revoked user out of the sign-in window). At start-up a revoked / unknown invite code,
+or an own key Anthropic refuses (engine `check_key`), opens the sign-in window; being offline does not.
 
 ## Architecture
 
@@ -33,7 +35,7 @@ src/ (vanilla JS + Vite)        the window
                 the red line drawing, credits (in the assistant's corner on a figure's page); the app opens on the start screen: category pills, task
                 card, options, no assistant; or a figure: its task on top (two lines, expandable), the
                 preview with the version chips and „Visszatérés ehhez”, the dock below: Kézi szerkesztő
-                (with the pending bar „Csere (free)”), Export, Teljes képernyő, Továbbiak menu: Megoldás
+                (with the pending bar „Mentés”), Export, Teljes képernyő, Továbbiak menu: Megoldás
                 és ellenőrzés, Napló) · assistant (the figure's story; a message modifies it: adding things;
                 colours and label places belong to the free editor, as its tip says). Sonnet only.
   style.css     Manim AI's design system (top, unchanged) + the illustrator's components (bottom)
@@ -134,6 +136,9 @@ with optional `$…$` formulas (render._text_part uses `	ext{}`). A model modifi
   install fails with „nem található a uv” / „A motor másolása nem sikerült”. Installers are fine.
 - An installed build and a dev build share one WebView2 profile: close the installed app first, or give
   the dev run its own profile with `WEBVIEW2_USER_DATA_FOLDER=<some folder>` (then the debug port works too).
+- They also share the Python env and the keychain. A dev run whose version differs from env.json's reinstalls
+  the engine under a running installed app, whose engine then keeps stopping („többször leállt”). Close the
+  installed app first, or set env.json's `app_version` to the dev version for the run (no reinstall).
 - Proxy without spending money: `cd proxy`, `npm run db:init:local`, `node admin.mjs allow-prompts --local`,
   `node admin.mjs add "Teszt Elek" --local`, `.dev.vars` with `ANTHROPIC_KEY=sk-ant-fake…` and
   `UPSTREAM=http://127.0.0.1:9000` (a stand-in server streaming Anthropic SSE), `npx wrangler dev`, then

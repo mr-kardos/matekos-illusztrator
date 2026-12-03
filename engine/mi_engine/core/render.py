@@ -110,6 +110,7 @@ def setup_fonts(style):
                 font_manager.fontManager.addfont(f)
             except Exception:
                 pass
+    _big_font()
     for fam in style["font"]["families"]:
         try:
             font_manager.findfont(FontProperties(family=fam), fallback_to_default=False)
@@ -117,6 +118,74 @@ def setup_fonts(style):
         except ValueError:
             continue
     return "serif"
+
+
+# ---- the large signs of TeX Gyre Bonum Math: display-size integrals and sums, brackets in five larger sizes.
+# They are unencoded variant glyphs (OpenType MATH table), which matplotlib cannot reach; so the engine makes, once,
+# a private copy of the font ("MI Bonum Math", in the temp folder, never shipped) where they have private-use
+# codes, and draws them through \mathsf. Without it (fontTools missing…) matplotlib's own \left / \int are used.
+BIG_FAMILY = "MI Bonum Math"
+_BIG_GLYPHS = {"(": "parenleft", ")": "parenright", "[": "bracketleft", "]": "bracketright", "{": "braceleft",
+               "}": "braceright", "|": "bar", "∫": "integral", "∬": "uni222C", "∭": "uni222D", "∮": "contourintegral",
+               "∑": "summation", "∏": "product"}
+BIG = {}            # sign -> [(height in em, character to draw it)], smallest first (the first: the sign itself)
+MATH_FONT = {"axis": 0.25, "display_op": 1.3, "cmap": set()}
+
+
+def _big_font():
+    if BIG or MATH_FONT.get("tried"):
+        return
+    MATH_FONT["tried"] = True
+    src = next((p for d in FONT_DIRS for p in glob.glob(os.path.join(d, "texgyrebonum-math.otf"))), None)
+    if not src:
+        return
+    try:
+        import tempfile
+        from fontTools.ttLib import TTFont
+        f = TTFont(src)
+        upem = f["head"].unitsPerEm
+        cmap = f.getBestCmap()
+        name_cp = {}
+        for cp, g in cmap.items():
+            name_cp.setdefault(g, cp)
+        math = f["MATH"].table
+        MATH_FONT["axis"] = math.MathConstants.AxisHeight.Value / upem
+        MATH_FONT["display_op"] = math.MathConstants.DisplayOperatorMinHeight / upem
+        MATH_FONT["cmap"] = set(cmap)
+        vv = math.MathVariants
+        cov = vv.VertGlyphCoverage.glyphs
+        add, pua, sizes = {}, 0xE000, {}
+        for sign, g in _BIG_GLYPHS.items():
+            if g not in cov:
+                continue
+            rows = []
+            for r in vv.VertGlyphConstruction[cov.index(g)].MathGlyphVariantRecord:
+                if r.VariantGlyph in name_cp:
+                    rows.append((r.AdvanceMeasurement / upem, chr(name_cp[r.VariantGlyph])))
+                else:
+                    add[pua] = r.VariantGlyph
+                    rows.append((r.AdvanceMeasurement / upem, chr(pua)))
+                    pua += 1
+            sizes[sign] = rows
+        out = os.path.join(tempfile.gettempdir(), "mi_engine_fonts",
+                           f"MIBonumMath-{os.path.getsize(src)}-{int(os.path.getmtime(src))}.otf")
+        if not os.path.exists(out):
+            for t in f["cmap"].tables:
+                if t.isUnicode() and t.format in (4, 12):
+                    t.cmap.update(add)
+            for rec in f["name"].names:
+                if rec.nameID in (1, 4, 16):
+                    rec.string = BIG_FAMILY
+                elif rec.nameID == 6:
+                    rec.string = BIG_FAMILY.replace(" ", "")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            tmp = out + f".{os.getpid()}.tmp"
+            f.save(tmp)
+            os.replace(tmp, out)
+        font_manager.fontManager.addfont(out)
+        BIG.update(sizes)
+    except Exception as e:              # the drawing still works, with matplotlib's own large signs
+        logging.getLogger(__name__).warning("large math signs unavailable: %s", e)
 
 
 GREEK = ("alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|"
@@ -133,9 +202,9 @@ _MACROS = [(r"\\arctan(?![A-Za-z])", r"\\arctg"), (r"\\arccot(?![A-Za-z])", r"\\
            (r"\\arcctg(?![A-Za-z])", r"\\operatorname{arc\\,ctg}"),
            (r"\\(tg|ctg|sh|ch|th|cth)(?![A-Za-z])", r"\\operatorname{\1}"),
            (r"\\([RNZQ])(?![A-Za-z])", r"\\mathbb{\1}"),
-           (r"\\[dt]?binom\s*(?=\{)", r"\\genfrac{(}{)}{0}{0}"),                       # display size, as the rest
            (r"\\[dt]frac(?![A-Za-z])", r"\\frac")]                                     # (\frac: \dfrac at the end)
-_TALL = re.compile(r"\\(?:frac|genfrac|sum|prod|int|lim)(?![A-Za-z])")
+_DOUBLE = {"C": "ℂ", "H": "ℍ", "N": "ℕ", "P": "ℙ", "Q": "ℚ", "R": "ℝ", "Z": "ℤ"}       # the rest: U+1D538…
+_TALL = re.compile(r"\\(?:frac|genfrac|sum|prod|int|lim|underset|overset)(?![A-Za-z])")
 
 
 def kit_tex(s):
@@ -152,15 +221,117 @@ def kit_tex(s):
     s = re.sub(r"([^{^\s\\]|\})\s*\\prime(?![A-Za-z])", r"\1'", s)
     for a, b in _MACROS:
         s = re.sub(a, b, s)
+    if BIG:                                         # ℝ ℕ ℤ ℚ… from the symbol font (Bonum Math)
+        s = re.sub(r"\\mathbb\s*\{\s*([A-Z])\s*\}",
+                   lambda m: r"{\mathsf{" + _DOUBLE.get(m.group(1), chr(0x1D538 + ord(m.group(1)) - 65)) + "}}", s)
 
     def column(m):                                  # a column vector: x over y in brackets, no fraction line
         rows = [r.strip() for r in re.split(r"\\\\", m.group(2)) if r.strip()]
         if len(rows) != 2 or any("&" in r for r in rows):
             return m.group(0)
-        lr = {"pmatrix": "()", "bmatrix": "[]", "vmatrix": "||"}[m.group(1)]
-        return r"\genfrac{%s}{%s}{0}{0}{%s}{%s}" % (lr[0], lr[1], rows[0], rows[1])
+        lr = {"pmatrix": ("(", ")"), "bmatrix": ("[", "]"), "vmatrix": ("|", "|")}[m.group(1)]
+        return r"\left%s\genfrac{}{}{0}{0}{%s}{%s}\right%s" % (lr[0], rows[0], rows[1], lr[1])
     s = re.sub(r"\\begin\{(pmatrix|bmatrix|vmatrix)\}(.*?)\\end\{\1\}", column, s)
-    return _auto_fences(s)
+    s = re.sub(r"\\[dt]?binom\s*(\{(?:[^{}]|\{[^{}]*\})*\})\s*(\{(?:[^{}]|\{[^{}]*\})*\})",
+               r"\\left(\\genfrac{}{}{0}{0}\1\2\\right)", s)
+    s = re.sub(r"\\pmod\s*(" + _GROUP + ")", lambda m: r"\quad(\operatorname{mod}\," +
+               (m.group(1)[1:-1] if m.group(1).startswith("{") else m.group(1)) + ")", s)
+    if MATH_FONT["cmap"]:
+        # primes from the symbol font, as superscripts (x' = x^{′}, as TeX writes it; x'^2 = x^{′2})
+        s = re.sub(r"('+)(?:\s*\^\s*(" + _GROUP + "))?", lambda m: "^{\\mathsf{" + {1: "′", 2: "″", 3: "‴"}.get(
+            len(m.group(1)), "′" * len(m.group(1))) + "}" + ((m.group(2)[1:-1] if m.group(2).startswith("{")
+                                                            else m.group(2)) if m.group(2) else "") + "}", s)
+        s = re.sub(r"\\vec\s*(" + _GROUP + ")", r"\\overset{\\mathsf{→}}{\1}", s)   # the vector arrow too
+    return _size_fences(_auto_fences(_big_ops(s)))
+
+
+_OPS = {"int": "∫", "iint": "∬", "iiint": "∭", "oint": "∮", "sum": "∑", "prod": "∏"}
+_GROUP = r"(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|\\[A-Za-z]+|\\.|[^\s{}])"
+
+
+def _big_ops(s):
+    """∫ ∬ ∭ ∮ ∑ ∏ in display size from Bonum Math, their limits above and below them (as Matekos Doksi's
+    formulas, amsmath "intlimits"), a thin space after them."""
+    if not BIG:
+        return s
+
+    def big(m):
+        sign = _OPS[m.group(1)]
+        rows = BIG.get(sign)
+        if not rows:
+            return m.group(0)
+        ch = next((c for h, c in rows if h >= MATH_FONT["display_op"]), rows[-1][1])
+        sub = sup = None
+        for kind, g in re.findall(r"([_^])\s*(" + _GROUP + ")", m.group(2) or ""):
+            g = g[1:-1] if g.startswith("{") else g
+            if kind == "_":
+                sub = g
+            else:
+                sup = g
+        out = r"\mathsf{" + ch + "}"
+        if sub is not None:
+            out = r"\underset{" + sub + "}{" + out + "}"
+        if sup is not None:
+            out = r"\overset{" + sup + "}{" + out + "}"
+        return "{" + out + r"}\,"
+    return re.sub(r"\\(iiint|iint|int|oint|sum|prod)(?![A-Za-z])\s*(?:\\(?:no)?limits)?((?:\s*[_^]\s*" + _GROUP + "){0,2})",
+                  big, s)
+
+
+def _fence_height(content):
+    """How tall a pair of brackets must be around this formula (em), as TeX sizes \\left … \\right: twice the
+    content's reach from the math axis, 90 % of it (or 0.36 em less) is enough."""
+    try:
+        t = re.sub(r"(?<![A-Za-z])\\frac(?![A-Za-z])", r"\\dfrac", content) or "x"
+        bb = TextPath((0, 0), f"${t}$", size=10, prop=FontProperties(family=plt.rcParams["mathtext.rm"])).get_extents()
+        y0, y1 = bb.y0 / 10, bb.y1 / 10
+    except Exception:
+        y0, y1 = (-0.7, 1.2) if "frac" in content else (-0.2, 0.7)
+    need = 2 * max(y1 - MATH_FONT["axis"], MATH_FONT["axis"] - y0)
+    return max(need * 0.901, need - 0.36)
+
+
+_DELIMS = {"(": "(", ")": ")", "[": "[", "]": "]", r"\{": "{", r"\}": "}", r"\lbrace": "{", r"\rbrace": "}",
+           "|": "|", r"\vert": "|", r"\lvert": "|", r"\rvert": "|", r"\lbrack": "[", r"\rbrack": "]"}
+
+
+def _size_fences(s):
+    """Every \\left … \\right pair (typed, from the formula editor, or added by _auto_fences) as brackets of Bonum
+    Math in the size their content needs: the plain bracket when it is enough, else the smallest larger one."""
+    if not BIG:
+        return s
+    toks = re.findall(r"\\(?:left|right)(?![A-Za-z])\s*(?:\\[A-Za-z]+|\\.|.)|\\[A-Za-z]+|\\.|.", s, re.S)
+    out, stack = [], []
+
+    def delim(d, need):
+        d = d.strip()
+        if d == ".":
+            return ""
+        sign = _DELIMS.get(d)
+        if sign is None:                 # another delimiter (\langle…): matplotlib's own
+            return d
+        rows = BIG.get(sign) or []
+        ch = next((c for h, c in rows if h >= need), rows[-1][1] if rows else sign)
+        if rows and ch == rows[0][1]:    # the plain bracket is enough
+            return {"{": r"\{", "}": r"\}"}.get(sign, sign) if sign in "{}[]|" else sign
+        return r"{\mathsf{" + ch + "}}"
+    for t in toks:
+        m = re.match(r"\\(left|right)(?![A-Za-z])\s*(.*)", t, re.S)
+        if m and m.group(1) == "left":
+            stack.append((len(out), m.group(2)))
+            out.append(None)
+        elif m and stack:
+            i, d1 = stack.pop()
+            need = _fence_height("".join(x for x in out[i + 1:] if x is not None))
+            out[i] = delim(d1, need)
+            out.append(delim(m.group(2), need))
+        elif m:                          # a \right without its \left
+            out.append(delim(m.group(2), 0))
+        else:
+            out.append(t)
+    for i, d1 in stack:                  # a \left without its \right
+        out[i] = delim(d1, 0)
+    return "".join(out)
 
 
 def _auto_fences(s):
@@ -206,9 +377,9 @@ def tex(label, style):
             else:
                 out.append(tex(p, style) if i % 2 else _text_part(p, style))
         return "".join(out)
-    s = kit_tex(s)
     # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
-    s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
+    s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s.strip())
+    s = kit_tex(s)
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign
     # inequality signs in every spelling: \le, \ge, ≤, ≥, ≠ (the formula engine knows \leq, \geq, \neq)
     s = re.sub(r"\\le(?![a-zA-Z])", r"\\leq", s)
@@ -242,6 +413,9 @@ def tex(label, style):
         s = symbols_font(s)
     for g in gen:
         s = s.replace("\x01", g, 1)
+    # the limits of ∫ ∑ ∏ are in script size: no spaces around = + < … there (as TeX)
+    s = re.sub(r"(\\(?:under|over)set\{)((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}",
+               lambda m: m.group(1) + re.sub(r"\\[;:]", "", m.group(2)) + "}", s)
     s = s.replace(r"\frac", r"\dfrac")
     return s
 
@@ -280,14 +454,16 @@ def symbols_font(s):
     """Every operator, relation sign and parenthesis from the symbol font (labels.paren_family, via \\mathsf),
     evenly spaced: a medium space around operations and relations, none around a sign (a minus or plus at
     the start, after an opening bracket, a relation or an operation), none in exponents and indices."""
-    toks = re.findall(r"\\mathsf\{[()]\}|\\[a-zA-Z]+|\\[^a-zA-Z]|\{-\}|.", s)
+    # a \mathsf / \mathcal / \text… group is one token, copied as it is (a hyphen in "Thalész-kör" stays one)
+    toks = re.findall(r"\\(?:mathsf|mathcal|mathrm|text|operatorname)\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}"
+                      r"|\\[a-zA-Z]+|\\[^a-zA-Z]|\{-\}|.", s)
     out, prev, depth, script_depths = [], None, 0, []
     pending_script = False
     for tok in toks:
         if tok == " ":
             out.append(tok)
             continue
-        if tok in ("^", "_"):
+        if tok in ("^", "_", r"\underset", r"\overset"):   # (the limits of ∫ ∑: script size, no spaces)
             pending_script = True
             out.append(tok)
             prev = tok
@@ -321,10 +497,48 @@ def symbols_font(s):
             out.append("\\mathsf{" + tok + "}")
         elif tok == "/":
             out.append(r"\mathsf{/}")
+        elif _math_sign(tok) and prev not in _SIZERS:     # any other sign (∞ ∠ △ ∅ ∂ ⇔ ⊥ …): from the symbol
+            ch, cls = _math_sign(tok)                    # font too, spaced as TeX spaces its class
+            gap = None if in_script else {"rel": r"\;", "bin": r"\:"}.get(cls)
+            sym = "{\\mathsf{" + ch + "}}"
+            out.append(gap + sym + gap if gap else sym)
         else:
             out.append(tok)
         prev = tok
     return "".join(out)
+
+
+_SIZERS = {r"\left", r"\right", r"\middle", r"\big", r"\Big", r"\bigg", r"\Bigg", r"\bigl", r"\bigr", r"\Bigl", r"\Bigr"}
+_NOT_SIGNS = {"degree", "prime", "circ"} | set(_OPS)          # drawn as they are (° ′ by the text font's rules)
+_SIGNS = {}
+_ORD = {"triangle", "angle", "measuredangle", "sphericalangle", "infty", "emptyset", "varnothing", "nabla", "partial",
+        "forall", "exists", "nexists", "neg", "lnot", "square", "Box", "bot", "top", "ldots", "cdots", "vdots", "ddots"}
+
+
+def _math_sign(tok):
+    """(character, 'rel' | 'bin' | None) of a TeX sign command or a typed sign character that the symbol font
+    (Bonum Math) has, or None: everything matplotlib would otherwise take from its fallback font."""
+    if not MATH_FONT["cmap"]:
+        return None
+    if not _SIGNS:
+        import unicodedata
+        from matplotlib._mathtext import Parser
+        from matplotlib._mathtext_data import tex2uni
+        for name, cp in tex2uni.items():
+            ch = chr(cp)
+            if name in _NOT_SIGNS or cp not in MATH_FONT["cmap"] or name.strip("\\") in GREEK.split("|") \
+                    or unicodedata.category(ch)[0] not in "SP" or ch.isascii():
+                continue
+            cls = "rel" if "\\" + name in Parser._relation_symbols else \
+                  "bin" if "\\" + name in Parser._binary_operators else None
+            if "arrow" in name.lower() or name in ("mapsto", "longmapsto", "to", "gets"):
+                cls = "rel"                             # arrows are relations in TeX
+            if name in _ORD:
+                cls = None
+            _SIGNS["\\" + name] = (ch, cls)
+            _SIGNS.setdefault(ch, (ch, cls))
+        _SIGNS[None] = None
+    return _SIGNS.get(tok)
 
 def is_polygon_angle(sc, o):
     """True if the angle is an interior angle of a drawn polygon (both arms are sides).
@@ -1416,17 +1630,83 @@ class Renderer:
                     + (oid in getattr(self, "filled", ()))
             for pgid, poly in sc.polygons.items():
                 if sc.visible(pgid) and len(poly) >= 3:
-                    out.append((np.array(poly, float), focus(pgid)))
+                    out.append((np.array(poly, float), focus(pgid), False))
             for cid, (c, r) in sc.circles.items():
                 if sc.visible(cid):
                     t = np.linspace(0, 2 * np.pi, 145)[:-1]
-                    out.append((np.c_[c[0] + r * np.cos(t), c[1] + r * np.sin(t)], focus(cid)))
+                    out.append((np.c_[c[0] + r * np.cos(t), c[1] + r * np.sin(t)], focus(cid), True))
             for hull in getattr(sc, "hulls", {}).values():
                 if len(hull) >= 3:
-                    out.append((np.array(hull, float), 0))
-            self._outline_cache = [(pts, Path(np.vstack([pts, pts[:1]]))) for pts, _ in out]
-            self._focus = {id(path): f for (_, path), (_, f) in zip(self._outline_cache, out)}
+                    out.append((np.array(hull, float), 0, False))
+            self._outline_cache = [(pts, Path(np.vstack([pts, pts[:1]]))) for pts, _, _ in out]
+            self._focus = {id(path): f for (_, path), (_, f, _) in zip(self._outline_cache, out)}
+            self._round = {id(path) for (_, path), (_, _, rnd) in zip(self._outline_cache, out) if rnd}  # circles
         return self._outline_cache
+
+    # ------------------------------------------------------------ rows: labels along a horizontal side
+    def _plan_rows(self):
+        """A horizontal side of a polygon or a solid (a base, a top): the labels outside it (its vertices', the
+        points' on it, the side's own) on one baseline, as far from the line as the tallest of them needs."""
+        self.row_of, rows, tol = {}, {}, 0.5 * self.k
+        for pts, path in self._outlines():
+            if id(path) in self._round:
+                continue
+            for a, b in zip(pts, np.roll(pts, -1, axis=0)):
+                dx, dy = b - a
+                if abs(dx) < 6 * self.k or abs(dy) > 0.009 * abs(dx):       # (within half a degree)
+                    continue
+                m, up = (a + b) / 2, np.array([0.0, 3 * self.k])
+                shapes = self._outlines_at(a, b)
+                if all(any(p.contains_point(m + s * up) for p in shapes) for s in (1, -1)):
+                    shapes = self._in_focus(shapes)
+                if not shapes:
+                    continue
+                up_in = any(p.contains_point(m + up) for p in shapes)
+                if up_in == any(p.contains_point(m - up) for p in shapes):
+                    continue
+                side = -1 if up_in else 1                                    # the outer side: below or above
+                key = (round(float(m[1]) / self.k), side)
+                r = rows.setdefault(key, {"y": float(m[1]), "side": side, "x0": math.inf, "x1": -math.inf, "texts": []})
+                r["x0"], r["x1"] = min(r["x0"], a[0], b[0]), max(r["x1"], a[0], b[0])
+        if not rows:
+            return
+
+        def row_at(*ps):
+            for r in rows.values():
+                if all(abs(p[1] - r["y"]) < tol and r["x0"] - tol <= p[0] <= r["x1"] + tol for p in ps):
+                    return r
+            return None
+        for _, fn, args in self.queue:
+            fn = getattr(fn, "__func__", None)
+            if fn is Renderer._point_label:
+                pid, label = args[0], args[1]
+                if self._pin(pid) is not None or "label_dir_deg" in self.sc.objects[pid]:
+                    continue
+                r = row_at(self.sc.points[pid])
+                key = ("point", pid)
+            elif fn is Renderer._segment_label and args[1] == "segment" and not args[0].get("label_flip"):
+                label = args[0]["label"]
+                r = row_at(args[2], args[3])
+                key = ("side", id(args[0]))
+            else:
+                continue
+            if r is not None:
+                text = label if isinstance(label, str) else "".join(p[0] for p in label)
+                r["texts"].append(re.sub(r"\\underline\{([^{}]*)\}", r"\1", str(text)))
+                self.row_of[key] = r
+        gap = self.st["labels"]["segment_gap_pt"]
+        for r in rows.values():
+            inks = [self._ink(tex(t, self.st)) for t in r["texts"]] or [(0, 0, 0, 0)]
+            if r["side"] < 0:       # below the line: the tallest label's top one gap under it
+                r["base"] = r["y"] - (gap + max(i[3] for i in inks)) * self.k
+            else:                   # above: the deepest label's bottom one gap over it
+                r["base"] = r["y"] + (gap + max(max(-i[1], 0.0) for i in inks)) * self.k
+
+    def _row_y(self, row, label):
+        """The centre height of a label standing on its row's baseline."""
+        t = label if isinstance(label, str) else "".join(p[0] for p in label)
+        x0, y0, x1, y1 = self._ink(tex(re.sub(r"\\underline\{([^{}]*)\}", r"\1", str(t)), self.st))
+        return row["base"] + (y0 + y1) / 2 * self.k
 
     def _in_focus(self, shapes):
         """Of shapes meeting at a side or point with no outside to all of them (a shared side): the ones in
@@ -2021,6 +2301,11 @@ class Renderer:
                     base = a + t * (b - a)
                     cands.append((lambda hw, hh, base=base, s=s, e=extra * self.k:
                                   base + s * (gap + e + self._support(s, hw, hh)), pen + i * 4 + j * 2))
+        row = getattr(self, "row_of", {}).get(("side", id(obj)))
+        if row is not None:             # a horizontal base / top: on the row's baseline with the vertices' labels
+            yc = self._row_y(row, obj["label"])
+            for i, t in enumerate(ts):
+                cands.append((lambda hw, hh, x=float(a[0] + t * (b[0] - a[0])): np.array([x, yc]), -120 + i * 4))
         self._choose(cands, obj["label"], f"segment {obj['id']}", gap_pt,
                      self.label_color(self.lrole(obj, obj.get("role", "given"))), own_seg=(a, b) if kind == "segment" else None,
                      owner=obj.get("_owner", obj.get("id")), avoid=shapes, edge=not shapes)
@@ -2333,6 +2618,14 @@ class Renderer:
                 centre = P + d * self._box_offset(d, ohw, ohh, base + extra * self.k)
                 cands.append((lambda hw, hh, d=d, e=extra * self.k: P + d * self._box_offset(d, hw, hh, base + e),
                               -bonus * 0.3 + j * 8 + (60 if crowded(centre) else 0)))
+        row = getattr(self, "row_of", {}).get(("point", pid))
+        if row is not None:             # on a horizontal base / top: on the row's baseline, preferred when free;
+            yc = self._row_y(row, label)    # at a corner shifted outward (by the exterior bisector), else centred
+            o = outward if outward is not None else np.array([0.0, row["side"]])
+            target = float(np.clip(o[0] / max(abs(o[1]), 0.35), -1.2, 1.2)) if abs(o[0]) > 0.2 else 0.0
+            for t in np.linspace(-1.6, 1.6, 17):
+                crowd = 200 if crowded(np.array([P[0] + t * ohw, yc])) else 0     # (not next to "y" or a number)
+                cands.append((lambda hw, hh, t=t: np.array([P[0] + t * hw, yc]), -120 + 10 * abs(t - target) + crowd))
         self._choose(cands, label, f"point {pid}", gap_pt, color, owner=pid, avoid=shapes, edge=False)
 
     def _wants_dot(self, pid):
@@ -2443,7 +2736,9 @@ class Renderer:
             "mathtext.rm": self.family,
             "mathtext.it": f"{self.family}:italic",
             "mathtext.bf": f"{self.family}:bold",
-            "mathtext.sf": st["labels"].get("paren_family") or self.family,
+            # the symbol font: Bonum Math, as its private copy with the large signs when there is one
+            "mathtext.sf": (BIG_FAMILY if BIG and st["labels"].get("paren_family") == "TeX Gyre Bonum Math"
+                            else st["labels"].get("paren_family") or self.family),
             "mathtext.tt": self.family,
             "mathtext.cal": st["font"].get("greek_family") or self.family,     # Greek upright (Matekos Doksi)
             "font.family": self.family,
@@ -2473,6 +2768,7 @@ class Renderer:
                 self.boxes.append(box)
         for t in self.texts:
             self.queue.append((7, self._text_label, (t,)))
+        self._plan_rows()                           # labels along a horizontal base / top: one baseline
         for _, fn, args in sorted(self.queue, key=lambda q: q[0]):
             fn(*args)
         unused = [id(b) for b in self.reserved.values()]      # a hand-placed label that is not drawn any more
