@@ -3,8 +3,8 @@
    task card, figure thread, manual editor tables) in the dark studio look. The full Manim AI original
    is in design/manim-ai-style.css. */
 
-@font-face { font-family: 'Bonum'; src: url('./fonts/bonum-regular.ttf') format('truetype'); font-weight: 400; }
-@font-face { font-family: 'Bonum'; src: url('./fonts/bonum-italic.ttf') format('truetype'); font-style: italic; }
+@font-face { font-family: 'Bonum'; src: url('./mathkit/fonts/bonum/r.ttf') format('truetype'); font-weight: 400; }
+@font-face { font-family: 'Bonum'; src: url('./mathkit/fonts/bonum/i.ttf') format('truetype'); font-style: italic; }
 
 /* Dark Studio Theme: deep neutral slate framing pure black video; crisp monochrome icons;
    coral accent (#ff7a6e), pending gold (#f7d96f), zero-cost/success green (#83c167). */
@@ -549,7 +549,8 @@ span.title:hover { border-color: transparent; }
 .p-run { color: var(--accent); }
 .caption { color: var(--muted); font-size: 12.5px; margin: 4px 0; }
 .md p { margin: 0 0 6px; } .md p:last-child { margin: 0; }
-.katex { font-size: 1.06em; }
+.mtext { font-family: 'TeX Gyre Bonum', var(--serif); font-size: 1.1em; }    /* tasks, solutions: Matekos Doksi's text */
+.mtext .math { color: inherit; }
 details.exp { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 details.exp > summary { cursor: pointer; padding: 9px 12px; font-weight: 500; }
 details.exp > .body { padding: 0 12px 12px; }
@@ -642,6 +643,7 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 .wys-pop .swatches .sw.on { border-color: var(--accent); }
 .wys-pop input[type=text] { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 13px; }
 .wys-pop input.bad { border-color: #e5484d; }
+.wys-pop .wp-fx { justify-self: start; color: var(--accent); }        /* ∑ Képlet: the formula editor (src/mathkit) */
 .wys-pop .wp-err { margin: 0; color: #ff8a8d; font-size: 12px; white-space: pre-wrap; max-height: 5.5em; overflow: auto; }
 .wys-pop .wp-help { margin: 0; }
 .wys-pop footer { display: grid; gap: 6px; justify-items: start; border-top: 1px solid var(--line); padding-top: 8px; }

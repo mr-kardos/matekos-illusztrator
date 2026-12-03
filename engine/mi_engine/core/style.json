@@ -21,7 +21,7 @@
     "size_pt": 14,
     "color": "#000000",
     "decimal_separator": ",",
-    "greek_family": "DejaVu Serif",
+    "greek_family": "STIX Two Text",
     "italic_slant_deg": 10.3,
     "_italic_note": "the italic letters lean right by this angle (TeX Gyre Bonum Italic: post.italicAngle = -10.3); rotated labels correct for it"
   },

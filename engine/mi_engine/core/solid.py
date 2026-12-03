@@ -820,6 +820,22 @@ def _side_rotation(corners):
     return -(0.0)
 
 
+def _hull2d(pts):
+    """Convex hull of 2D points (monotone chain), counter-clockwise, without repeated points."""
+    P = sorted({(round(float(x), 9), round(float(y), 9)) for x, y in pts})
+    if len(P) < 3:
+        return [np.array(p) for p in P]
+
+    def half(seq):
+        h = []
+        for p in seq:
+            while len(h) >= 2 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 0:
+                h.pop()
+            h.append(p)
+        return h[:-1]
+    return [np.array(p) for p in half(P) + half(P[::-1])]
+
+
 def to_scene2d(sc):
     """Project everything and build an ordinary 2D scene: solid edges as segments (dashed when hidden),
     measuring lines as solid segments, polygons for fills, 3D angle marks as projected arcs."""
@@ -910,6 +926,18 @@ def to_scene2d(sc):
                 if es.get("label_color"):
                     o["label_color"] = es["label_color"]
             s2.objects[eid] = o
+    # every solid's silhouette in the drawing: its vertex labels and the labels of its outer edges go outside it
+    s2.hulls = {}
+    for sid, s_ in sc.solids.items():
+        if s_.obj.get("show", True) is False:
+            continue
+        if isinstance(s_, RoundSolid):
+            pts_ = [np.asarray(p["pts"], float) for p in s2.paths if p.get("key") == sid and len(p["pts"])]
+            pts_ = np.vstack(pts_) if pts_ else np.zeros((0, 2))
+        else:
+            pts_ = np.array([s2.points[v] for v in s_.names], float)
+        if len(pts_) >= 3:
+            s2.hulls[sid] = _hull2d(pts_)
     for sid, s_ in sc.solids.items():                 # the editor's names of the solids' points (editor.rows)
         if isinstance(s_, RoundSolid):
             names = [s_.obj[k] for k in ("base_center", "top_center", "apex", "center_name") if isinstance(s_.obj.get(k), str)]

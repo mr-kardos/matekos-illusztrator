@@ -1,0 +1,21 @@
+/* Formulas in the text (from Matekos Doksi src/styles.css + src/doksi.css) */
+.math{ display:inline-block; cursor:default; border-radius:2px; white-space:nowrap; text-indent:0; }
+.math:not(.disp){ padding:.154em 0; }   /* breathing room so tall inline formulas never touch the neighbouring lines (0.7 + 10 %) */
+.math:not(.wrap):not(.disp){ max-width:100%; }
+.math.disp{ display:block; text-align:center; padding:.3em 0; }
+.math mjx-container{ margin:0 !important; display:inline-block !important; }
+/* a formula is sized in ex of the text around it: always those of the regular face (bold / italic faces have another
+   x-height – a bold heading would resize its formulas by a fraction of a pixel and move everything below) */
+.math mjx-container{ font-weight:400 !important; font-style:normal !important; }
+.math .merr{ background:rgba(192,57,43,.08); border-bottom:1px dashed #c0392b; cursor:help; }
+/* formulas that may break at the end of the line (MathJax linebreaks.inline) */
+.math.wrap{ display:inline; white-space:normal; }
+.math.wrap mjx-container{ display:inline !important; white-space:normal !important; }
+/* a tall piece of a wrapping formula (a fraction, a root, a big bracket – svg[data-tall], set by math.js) keeps a
+   little room above and below, so it never touches the lines around it */
+.math.wrap mjx-container > svg[data-tall]{ margin:.154em 0; }
+
+/* spaces next to mathematical signs in the text: the widths TeX gives them in formulas (src/symbolSpacing.js) */
+.msp-rel{ font-family:'Doksi Space rel'; }
+.msp-bin{ font-family:'Doksi Space bin'; }
+.msp-op{ font-family:'Doksi Space op'; }

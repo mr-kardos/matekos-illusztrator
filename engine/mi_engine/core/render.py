@@ -120,7 +120,72 @@ def setup_fonts(style):
 
 
 GREEK = ("alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|"
-         "xi|pi|varpi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega")
+         "xi|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|"
+         "Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega")
+GREEK_CHARS = "\u0391-\u03a9\u03b1-\u03c9\u03d1\u03d5\u03d6\u03f1\u03f5"
+
+
+# The look of Matekos Doksi's formulas (its math kit, src/mathkit/math.js: primesTeX, hun, autoFences), so a label
+# made in the formula editor looks in the figure as in the editor's preview and in the other app.
+_MACROS = [(r"\\arctan(?![A-Za-z])", r"\\arctg"), (r"\\arccot(?![A-Za-z])", r"\\arcctg"),
+           (r"\\tan(?![A-Za-z])", r"\\tg"), (r"\\cot(?![A-Za-z])", r"\\ctg"),          # Hungarian function names
+           (r"\\arctg(?![A-Za-z])", r"\\operatorname{arc\\,tg}"),
+           (r"\\arcctg(?![A-Za-z])", r"\\operatorname{arc\\,ctg}"),
+           (r"\\(tg|ctg|sh|ch|th|cth)(?![A-Za-z])", r"\\operatorname{\1}"),
+           (r"\\([RNZQ])(?![A-Za-z])", r"\\mathbb{\1}"),
+           (r"\\[dt]?binom\s*(?=\{)", r"\\genfrac{(}{)}{0}{0}"),                       # display size, as the rest
+           (r"\\[dt]frac(?![A-Za-z])", r"\\frac")]                                     # (\frac: \dfrac at the end)
+_TALL = re.compile(r"\\(?:frac|genfrac|sum|prod|int|lim)(?![A-Za-z])")
+
+
+def kit_tex(s):
+    """What the formula editor writes, made into what the figure's formula engine draws: invisible characters out,
+    primes in TeX's own spelling, Hungarian function names (tg, ctg, arc tg), \\R \\N \\Z \\Q, a column vector
+    (a matrix of one column and two rows) and brackets that grow with a fraction or a sum inside."""
+    s = re.sub("[\u200b-\u200d\u2060\ufeff\u00ad]", "", s)
+    s = re.sub("[\u00a0\u2009\u202f]", " ", s).replace("\uff3c", "\\").replace("\u29f5", "\\")
+    s = s.replace("\u2034", "'''").replace("\u2033", "''").replace("\u2032", "'")
+    s = re.sub(r"\\(triple|double)prime(?![A-Za-z])", lambda m: "'''" if m.group(1) == "triple" else "''", s)
+    # a superscript holding only primes is the primes themselves: x^{''} -> x''
+    s = re.sub(r"(?:\^\s*(?:\{\s*(?:(?:'|\\prime(?![A-Za-z]))\s*)+\}|\\prime(?![A-Za-z])))+",
+               lambda m: "'" * len(re.findall(r"'|\\prime", m.group(0))), s)
+    s = re.sub(r"([^{^\s\\]|\})\s*\\prime(?![A-Za-z])", r"\1'", s)
+    for a, b in _MACROS:
+        s = re.sub(a, b, s)
+
+    def column(m):                                  # a column vector: x over y in brackets, no fraction line
+        rows = [r.strip() for r in re.split(r"\\\\", m.group(2)) if r.strip()]
+        if len(rows) != 2 or any("&" in r for r in rows):
+            return m.group(0)
+        lr = {"pmatrix": "()", "bmatrix": "[]", "vmatrix": "||"}[m.group(1)]
+        return r"\genfrac{%s}{%s}{0}{0}{%s}{%s}" % (lr[0], lr[1], rows[0], rows[1])
+    s = re.sub(r"\\begin\{(pmatrix|bmatrix|vmatrix)\}(.*?)\\end\{\1\}", column, s)
+    return _auto_fences(s)
+
+
+def _auto_fences(s):
+    """Brackets typed as they are, ( ) [ ] \\{ \\}, with something tall between them (a fraction, a sum…) grow
+    with it, as with \\left … \\right; pairs are found within the same { } group. Unpaired brackets (Hungarian
+    intervals such as ]a; b[) and \\left, \\right, \\big… stay as they are; so do brackets around short contents
+    (the plain bracket of the symbol font)."""
+    toks = re.findall(r"\\(?:left|right|[bB]igg?[lrm]?)(?![A-Za-z])\s*(?:\\[A-Za-z]+|\\.|.)|\\[A-Za-z]+|\\.|.", s, re.S)
+    stack, depth, pairs = [], 0, []
+    for i, t in enumerate(toks):
+        if t == "{":
+            depth += 1
+        elif t == "}":
+            while stack and stack[-1][1] >= depth:
+                stack.pop()
+            depth -= 1
+        elif t in ("(", "[", "\\{"):
+            stack.append((i, depth))
+        elif t in (")", "]", "\\}") and stack and stack[-1][1] == depth:
+            pairs.append((stack.pop()[0], i))
+    for a, b in pairs:
+        if _TALL.search("".join(toks[a + 1:b])):
+            toks[a] = r"\left" + toks[a]
+            toks[b] = r"\right" + toks[b]
+    return "".join(toks)
 
 
 def tex(label, style):
@@ -141,6 +206,7 @@ def tex(label, style):
             else:
                 out.append(tex(p, style) if i % 2 else _text_part(p, style))
         return "".join(out)
+    s = kit_tex(s)
     # a name written as a letter followed by digits is always an index: A1 -> A_1, B12' -> B_{12}'
     s = re.sub(r"^([A-Za-z])(\d+)('*)$", r"\1_{\2}\3", s)
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", r"\\degree", s)   # 35^\circ, 35^{\circ}: the proper degree sign
@@ -157,7 +223,7 @@ def tex(label, style):
         s = re.sub(r"\s+", r"\\ ", s)
     if style["font"].get("greek_family"):
         s = re.sub(r"\\(" + GREEK + r")(?![A-Za-z])", r"\\mathcal{\\\1}", s)
-        s = re.sub(r"([\u03b1-\u03c9\u0391-\u03a9])", r"\\mathcal{\1}", s)
+        s = re.sub("([" + GREEK_CHARS + "])", r"\\mathcal{\1}", s)
     if style["font"]["decimal_separator"] == ",":
         s = re.sub(r"(\d)\.(\d)", r"\1{,}\2", s)
     gap = style["labels"].get("coordinate_gap")         # space between a name and its coordinates: P (−2;0)
@@ -166,11 +232,16 @@ def tex(label, style):
     s = re.sub(r"(?<!\\)([;(])\s*-", r"\1{-}", s)  # a minus right after ( or ; is a sign, not a subtraction
     s = re.sub(r"(?<!\\);\s*", r"{;}\\!", s)       # coordinates: E(-7;5), tight (no math punctuation space)
     s = re.sub(r"\s*=\s*", r"\\;=\\;", s)          # after the semicolon rule: \; is TeX spacing
-    if style["labels"].get("paren_family"):        # slimmer, taller brackets from a second font (via \mathsf)
-        s = s.replace("(", r"\mathsf{(}").replace(")", r"\mathsf{)}")
+    gen = re.findall(r"\\genfrac\{.?\}\{.?\}", s)    # the brackets of a column vector are its own (kept aside)
+    s = re.sub(r"\\genfrac\{.?\}\{.?\}", "\x01", s)
+    if style["labels"].get("paren_family"):        # slimmer, taller brackets from a second font (via \mathsf),
+        s = re.sub(r"(?<!\\left)(?<!\\right)\(", r"\\mathsf{(}", s)    # except the ones that grow: \left( \right)
+        s = re.sub(r"(?<!\\left)(?<!\\right)\)", r"\\mathsf{)}", s)
     s = re.sub(r"(\\;=\\;)-", r"\1{-}", s)            # "p = -3": a sign, not a subtraction
     if style["labels"].get("paren_family"):
         s = symbols_font(s)
+    for g in gen:
+        s = s.replace("\x01", g, 1)
     s = s.replace(r"\frac", r"\dfrac")
     return s
 
@@ -181,13 +252,27 @@ def _text_part(s, style=None):
     out = []
     for i, piece in enumerate(re.split(r"(\{?\\[A-Za-z]+\}?)", s)):
         if piece:
-            out.append((tex(piece, style) if style else piece) if i % 2 else r"\text{" + piece.replace("{", r"\{").replace("}", r"\}") + "}")
+            if i % 2:
+                out.append(tex(piece, style) if style else piece)
+                continue
+            greek = style and style["font"].get("greek_family")
+            for j, bit in enumerate(re.split("([" + GREEK_CHARS + "])", piece) if greek else [piece]):
+                if j % 2:                                  # a Greek letter: from the Greek font, upright
+                    out.append(r"\mathcal{" + bit + "}")
+                elif bit:
+                    out.append(r"\text{" + bit.replace("{", r"\{").replace("}", r"\}") + "}")
     return "".join(out)
 
 
 _AUTO = {"=", "<", ">", ":"}                        # the formula engine spaces these itself, also in another font
 _SPACED = {"+": "+", "-": "−", r"\cdot": "·", r"\times": "×", r"\div": "÷", r"\pm": "±", r"\mp": "∓",
-           r"\neq": "≠", r"\leq": "≤", r"\geq": "≥", r"\approx": "≈"}
+           r"\neq": "≠", r"\leq": "≤", r"\geq": "≥", r"\approx": "≈",
+           r"\in": "∈", r"\notin": "∉", r"\subset": "⊂", r"\subseteq": "⊆", r"\supset": "⊃", r"\supseteq": "⊇",
+           r"\equiv": "≡", r"\sim": "∼", r"\cong": "≅", r"\perp": "⊥", r"\parallel": "∥",
+           r"\to": "→", r"\rightarrow": "→", r"\Rightarrow": "⇒", r"\Leftrightarrow": "⇔", r"\cup": "∪", r"\cap": "∩"}
+# relations get TeX's thick space (5/18 em, as "=" does), operations the medium one (4/18 em), as in Matekos Doksi
+_REL = {r"\neq", r"\leq", r"\geq", r"\approx", r"\in", r"\notin", r"\subset", r"\subseteq", r"\supset", r"\supseteq",
+        r"\equiv", r"\sim", r"\cong", r"\perp", r"\parallel", r"\to", r"\rightarrow", r"\Rightarrow", r"\Leftrightarrow"}
 _OPENERS = {None, "{", r"\mathsf{(}", "^", "_", "=", "<", ">", ":", r"\;", r"\:", r"\,", "{;}", r"\!"} | set(_SPACED)
 
 
@@ -230,7 +315,8 @@ def symbols_font(s):
             out.append("{\\mathsf{" + _SPACED[tok] + "}}")  # a sign, or inside an exponent: no space
         elif tok in _SPACED:
             sym = "\\mathsf{" + _SPACED[tok] + "}"
-            out.append(sym if in_script else r"\:" + sym + r"\:")
+            gap = r"\;" if tok in _REL else r"\:"
+            out.append(sym if in_script else gap + sym + gap)
         elif tok in _AUTO:
             out.append("\\mathsf{" + tok + "}")
         elif tok == "/":
@@ -1318,7 +1404,80 @@ class Renderer:
     def _support(n, hw, hh):
         return abs(n[0]) * hw + abs(n[1]) * hh
 
-    def _clearance(self, x, hw, hh):
+    # ------------------------------------------------------------ closed outlines: their labels stay outside
+    def _outlines(self):
+        """The figure's closed outlines: visible polygons, circles and the silhouettes of solids (a 3D scene's
+        "hulls"), each as (vertices, matplotlib Path). Vertex and side labels on one are placed outside it."""
+        if getattr(self, "_outline_cache", None) is None:
+            sc, out = self.sc, []
+
+            def focus(oid):                 # the shape the solution is about: highlighted, then filled
+                return 2 * str(sc.objects[oid].get("role", "given")).startswith("highlight") \
+                    + (oid in getattr(self, "filled", ()))
+            for pgid, poly in sc.polygons.items():
+                if sc.visible(pgid) and len(poly) >= 3:
+                    out.append((np.array(poly, float), focus(pgid)))
+            for cid, (c, r) in sc.circles.items():
+                if sc.visible(cid):
+                    t = np.linspace(0, 2 * np.pi, 145)[:-1]
+                    out.append((np.c_[c[0] + r * np.cos(t), c[1] + r * np.sin(t)], focus(cid)))
+            for hull in getattr(sc, "hulls", {}).values():
+                if len(hull) >= 3:
+                    out.append((np.array(hull, float), 0))
+            self._outline_cache = [(pts, Path(np.vstack([pts, pts[:1]]))) for pts, _ in out]
+            self._focus = {id(path): f for (_, path), (_, f) in zip(self._outline_cache, out)}
+        return self._outline_cache
+
+    def _in_focus(self, shapes):
+        """Of shapes meeting at a side or point with no outside to all of them (a shared side): the ones in
+        focus (highlighted, else filled), if some stand out; otherwise none (the usual placement)."""
+        top = max((self._focus.get(id(p), 0) for p in shapes), default=0)
+        tops = [p for p in shapes if self._focus.get(id(p), 0) == top]
+        return tops if top > 0 and len(tops) < len(shapes) else []
+
+    @staticmethod
+    def _to_outline(pts, x):
+        """Distance of x from a closed polyline."""
+        a, b = pts, np.roll(pts, -1, axis=0)
+        d = b - a
+        t = np.clip(np.einsum("ij,ij->i", x - a, d) / np.maximum(np.einsum("ij,ij->i", d, d), 1e-300), 0, 1)
+        return float(np.min(np.hypot(*(a + t[:, None] * d - x).T)))
+
+    def _outlines_at(self, P, Q=None):
+        """The outlines P lies on; with Q, the ones the whole segment PQ lies on (a side, a solid's outer edge)."""
+        tol = 0.5 * self.k
+        xs = [P] if Q is None else [P, (P + Q) / 2, Q]
+        return [path for pts, path in self._outlines() if all(self._to_outline(pts, x) < tol for x in xs)]
+
+    @staticmethod
+    def _inside_share(x, hw, hh, paths):
+        """How much of a label box (9 sample points) lies inside the given outlines: 0 = all outside."""
+        s = np.array([[x[0] + i * 0.85 * hw, x[1] + j * 0.85 * hh] for i in (-1, 0, 1) for j in (-1, 0, 1)])
+        inside = np.zeros(len(s), bool)
+        for p in paths:
+            inside |= p.contains_points(s)
+        return float(inside.mean())
+
+    def _free_dir(self, P, paths):
+        """The middle of the widest gap of directions from P that lead outside every given outline: the exterior
+        bisector at a corner, the outer normal on a side or a circle. None if every direction is free (or none)."""
+        n, eps = 72, 3 * self.k
+        free = [not any(p.contains_point(P + eps * _dir(360 / n * i)) for p in paths) for i in range(n)]
+        if all(free) or not any(free):
+            return None
+        i0, best, run = free.index(False), (0, 0), None
+        for j in range(1, n + 1):
+            if free[(i0 + j) % n]:
+                run = j if run is None else run
+                if j - run + 1 > best[0]:
+                    best = (j - run + 1, run)
+            else:
+                run = None
+        return _dir(360 / n * (i0 + best[1] + (best[0] - 1) / 2))
+
+    def _clearance(self, x, hw, hh, edge=True):
+        """How far (pt) a label box is from everything drawn and the other labels; with edge, from the canvas
+        edge too (without: a label may go beyond it, and the canvas grows to hold it, see _fit_labels)."""
         best = math.inf
         for ob in self.obstacles:
             y = _closest(ob, x)
@@ -1330,8 +1489,9 @@ class Renderer:
             best = min(best, d - self._support(v / d, hw, hh))
         for (c, bw, bh) in self.boxes:
             best = min(best, max(abs(x[0] - c[0]) - hw - bw, abs(x[1] - c[1]) - hh - bh))
-        b = self.box
-        best = min(best, x[0] - hw - b[0], b[1] - x[0] - hw, x[1] - hh - b[2], b[3] - x[1] - hh)
+        if edge:
+            b = self.box
+            best = min(best, x[0] - hw - b[0], b[1] - x[0] - hw, x[1] - hh - b[2], b[3] - x[1] - hh)
         return best / self.k
 
     def _ambiguous(self, x, hw, hh, a, b):
@@ -1438,7 +1598,9 @@ class Renderer:
                 "order": [k for k in self.order if k in {h[0] for h in self.hits}]}
 
     def _choose(self, cands, label, what, gap, color=None, own_seg=None, raw=False, rotation=0.0, shear=None,
-                owner=None):
+                owner=None, avoid=None, edge=True):
+        """avoid: outlines (Paths) the label must stay out of (a vertex's or a side's own shapes);
+        edge=False: the canvas edge does not push the label (the canvas grows instead)."""
         owner = self._key(owner)
         pieces = None
         if isinstance(label, list):          # several colours in one label, e.g. "H_max = Q(6;0)"
@@ -1464,7 +1626,9 @@ class Renderer:
             best, best_score, best_clear, best_pen = None, -math.inf, None, 0
             for centre_fn, penalty in cands:
                 x = centre_fn(hw, hh)
-                clear = self._clearance(x, hw, hh)
+                clear = self._clearance(x, hw, hh, edge)
+                if avoid:                            # inside its own shape: worse than touching a line
+                    penalty += 400 * self._inside_share(x, hw, hh, avoid)
                 score = (min(clear, gap) * 6 if clear >= 0 else clear * 40 - 100) - penalty
                 if score > best_score:
                     best, best_score, best_clear, best_pen = x, score, clear, penalty
@@ -1838,9 +2002,18 @@ class Renderer:
         else:
             ts = [0.93, 0.87, 0.8, 0.72]
             pref = n if np.dot(b - self.centroid, n) >= 0 else -n
+        shapes = self._outlines_at(a, b) if kind == "segment" else []
+        m = (a + b) / 2
+        boxed = lambda sh: all(any(p.contains_point(m + s * 3 * self.k * n) for p in sh) for s in (1, -1))
+        if shapes and boxed(shapes):        # shapes on both sides (a shared side): outside the one in focus
+            shapes = self._in_focus(shapes)
+            if shapes and boxed(shapes):
+                shapes = []                 # (none stands out: the usual placement)
+        if shapes and obj.get("label_side") is None:   # a side of a closed outline: on its outer side
+            pref = n if not any(p.contains_point(m + 3 * self.k * n) for p in shapes) else -n
         other_pen = 4
         if obj.get("label_flip"):            # "másik oldal" in the editor: the other side of where it would go
-            pref, other_pen = -pref, 40
+            pref, other_pen, shapes = -pref, 40, []
         cands = []
         for i, t in enumerate(ts):
             for s, pen in ((pref, 0), (-pref, other_pen)):
@@ -1850,7 +2023,7 @@ class Renderer:
                                   base + s * (gap + e + self._support(s, hw, hh)), pen + i * 4 + j * 2))
         self._choose(cands, obj["label"], f"segment {obj['id']}", gap_pt,
                      self.label_color(self.lrole(obj, obj.get("role", "given"))), own_seg=(a, b) if kind == "segment" else None,
-                     owner=obj.get("_owner", obj.get("id")))
+                     owner=obj.get("_owner", obj.get("id")), avoid=shapes, edge=not shapes)
 
     def _angle_geometry(self, o):
         V = self.sc.point(o["vertex"])
@@ -2125,6 +2298,18 @@ class Renderer:
         P = self.sc.points[pid]
         obj = self.sc.objects[pid]
         occ, _, outward = self._incident(pid)
+        # a point on a closed outline (a polygon's or a solid's vertex, a point on a side or a circle): its label
+        # outside, in the middle of the free gap there (at a corner: on the exterior bisector)
+        shapes = self._outlines_at(P)
+        free = self._free_dir(P, shapes) if shapes else None
+        if shapes and free is None:          # no way out of all of them: outside the shape in focus
+            shapes = self._in_focus(shapes)
+            free = self._free_dir(P, shapes) if shapes else None
+        pull = 20
+        if free is not None:
+            outward, pull = free, 45
+        else:                    # no way out (a point inside the figure, on a shared inner side): as before
+            shapes = []
         gap_pt = self.st["labels"]["point_gap_pt"]
         base = (self.st["point"]["diameter_pt"] / 2 + gap_pt) * self.k
         dirs = [_dir(obj["label_dir_deg"])] if "label_dir_deg" in obj else [_dir(10 * i) for i in range(36)]
@@ -2142,13 +2327,13 @@ class Renderer:
         for d in dirs:
             ang = min((math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(d, o)))))) for o in occ),
                       default=90.0)
-            bonus = ang + (20 * float(np.dot(d, outward)) if outward is not None else 0)
+            bonus = ang + (pull * float(np.dot(d, outward)) if outward is not None else 0)
             bonus += 1e-3 * float(np.dot(d, [0.7071, 0.7071]))
             for j, extra in enumerate((0, 5, 10)):
                 centre = P + d * self._box_offset(d, ohw, ohh, base + extra * self.k)
                 cands.append((lambda hw, hh, d=d, e=extra * self.k: P + d * self._box_offset(d, hw, hh, base + e),
                               -bonus * 0.3 + j * 8 + (60 if crowded(centre) else 0)))
-        self._choose(cands, label, f"point {pid}", gap_pt, color, owner=pid)
+        self._choose(cands, label, f"point {pid}", gap_pt, color, owner=pid, avoid=shapes, edge=False)
 
     def _wants_dot(self, pid):
         """Dots mark points that matter as points. A polygon vertex that is only a corner of its
@@ -2260,7 +2445,7 @@ class Renderer:
             "mathtext.bf": f"{self.family}:bold",
             "mathtext.sf": st["labels"].get("paren_family") or self.family,
             "mathtext.tt": self.family,
-            "mathtext.cal": f"{st['font'].get('greek_family') or self.family}:italic",
+            "mathtext.cal": st["font"].get("greek_family") or self.family,     # Greek upright (Matekos Doksi)
             "font.family": self.family,
             "lines.scale_dashes": False,
             "svg.fonttype": "path",

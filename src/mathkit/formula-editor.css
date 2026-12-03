@@ -1,0 +1,89 @@
+/* Formula editor (from Matekos Doksi src/styles.css + src/doksi.css). Uses the theme variables below. */
+/* Matekos Illusztrátor: the theme variables only inside the dialog (the kit set them on :root, over the app's own),
+   in the app's dark studio look (--line, --accent, --accent-soft: the app's own); the live field and the preview stay white paper, like the figures */
+.mathdlg{
+  --ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --chrome:var(--surface, #1e232e); --chrome-2:var(--panel, #181c24); --ink:var(--text, #edf0f5); --ink-2:var(--muted, #8c96a9);
+  --on-accent:var(--accent-ink, #290a07); --hover:var(--raised, #242a37);
+  --shadow:0 2px 6px rgba(0,0,0,.3), 0 14px 36px rgba(0,0,0,.45);
+  color:var(--ink); font:13px/1.45 var(--ui);
+}
+[hidden]{ display:none !important; }
+.mathdlg{ position:fixed; z-index:70; left:50%; transform:translateX(-50%); width:min(600px, calc(100vw - 20px)); background:var(--chrome-2); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:12px; }
+.md-head{ display:flex; align-items:baseline; gap:10px; margin-bottom:8px; }
+.md-head b{ font-size:15px; } .md-head .phint{ margin:0; flex:1; }
+.md-x{ border:0; background:transparent; color:var(--ink-2); font-size:20px; cursor:pointer; line-height:1; }
+/* formula editor */
+.mathdlg{ width:min(680px, calc(100vw - 20px)); max-height:calc(100vh - 20px); overflow:auto; padding:0 12px 10px; display:flex; flex-direction:column; }
+.mathdlg #mdField{ flex:1 1 auto; }
+.md-rs{ position:absolute; width:16px; height:16px; z-index:5; background:none; border:0; font-style:normal; }
+.md-rs.nw{ left:0; top:0; cursor:nwse-resize; } .md-rs.ne{ right:0; top:0; cursor:nesw-resize; }
+.md-rs.sw{ left:0; bottom:0; cursor:nesw-resize; } .md-rs.se{ right:0; bottom:0; cursor:nwse-resize; background:linear-gradient(135deg, transparent 55%, var(--line) 55%, var(--line) 62%, transparent 62%, transparent 72%, var(--line) 72%, var(--line) 79%, transparent 79%); }
+.md-head{ cursor:move; user-select:none; padding:8px 0 6px; position:sticky; top:0; background:var(--chrome-2); z-index:2; }
+.mk-row{ display:flex; flex-wrap:wrap; gap:3px; }
+.mk-freq{ padding:6px; background:var(--chrome); border:1px solid var(--line); border-radius:8px; }
+.mk-tabs{ display:flex; flex-wrap:wrap; gap:2px; margin:0; border-bottom:1px solid var(--line); }
+.mk-tabs button{ border:0; background:transparent; color:var(--ink-2); padding:6px 9px; font-size:12.5px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+.mk-tabs button.on{ color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+.mk-pal{ padding:6px 0; min-height:42px; }
+.mk{ min-width:34px; height:32px; padding:0 6px; border:1px solid var(--line); background:var(--chrome-2); color:var(--ink); border-radius:6px; cursor:pointer; font:15px/1 'Times New Roman', Georgia, serif; display:inline-flex; align-items:center; justify-content:center; gap:1px; white-space:nowrap; }
+.mk:hover{ background:var(--accent-soft); border-color:var(--accent); }
+.mk sub,.mk sup{ font-size:.62em; }
+.mk .big{ font-size:1.3em; }
+.mk .fr{ display:inline-flex; flex-direction:column; align-items:center; font-size:.72em; line-height:1.05; }
+.mk .fr b{ display:block; width:100%; min-width:.9em; border-top:1px solid currentColor; }
+.mk .fr i{ font-style:italic; }
+.mk .col{ font-size:.66em; line-height:1.05; border-left:1px solid currentColor; border-right:1px solid currentColor; border-radius:5px; padding:0 3px; }
+#mdField{ display:block; margin-top:6px; font-size:22px; padding:6px 10px; min-height:48px; border:1.5px solid var(--accent); border-radius:10px; background:#fff; color:#111; --caret-color:#d14; --selection-background-color:#cfe0fb; --smart-fence-color:#888; }
+#mdField::part(menu-toggle),#mdField::part(virtual-keyboard-toggle){ display:none; }
+.md-tex{ margin-top:6px; font-size:12.5px; color:var(--ink-2); }
+.md-tex summary{ cursor:pointer; }
+.md-tex textarea{ width:100%; margin-top:6px; border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:var(--chrome); color:var(--ink); font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize:vertical; }
+.md-prevwrap{ margin-top:6px; }
+.md-plabel{ font-size:11.5px; color:var(--ink-2); }
+.md-prev{ min-height:30px; margin-top:2px; padding:4px 8px; font-size:16px; }
+.mph{ color:#8a8f96; font:13px var(--ui); }
+/* ---------- formula editor (Matekos Prezi) ---------- */
+.mathdlg{ display:flex; flex-direction:column; width:min(780px, calc(100vw - 20px)); min-width:420px; min-height:320px; max-height:calc(100vh - 20px); overflow:auto; padding:0 12px 12px; }
+.md-head{ padding:10px 0 8px; }
+.mk-tabs{ margin:0; }
+.mk-tabs .fav{ font-weight:600; }
+.mathdlg .mk-pal{ flex:1 1 auto; overflow:auto; align-content:flex-start; }
+.mk.typeset{ height:auto; min-height:30px; padding:3px 6px; }
+.mk .mkm{ display:inline-flex; align-items:center; font-size:15px; }
+.mk .mkm mjx-container{ margin:0 !important; }
+.mk .mkm svg{ max-height:40px; }
+.mk.isfav{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+.mk-addfav{ color:var(--ink-2); }
+.mk-favbar{ display:flex; align-items:center; gap:10px; margin:6px 0 0; padding:6px 8px; border:1px dashed var(--accent); border-radius:8px; font-size:12.5px; color:var(--ink-2); }
+.mk-favbar .btn{ flex:none; }
+.mathdlg.favmode .mk:not(.mk-addfav){ cursor:copy; }
+.md-rs{ position:absolute; width:14px; height:14px; z-index:5; }
+.md-nw{ left:0; top:0; cursor:nwse-resize; } .md-ne{ right:0; top:0; cursor:nesw-resize; }
+.md-sw{ left:0; bottom:0; cursor:nesw-resize; } .md-se{ right:0; bottom:0; cursor:nwse-resize; }
+.md-se::after{ content:''; position:absolute; right:3px; bottom:3px; width:8px; height:8px; border-right:2px solid var(--ink-2); border-bottom:2px solid var(--ink-2); opacity:.5; }
+.md-fwrap{ position:relative; height:84px; flex:none; margin-top:8px; border:1.5px solid var(--accent); border-radius:10px; background:#fff; overflow:hidden; }
+.md-fscroll{ height:100%; overflow-x:auto; overflow-y:hidden; }
+.md-fwrap #mdField{ margin:0; min-height:0; padding:8px 14px; border:0; border-radius:0; width:max-content; min-width:100%; height:100%; display:flex; align-items:center; box-sizing:border-box; }
+.md-fgrip{ position:absolute; right:2px; bottom:2px; width:14px; height:14px; cursor:ns-resize; z-index:3;
+  background:linear-gradient(135deg, transparent 50%, var(--ink-2) 50%, var(--ink-2) 60%, transparent 60%, transparent 72%, var(--ink-2) 72%, var(--ink-2) 82%, transparent 82%); opacity:.6; }
+.md-prevd summary{ cursor:pointer; font-size:12px; color:var(--ink-2); margin:4px 0; }
+.md-prev{ min-height:30px; }
+#mdField{ --selection-background-color:rgba(47,111,219,.28); --selection-color:inherit; --contains-highlight-background-color:rgba(47,111,219,.10);
+  --highlight-inactive:rgba(47,111,219,.12); --caret-color:#da291c; --primary:#2f6fdb; --smart-fence-opacity:.5; }
+
+.md-wrapchk{ font-size:12.5px; color:var(--ink-2); display:inline-flex; align-items:center; gap:6px; }
+.mprev{ position:fixed; z-index:40; background:#fff; color:#111; border:1px solid #c9d1da; border-radius:8px; box-shadow:var(--shadow); padding:8px 12px 6px; font:19px var(--doc-font); pointer-events:none; max-width:min(520px, calc(100vw - 16px)); overflow:hidden; }
+.mp-hint{ font:12px var(--ui); color:#6b7480; margin-top:4px; }
+.mperr{ margin-top:6px; color:#c0392b; font:12px var(--ui); }
+.mpending{ font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.85em; color:#8a8f96; }
+
+/* Matekos Illusztrátor additions */
+.mathdlg .phint{ color:var(--ink-2); font-size:11.5px; }
+.mathdlg .md-prev{ background:#fff; color:#000; border-radius:8px; padding:8px 12px; font:22px 'TeX Gyre Bonum', 'Bonum', Georgia, serif; }
+.mathdlg .md-foot{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+.mathdlg .md-foot .sp{ flex:1; }
+.mathdlg .mk{ background:var(--chrome); color:var(--ink); }
+.mathdlg .mk:hover{ background:var(--accent-soft); }
+.mathdlg .mk .mkm{ color:var(--ink); }
+.mathdlg .md-wrapchk{ display:none; }          /* labels never break into lines */

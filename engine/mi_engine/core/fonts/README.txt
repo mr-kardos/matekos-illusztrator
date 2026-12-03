@@ -6,3 +6,6 @@ is possible, but Windows' Bookman lacks the enlarged root sign the math renderer
 
 texgyrebonum-math.otf: TeX Gyre Bonum Math 1.005 (B. Jackowski, P. Strzelczyk, P. Pianowski), GUST Font License.
 Used for operators, relation signs and parentheses in labels.
+
+STIXTwoText-Regular.ttf, STIXTwoText-Bold.ttf: STIX Two Text (from the Matekos Doksi math kit), SIL Open Font
+License 1.1. Greek letters in labels come from it, upright (as in Matekos Doksi: Bonum's own alpha looks like its a).

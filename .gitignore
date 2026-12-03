@@ -20,3 +20,4 @@ __pycache__/
 venv/
 out_regression/
 proxy/prompts/
+public/mathjax/

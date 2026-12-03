@@ -38,7 +38,14 @@ src/ (vanilla JS + Vite)        the window
                 colours and label places belong to the free editor, as its tip says). Sonnet only.
   style.css     Manim AI's design system (top, unchanged) + the illustrator's components (bottom)
   icons.js      Manim AI's stroke icons + the categories';  fonts/  Bonum (serif headings)
-  text.js       tasks/solutions with KaTeX formulas;  updates.js  update notice
+  text.js       tasks/solutions: `<span class="math" data-tex>` placeholders, drawn by mathkit/setup.js;  updates.js
+  mathkit/      Matekos Doksi's math kit (its own modules, copied; additions marked „Matekos Illusztrátor”):
+                math.js (MathJax 4, Bonum, upright STIX Greek, tg/ctg, decimal comma, growing brackets),
+                symbols.js + textFonts.js (TeX Gyre Bonum text, signs from the math font), spaces.js (TeX widths
+                of spaces next to signs), mathEditor.js (MathLive formula editor, opened from a label's or free
+                text's pop-up: ∑ Képlet or Ctrl+M, wysiwyg.openFormula), setup.js (the wiring). MathJax is served
+                from public/mathjax, copied by scripts/copy-mathjax.mjs on `npm run dev` / `build` (not committed).
+                The figure's labels follow the same look in render.py (kit_tex, STIX Two Text for Greek).
   wysiwyg.js    Kézi szerkesztő on the figure: the engine's SVG + a click layer (hits), a pop-up with the
                 engine's table definitions as options (the tables themselves are not shown), layer buttons,
                 label place auto / egyéni, label dragging / arrow nudging; main.js keeps edits, moves, layer

@@ -15,6 +15,7 @@ import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { checkForUpdate, openLink, APP_VERSION } from './updates.js';
 import { icon, hydrateIcons } from './icons.js';
 import { esc, richText } from './text.js';
+import { setupMathLook } from './mathkit/setup.js';
 import { Wys, reorder } from './wysiwyg.js';
 import APP_ICON from '../src-tauri/icons/128x128.png?inline';
 
@@ -104,6 +105,7 @@ const DECO_SVG = `<svg viewBox="0 0 190 58" fill="none" stroke="currentColor" st
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
+  setupMathLook();                              // Matekos Doksi's formulas and mathematical text (src/mathkit)
   hydrateIcons();
   $('#ver').textContent = 'v' + APP_VERSION;
   $('#logo').src = APP_ICON;
@@ -1359,6 +1361,8 @@ window.addEventListener('resize', () => {
   applyPanels();
   if (state.page === 'figure' && state.thread) paintTaskbar(state.thread.task);
 });
+// a formula drawn in the task: the task may have become taller than two lines
+window.addEventListener('math-drawn', () => { if (state.page === 'figure' && state.thread) paintTaskbar(state.thread.task); });
 
 /* ------------------------------------------------------------------ wiring */
 document.addEventListener('click', e => {

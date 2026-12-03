@@ -5,6 +5,7 @@
 // engine calls (`draft`), exactly as for the tables: both edit the same rows (_k) with the same values.
 import { esc } from './text.js';
 import { icon } from './icons.js';
+import { openMathEditor, closeMathEditor } from './mathkit/mathEditor.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
@@ -13,6 +14,27 @@ const KIND_NAME = { pont: 'pont', vonal: 'vonal', 'szög': 'szög', 'terület': 
 const LABEL_COLS = ['Felirat', 'Felirat színe'];
 /** The text just got the $ that closes a formula: drawn at once (otherwise after a short pause in typing). */
 const closesFormula = v => v.endsWith('$') && (v.match(/\$/g) || []).length % 2 === 0;
+/**
+ * Where the formula editor works in a label's text (caret: the cursor's place in the text box): the formula ($…$)
+ * the cursor is in; or, for a label without any $ that is not words ("12 cm"), the whole label (the engine draws
+ * such a label as one formula); otherwise a new formula at the cursor. {from, to, tex, dollars, editing}
+ */
+export function formulaSpan(v, caret, wholeIsFormula) {
+  const ds = [...v.matchAll(/\$/g)].map(m => m.index);
+  for (let i = 0; i + 1 < ds.length; i += 2) {
+    if (caret > ds[i] && caret <= ds[i + 1]) return { from: ds[i], to: ds[i + 1] + 1, tex: v.slice(ds[i] + 1, ds[i + 1]), dollars: true, editing: true };
+  }
+  const words = /\s/.test(v.trim()) && !v.includes('\\');
+  if (wholeIsFormula && !ds.length && !words) return { from: 0, to: v.length, tex: v, dollars: false, editing: !!v.trim() };
+  return { from: caret, to: caret, tex: '', dollars: true, editing: false };
+}
+/** The text with the formula of `span` replaced by tex ('' removes it). */
+export function withFormula(v, span, tex) {
+  const put = !tex ? '' : span.dollars ? `$${tex}$` : tex;
+  return v.slice(0, span.from) + put + v.slice(span.to);
+}
+const FORMULA_BTN = '<button type="button" class="ghost small wp-fx" data-act="formula" title="Képletszerkesztő (Ctrl+M): a képlet, amelyben a kurzor áll, vagy egy új képlet a kurzor helyére">∑ Képlet</button>';
+
 const HIT_PX = 12;          // how far from a thin line a click still selects it (screen pixels)
 
 /**
@@ -95,6 +117,7 @@ export class Wys {
 
   destroy() {
     this.alive = false;
+    closeMathEditor();
     document.removeEventListener('keydown', this.onKey);
     window.removeEventListener('resize', this.onResize);
     this.pop.remove();
@@ -226,6 +249,7 @@ export class Wys {
 
   key(e) {
     if (!this.alive || !this.screen.isConnected) return;
+    if (e.target.closest && e.target.closest('.mathdlg')) return;      // keys typed in the formula editor
     const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
     if ((e.ctrlKey || e.metaKey) && !typing && (e.key === 'z' || e.key === 'Z' || e.key === 'y')) {
       e.preventDefault();
@@ -327,6 +351,7 @@ export class Wys {
         h += `<div class="wp-row"><span class="wp-label">${esc(c.title)}</span>`;
         if (c.text) {
           h += `<input type="text" data-col="${esc(c.key)}" value="${esc(val ?? '')}" spellcheck="false" autocomplete="off" />`;
+          if (c.key === 'Felirat') h += FORMULA_BTN;
         } else {
           const colour = c.key === 'Szín' || c.key === 'Felirat színe' || c.key === 'Jelölés színe';
           const fills = (row.Típus === 'terület' || row.Típus === 'halmaz') && c.key === 'Szín';   // fill colours
@@ -351,7 +376,7 @@ export class Wys {
         <button type="button" class="opt ${mode === 'custom' ? 'on' : ''}" data-place="custom" title="Ahová húzod (húzáskor magától bekapcsol)">egyéni</button></div></div>`;
     }
     if (row && row.Felirat !== null && row.Felirat !== undefined) {
-      h += '<p class="caption wp-help">Képlet <code>$…$</code> között, pl. <code>Terület: $T_1 = \\frac{a}{2}$</code>; görög betű: <code>\\alpha</code> vagy α.</p>';
+      h += '<p class="caption wp-help">Képlet <code>$…$</code> között, pl. <code>Terület: $T_1 = \\frac{a}{2}$</code>; görög betű: <code>\\alpha</code> vagy α. Képletszerkesztő: <b>∑ Képlet</b> vagy Ctrl+M.</p>';
     }
     h += '<p class="wp-err" hidden></p>';
     if (labelKey) {
@@ -374,8 +399,12 @@ export class Wys {
     pop.querySelectorAll('input[data-col]').forEach(inp => {
       inp.oninput = () => ctx.setCell(k, inp.dataset.col, inp.value, !closesFormula(inp.value));
       inp.onchange = () => ctx.setCell(k, inp.dataset.col, inp.value, false);
-      inp.onkeydown = e => { if (e.key === 'Enter') { inp.blur(); } else if (e.key === 'Escape') { inp.blur(); this.select(null); } };
+      inp.onkeydown = e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') { e.preventDefault(); this.openFormula(); }
+        else if (e.key === 'Enter') { inp.blur(); } else if (e.key === 'Escape') { inp.blur(); this.select(null); }
+      };
     });
+    pop.querySelector('[data-act="formula"]')?.addEventListener('click', () => this.openFormula());
     this.placePopover();
   }
 
@@ -386,10 +415,10 @@ export class Wys {
     pop.innerHTML = `<header><b>Szöveg</b><span>saját felirat</span>
         <button type="button" class="ghost x" data-act="close" title="Bezárás (Esc)">×</button></header>
       <div class="wp-row"><span class="wp-label">Szöveg</span>
-        <input type="text" data-text value="${esc(t.text)}" spellcheck="false" autocomplete="off" /></div>
+        <input type="text" data-text value="${esc(t.text)}" spellcheck="false" autocomplete="off" />${FORMULA_BTN}</div>
       <div class="wp-row"><span class="wp-label">Szín</span><div class="wp-opts swatches">${colours.map(([v, hu]) =>
         `<button type="button" class="sw ${(t.color || 'black') === v ? 'on' : ''}" data-color="${v}" title="${hu}" style="--sw:${SWATCH[hu]}"></button>`).join('')}</div></div>
-      <p class="caption wp-help">Sima szöveg; képlet <code>$…$</code> között, pl. <code>Thalész-kör: $AB$ átmérő</code>.</p>
+      <p class="caption wp-help">Sima szöveg; képlet <code>$…$</code> között, pl. <code>Thalész-kör: $AB$ átmérő</code>. Képletszerkesztő: <b>∑ Képlet</b> vagy Ctrl+M.</p>
       <p class="wp-err" hidden></p>
       <footer><span class="caption">Húzd a helyére, vagy nyilakkal (Shift: nagyobb lépés).</span>
         <button type="button" class="ghost small danger" data-act="delete">Szöveg törlése</button></footer>`;
@@ -399,12 +428,52 @@ export class Wys {
     const inp = pop.querySelector('input[data-text]');
     inp.oninput = () => ctx.setText(id, { text: inp.value }, !closesFormula(inp.value));
     inp.onchange = () => ctx.setText(id, { text: inp.value }, false);
-    inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); else if (e.key === 'Escape') { inp.blur(); this.select(null); } };
+    inp.onkeydown = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') { e.preventDefault(); this.openFormula(); }
+      else if (e.key === 'Enter') inp.blur(); else if (e.key === 'Escape') { inp.blur(); this.select(null); }
+    };
+    pop.querySelector('[data-act="formula"]').onclick = () => this.openFormula();
     pop.querySelectorAll('[data-color]').forEach(b => b.onclick = () => {
       ctx.setText(id, { color: b.dataset.color }, false);
       pop.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x === b));
     });
     this.placePopover();
+  }
+
+  /**
+   * The formula editor (Matekos Doksi's, src/mathkit) on the selected label's or free text's text: the formula the
+   * cursor is in, or a new one at the cursor. The figure follows the formula while it is built; Mégse puts the
+   * text back as it was.
+   */
+  openFormula() {
+    const inp = this.pop.querySelector('input[data-text], input[data-col="Felirat"]');
+    if (!inp || !this.sel) return;
+    const free = inp.hasAttribute('data-text');
+    const k = this.sel._k, id = free ? this.sel.key.slice(5) : null, ctx = this.ctx;
+    const set = (v, typing) => free ? ctx.setText(id, { text: v }, typing) : ctx.setCell(k, 'Felirat', v, typing);
+    const orig = inp.value, caret = inp.selectionStart ?? orig.length;
+    const span = formulaSpan(orig, caret, !free);
+    const done = (v, at) => {
+      set(v, false);
+      if (!this.alive) return;
+      this.refreshPopover();
+      const box = this.pop.querySelector('input[data-text], input[data-col="Felirat"]');
+      if (box) { box.focus(); box.setSelectionRange(at, at); }
+    };
+    openMathEditor({          // at the bottom of the window: the figure (and the label) stays in sight above it
+      tex: span.tex, editing: span.editing, top: Math.max(12, window.innerHeight - 640),
+      onInput: (tex, complete) => { if (complete) set(withFormula(orig, span, tex), true); },
+      onApply: tex => {
+        if (tex === null) { set(orig, true); return done(orig, caret); }
+        const v = withFormula(orig, span, tex);
+        done(v, v.length - (orig.length - span.to));
+      },
+      onDelete: () => done(withFormula(orig, span, ''), span.from),
+    });
+    const dlg = document.getElementById('mathDlg');      // its real height known: its bottom at the window's bottom
+    requestAnimationFrame(() => {                        // (unless the teacher has dragged it somewhere)
+      if (dlg && dlg.style.transform !== 'none') dlg.style.top = Math.max(12, window.innerHeight - dlg.offsetHeight - 12) + 'px';
+    });
   }
 
   /** After undo / redo: the same selection, its controls showing the restored values. */
