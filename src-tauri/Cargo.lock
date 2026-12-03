@@ -2052,7 +2052,7 @@ dependencies = [
 
 [[package]]
 name = "matekos-illusztrator"
-version = "2.7.0"
+version = "2.7.1"
 dependencies = [
  "keyring",
  "serde",
