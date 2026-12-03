@@ -358,8 +358,17 @@ let rpcId = 0;
 const pending = new Map();
 let readyResolve = null;
 let crashes = [];
+const engineTail = [];          // the engine's last error lines: kept with a figure whose run it broke off
+
+/** Why a new figure's run did not finish ("stopped" / "crashed"), kept in its folder: its page and a bug
+ *  report say so (otherwise only „A futás megszakadt”). */
+function noteInterrupted(folder, how, details = '') {
+  call('note_interrupted', { folder, how, details })
+    .then(() => { refreshRows(); if (state.view === folder) render(); }).catch(() => {});
+}
 
 async function startEngine() {
+  engineTail.length = 0;
   state.ready = new Promise(res => { readyResolve = res; });
   try {
     state.pid = await invoke('agent_start', { model: MODEL, proxyUrl: PROXY_URL || null });
@@ -408,15 +417,21 @@ function onEvent(ev) {
     }
     case 'progress': pending.get(ev.id)?.onProgress?.(ev); break;
     case 'busy': state.busy = ev.busy; $('#btnNew').disabled = false; break;
-    case 'stderr': console.warn('[engine]', ev.line); break;
+    case 'stderr':
+      console.warn('[engine]', ev.line);
+      engineTail.push(ev.line); if (engineTail.length > 60) engineTail.shift();
+      break;
     case 'log': console.log('[engine]', ev.line); break;
     case 'exited':
       if (ev.pid === state.pid) {
         state.pid = null;
+        const lost = state.job?.kind === 'generate' ? state.job.folder : null;   // a new figure half made
+        const tail = engineTail.join('\n');
         rejectAll('A rajzolómotor leállt.');
         readyResolve?.(false);
         crashes = crashes.filter(t => Date.now() - t < 30000).concat(Date.now());
-        if (crashes.length <= 2) startEngine();           // restart quietly, but not in a loop
+        if (crashes.length <= 2)                          // restart quietly, but not in a loop
+          startEngine().then(() => { if (lost) noteInterrupted(lost, 'crashed', tail); });
         else toast('A rajzolómotor többször leállt. Beállítások → Python-környezet → Újratelepítés.', 10000);
       }
       break;
@@ -441,10 +456,13 @@ function apiProblem(message) {
 }
 
 async function stopJob() {
+  const lost = state.job?.kind === 'generate' ? state.job.folder : null;
+  state.pid = null;                                   // (its exit is no crash: not counted, not noted as one)
   await invoke('agent_stop').catch(() => {});
   rejectAll('Leállítva.');
   state.job = null; state.busy = false; setBusy(false);
   await startEngine();
+  if (lost) noteInterrupted(lost, 'stopped');
   await refreshRows();
   render();
   toast('Leállítva.');

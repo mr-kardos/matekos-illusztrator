@@ -411,6 +411,21 @@ def ideas():
     return out
 
 
+INTERRUPTED = "interrupted.txt"      # why a run stopped half way (written by the app through note_interrupted)
+
+
+def note_interrupted(folder, how, details=""):
+    """A figure run that did not finish: how = "stopped" (the Leállítás button) or "crashed" (the engine stopped;
+    details: its last error lines). Shown on the figure's page and kept for a bug report. Only for a run that
+    left no log of its own (a finished run's log says everything)."""
+    if how not in ("stopped", "crashed") or not os.path.isdir(_folder_path(folder)):
+        return {"ok": False}
+    if read(folder, f"{NAME}.run.json"):
+        return {"ok": False}
+    write(folder, INTERRUPTED, how + "\n" + str(details or "")[-6000:])
+    return {"ok": True}
+
+
 def thread(folder):
     out = _folder_path(folder)
     if not os.path.isdir(out):
@@ -439,9 +454,17 @@ def thread(folder):
     data["events"] = _events(folder, log_)
     if not data["ok"]:
         kind, text = failure(run)
+        message = run.get("message", "") or "Nincs részletes napló."
+        if not run:                                  # a run that did not finish: why, if the app noted it
+            how, _, details = (read(folder, INTERRUPTED) or "").partition("\n")
+            if how.strip() == "stopped":
+                text, message = "A futást leállítottad, nem készült ábra.", "Leállítva (Leállítás gomb)."
+            elif how.strip() == "crashed":
+                text = "A rajzolómotor futás közben leállt, nem készült ábra."
+                message = details.strip() or "A motor nem hagyott hibaüzenetet."
         data["failure"] = {
             "kind": kind, "text": text, "wrong_field": run.get("wrong_field"),
-            "message": run.get("message", "") or "Nincs részletes napló.",
+            "message": message,
             "attempts": data["log"],
         }
         return data
@@ -610,9 +633,12 @@ def editor_tables(folder):
     bg = (read(folder, "background.txt") or "white").strip()
     canvas = {"error": "Üres ábra."}
     if spec.get("objects"):
-        canvas = _canvas(spec, bg, spec.get("layout"))
+        # a black-and-white figure is shown as it is (black, grey), drawn from what its rows say: the very spec
+        # every edit starts from (_edited, explicit), so a colour set in the editor is drawn as set
+        shown = editor.apply(spec, rows, rows, explicit=True)[0] if gray else spec
+        canvas = _canvas(shown, bg, spec.get("layout"))
         if spec.get("layout") and "error" in canvas:     # an outdated layout: start again from automatic places
-            canvas = _canvas(spec, bg, None)
+            canvas = _canvas(shown, bg, None)
     sig = _spec_sig(read(folder, f"{NAME}.spec.json", as_json=True) or {"objects": []})
     write(folder, "editor_rows.json", {"sig": sig, "rows": rows, "layout": canvas.get("layout")})
     has_edges = any(":edge:" in r["_k"] for r in rows)

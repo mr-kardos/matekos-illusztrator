@@ -752,5 +752,43 @@ if not ok:
 print(f"{'PASS' if ok else 'FAIL'}  formulas drawn when their $ closes; a figure deleted with all its files")
 all_ok = all_ok and bool(ok)
 
+# 36. a black-and-white figure opens in the manual editor in black and grey (not in its colours), and a colour
+#     set there is drawn as set; a run that did not finish says whether it was stopped or the engine crashed
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    import re as _re
+    folder = "szurke"
+    os.makedirs(os.path.join(lib2.results(), folder))
+    shutil.copy(os.path.join(ROOT, "examples", "06_hurnegyszog.json"),
+                os.path.join(lib2.results(), folder, "abra.spec.json"))
+    with open(os.path.join(lib2.results(), folder, "colors.txt"), "w") as f:
+        f.write("gray\n")
+    colours = lambda svg: set(_re.findall(r"#[0-9a-fA-F]{6}", svg)) - {"#000000", "#ffffff", "#e5e5e5"}  # noqa: E731
+    ed = lib2.editor_tables(folder)
+    k = next(k for k, r in ed["rows"].items() if r.get("Elem") == "ABCD")
+    red = colours(lib2.draft(folder, "white", {k: {"Szín": "piros"}}, {})["svg"])
+    gray_ok = not colours(ed["canvas"]["svg"]) and red == {"#f8cecc"}
+    os.makedirs(os.path.join(lib2.results(), "fele", "attempts"))
+    for fn in ("task.txt", "mode.txt"):
+        with open(os.path.join(lib2.results(), "fele", fn), "w") as f:
+            f.write("x\n" if fn == "task.txt" else "geometry\n")
+    plain = lib2.thread("fele")["failure"]["text"]
+    lib2.note_interrupted("fele", "crashed", "Traceback …\nMemoryError")
+    crashed = lib2.thread("fele")["failure"]
+    lib2.note_interrupted("fele", "stopped")
+    stopped = lib2.thread("fele")["failure"]["text"]
+    note_ok = ("megszakadt" in plain and "leállt" in crashed["text"] and "MemoryError" in crashed["message"]
+               and "leállítottad" in stopped)
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+ok = gray_ok and note_ok
+if not ok:
+    print(dict(editor=colours(ed["canvas"]["svg"]), red=red, plain=plain, crashed=crashed, stopped=stopped))
+print(f"{'PASS' if ok else 'FAIL'}  a grey figure is grey in the editor, colours set there are drawn; "
+      "why an unfinished run stopped")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

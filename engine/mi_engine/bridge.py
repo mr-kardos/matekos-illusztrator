@@ -23,6 +23,7 @@ Commands (stdin), all {"id": n, "cmd": ..., ...}:
   delete        folder
   set_model     model
   check_key                                whether an own API key works: {"ok": true | false | null} (null: can't tell)
+  note_interrupted folder, how, details    a run that did not finish: "stopped" or "crashed" (+ the engine's last lines)
 
 Events (stdout):
   {"type": "ready", "engine_version": ...}
@@ -103,6 +104,8 @@ class Bridge:
             return L.info()
         if cmd == "check_key":
             return check_key()
+        if cmd == "note_interrupted":
+            return L.note_interrupted(a("folder"), a("how"), a("details") or "")
         if cmd == "list":
             return L.list_rows()
         if cmd == "spent":
