@@ -1,6 +1,6 @@
 [package]
 name = "matekos-illusztrator"
-version = "2.7.1"
+version = "2.7.2"
 description = "Matekos Illusztrátor – verified math figures from task texts"
 edition = "2021"
 rust-version = "1.77.2"
