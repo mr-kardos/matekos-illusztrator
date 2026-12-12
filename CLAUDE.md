@@ -86,7 +86,12 @@ formulas (render.tex). Layers: render.py notes which artists each element drew (
 No dock tab is open when a figure opens; a second click closes a tab. Labels the teacher moved are
 `custom` in the layout (egyéni), the rest auto. Angle marks are their own row kind, szög. Új felirat (button in
 the editor tab, or T): free texts in the layout's `texts` ([{id, text, at, color}], key `text:<id>`), plain text
-with optional `$…$` formulas (render._text_part uses `	ext{}`). A model modification drops the layout
+with optional `$…$` formulas (render._text_part uses `	ext{}`). Angle marks: Ív (egyszeres / kétszeres; none
+for a right angle's sign) and Méret (`radius_pt`, editor-only, in the schema): a red slider, or drag the selected arc
+(the click map's `angles`: vertex, radius, arms). Segments and solid edges with equal-length ticks get Jelölés (nincs …
+három vonás). A label selected alone shows its element's settings. Labels and free texts accept signs only between
+`$…$` (wysiwyg.needsMath = editor.needs_math); a label that is a bare formula (F_1) is shown as `$F_1$` and stored
+back without the dollars. Copying text with formulas (task, messages) gives their TeX between `$…$` (text.installTexCopy). A model modification drops the layout
 (labels placed automatically again, default order) but keeps the free texts (library.run_edit redraws).
 
 ### Proxy contract (differences from the starter)

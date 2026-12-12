@@ -629,6 +629,7 @@ def editor_tables(folder):
     has_axes = any(o.get("type") in ("axes", "graph") for o in spec.get("objects", []))
     rows = editor.rows(spec, gray_filled=_gray_fills(folder, spec) if gray else None,
                        dots=editor.dots_of(spec, style_for("white", "color")),
+                       right=editor.right_angles_of(spec, style_for("white", "color")),
                        axes=editor.axis_info(spec, style_for("white", "color")) if has_axes else None)
     bg = (read(folder, "background.txt") or "white").strip()
     canvas = {"error": "Üres ábra."}
@@ -661,11 +662,16 @@ def editor_tables(folder):
                     ("Felirat színe", "Felirat színe", editor.LABEL_COLOURS)]
             if with_side:
                 cols.append(("Felirat helye", "Felirat helye", editor.SIDES))
+            if kind == "szög":            # its arcs (not for a right angle's sign) and its size, set by hand
+                three = any(r.get("Ív") == editor.ARCS[2] for r in part)
+                cols += [("Ív", "Ív", editor.ARCS if three else editor.ARCS[:2]), ("Méret", "Méret", "size")]
+            if kind == "vonal" and any(r.get("Jelölés") for r in part):     # equal-length marks on a side
+                cols.append(("Jelölés", "Egyenlőség jele", editor.TICKS))
         tables.append({
             "kind": kind, "title": title, "help": TABLE_HELP.get(kind, ""),
-            "columns": [{"key": k, "title": t, "options": (None if o in (None, "text") else
+            "columns": [{"key": k, "title": t, "options": (None if o in (None, "text", "size") else
                                                           [{"value": v, "label": editor.shown(v)} for v in o]),
-                         "text": o == "text"} for k, t, o in cols],
+                         "text": o == "text", "size": o == "size"} for k, t, o in cols],
             "rows": [{"_k": r["_k"], **{k: r.get(k) for k, _, _ in cols}} for r in part],
         })
     canvas.pop("layout", None)

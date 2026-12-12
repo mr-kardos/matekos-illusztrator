@@ -14,7 +14,7 @@ import { save } from '@tauri-apps/plugin-dialog';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { checkForUpdate, openLink, APP_VERSION } from './updates.js';
 import { icon, hydrateIcons } from './icons.js';
-import { esc, richText } from './text.js';
+import { esc, richText, installTexCopy } from './text.js';
 import { setupMathLook } from './mathkit/setup.js';
 import { Wys, reorder } from './wysiwyg.js';
 import APP_ICON from '../src-tauri/icons/128x128.png?inline';
@@ -106,6 +106,7 @@ const DECO_SVG = `<svg viewBox="0 0 190 58" fill="none" stroke="currentColor" st
 /* ------------------------------------------------------------------ boot */
 async function boot() {
   setupMathLook();                              // Matekos Doksi's formulas and mathematical text (src/mathkit)
+  installTexCopy();                             // copied text keeps its formulas as TeX ($…$)
   hydrateIcons();
   $('#ver').textContent = 'v' + APP_VERSION;
   $('#logo').src = APP_ICON;
@@ -636,6 +637,12 @@ function twoLinesHeight(el) {
   return Math.ceil(lines[1].bottom - el.getBoundingClientRect().top + el.scrollTop) + 3;
 }
 
+/** A text to the clipboard as it was typed: formulas as TeX between $…$. */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('Szöveg kimásolva (a képletek $…$ között).'); }
+  catch (e) { showError(e); }
+}
+
 /** The figure's task under the head: two lines when long, the button opens the whole text. */
 function paintTaskbar(task) {
   const bar = $('#taskbar');
@@ -889,7 +896,7 @@ async function renderEditor(panel) {
   const shownK = new Set(canEdit ? ed.canvas.hits.items.map(h => h._k).filter(k => k != null) : []);
   const hidden = canEdit ? Object.values(ed.data.rows).filter(r => HIDE[r.Típus] && !shownK.has(r._k)) : [];
   let h = `<section class="editor"><header class="ed-head">
-      ${canEdit ? btn('edAddText', 'Új felirat', 'type', 'small', 'title="Szöveg az ábrára, bárhová (T)"') : '<span></span>'}
+      ${canEdit ? `<div class="ed-tools">${btn('edUndo', '', 'undo', 'small icon-btn', `title="Visszavonás (Ctrl+Z)" ${ed.past.length ? '' : 'disabled'}`)}${btn('edRedo', '', 'redo', 'small icon-btn', `title="Újra (Ctrl+Y)" ${ed.future.length ? '' : 'disabled'}`)}${btn('edAddText', 'Új felirat', 'type', 'small', 'title="Szöveg az ábrára, bárhová (T)"')}</div>` : '<span></span>'}
       <div class="ed-bg"><span class="opt-label">Háttér</span>${seg('bg', ed.bg, 'edbg')}</div>
     </header><div class="ed-body">`;
   if (state.viewK && state.viewK !== t.versions.length) h += note('info', 'A kézi szerkesztés mindig az aktuális változatból indul (a sárga chip).');
@@ -908,6 +915,8 @@ async function renderEditor(panel) {
     remember(ed); ed.bg = b.dataset.edbg; renderEditor(panel); edChanged(ed);
   });
   if ($('#edAddText')) $('#edAddText').onclick = () => addText(ed);
+  if ($('#edUndo')) $('#edUndo').onclick = () => stepHistory(ed, ed.past, ed.future);
+  if ($('#edRedo')) $('#edRedo').onclick = () => stepHistory(ed, ed.future, ed.past);
   panel.querySelectorAll('[data-show]').forEach(b => b.onclick = () => setShown(ed, b.closest('li').dataset.k, true));
   paintCanvas();
 }
@@ -1128,6 +1137,8 @@ function paintPending() {
   $('#edBadge').hidden = !n;
   $('#edBadge').textContent = n;
   $('#edCount').textContent = `${n} módosítás`;
+  const ed = state.ed;                               // the editor tab's undo / redo buttons
+  if ($('#edUndo') && ed) { $('#edUndo').disabled = !ed.past.length; $('#edRedo').disabled = !ed.future.length; }
 }
 
 async function applyManual() {
@@ -1238,10 +1249,11 @@ function renderChat() {
   const job = state.job;
   const figOpen = t && t.folder === state.view;
   let h = '';
-  const user = html => `<div class="msg user md">${html}</div>`;
+  // a message as it was typed (formulas as TeX between $…$): the copy button copies that
+  const user = (html, src) => `<div class="msg user md">${html}<button type="button" class="ghost small msg-copy" data-copy="${esc(src)}" title="Szöveg másolása (képletek $…$ között)">${icon('copy')}</button></div>`;
   const act = (text, kind = '') => `<div class="act ${kind}">${text}</div>`;
   if (figOpen) {
-    h += user(richText(t.task));
+    h += user(richText(t.task), t.task);
     const genJob = job && job.kind === 'generate' && job.folder === t.folder;
     if (!genJob) {
       if (t.ok) h += act(`Kész: <span class="v">1. változat</span> · ${money4(t.cost_usd)}${t.attempts > 1 ? ` · ${t.attempts} próbálkozásból` : ''}`, 'ok');
@@ -1249,7 +1261,7 @@ function renderChat() {
     }
     for (const e of t.events || []) {
       if (e.kind === 'edit') {
-        h += user(esc(e.request));
+        h += user(esc(e.request), e.request);
         h += e.ok ? act(`Kész: <span class="v">${e.version}. változat</span> · ${money4(e.cost_usd)}`, 'ok')
           : act(`Nem sikerült, az ábra változatlan. ${esc(e.message)} · ${money4(e.cost_usd)}`, 'err');
       } else if (e.kind === 'restore') {
@@ -1260,8 +1272,8 @@ function renderChat() {
     }
   }
   if (job && (!figOpen || job.folder === t?.folder)) {
-    if (!figOpen && job.kind === 'generate') h += user(richText(job.task));
-    if (job.kind === 'edit') h += user(esc(job.request));
+    if (!figOpen && job.kind === 'generate') h += user(richText(job.task), job.task);
+    if (job.kind === 'edit') h += user(esc(job.request), job.request);
     h += job.lines.map(([text, kind]) => act(esc(text), kind)).join('');
     h += `<div class="act live"><span class="txt">${job.kind === 'edit' ? 'A módosítás készül' : 'Az ábra készül'}…</span><span class="clock">${fmtClock((Date.now() - job.start) / 1000)}</span></div>`;
   } else if (job && figOpen) {
@@ -1271,6 +1283,7 @@ function renderChat() {
     h = `<p class="chat-hint">Írd ide a feladat szövegét, és a kiválasztott kategóriában (${esc(fieldName(state.mode))}) elkészül az ábra. Egy kész ábránál ugyanitt kérhetsz módosítást: „az AB szakasz legyen kék”.</p>`;
   }
   box.innerHTML = h;
+  box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy));
   box.scrollTop = box.scrollHeight;
   // composer mode
   const editing = figOpen && t.ok;
@@ -1498,6 +1511,7 @@ $('#edDiscard').onclick = () => {
   renderDock();
 };
 $('#btnTaskMore').onclick = () => { state.taskOpen = !state.taskOpen; paintTaskbar(state.thread?.task || ''); };
+$('#btnTaskCopy').onclick = () => copyText(state.thread?.task || '');
 $('#composer').onsubmit = e => { e.preventDefault(); submitChat(); };
 $('#input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChat(); } };
 $('#input').oninput = () => autoGrow($('#input'));

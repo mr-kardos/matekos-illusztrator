@@ -607,6 +607,10 @@
        "blue"
       ]
      },
+     "radius_pt": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
      "sets": {
       "type": "array",
       "items": {

@@ -43,3 +43,45 @@ export function plainMath(text) {
     .replace(/[${}]/g, '')
     .replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * The text of a part of the page as it was typed: every drawn formula back as its TeX between $…$ ($$…$$ for a
+ * display formula), line breaks as new lines. For copying a task, a solution or a message.
+ */
+export function texOf(node) {
+  const root = node.cloneNode(true);
+  root.querySelectorAll('.math[data-tex]').forEach(m => {
+    const d = m.classList.contains('disp') ? '$$' : '$';
+    m.replaceWith(document.createTextNode(d + m.dataset.tex + d));
+  });
+  root.querySelectorAll('br').forEach(b => b.replaceWith(document.createTextNode('\n')));
+  root.querySelectorAll('button, .msg-copy').forEach(b => b.remove());
+  return (root.textContent || '').replace(/ /g, ' ');
+}
+
+/** Ctrl+C on selected text with formulas: the formulas as TeX ($…$), not as the glyphs MathJax drew. */
+export function installTexCopy() {
+  document.addEventListener('copy', e => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    const t = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+    if (t?.closest?.('input, textarea, [contenteditable]')) return;
+    const box = document.createElement('div');
+    let math = false;
+    for (let i = 0; i < sel.rangeCount; i++) {
+      const r = sel.getRangeAt(i);
+      // a selection that starts or ends inside a formula takes the whole formula
+      const m1 = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest('.math[data-tex]');
+      const m2 = (r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentElement)?.closest('.math[data-tex]');
+      const rr = r.cloneRange();
+      if (m1) rr.setStartBefore(m1);
+      if (m2) rr.setEndAfter(m2);
+      const frag = rr.cloneContents();
+      if (m1 || m2 || frag.querySelector?.('.math[data-tex]')) math = true;
+      box.appendChild(frag);
+    }
+    if (!math) return;                             // plain text: the browser copies it as it is
+    e.clipboardData.setData('text/plain', texOf(box));
+    e.preventDefault();
+  });
+}

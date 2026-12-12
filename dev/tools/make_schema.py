@@ -112,6 +112,7 @@ PROPS = {
     "fill_color": {"enum": ["red", "green", "blue", "gray"]},
     "sides": {"type": "object", "additionalProperties": {"type": "object"}},   # a polygon's sides, set in the editor
     "label_color": {"enum": ["black", "red", "green", "blue"]},             # a label's own colour, set in the editor
+    "radius_pt": {"type": "number", "exclusiveMinimum": 0},                # an angle mark's size, set in the editor
     "sets": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z]$"}, "minItems": 1, "maxItems": 3},
     "universe": {"type": ["string", "null"], "pattern": "^[A-Za-z]$"},
     "regions": {"type": "object", "additionalProperties": {"oneOf": [

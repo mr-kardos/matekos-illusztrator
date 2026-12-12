@@ -637,6 +637,7 @@ class Renderer:
         for t in self.texts:
             self.pinned.setdefault(f"text:{t['id']}", list(t["at"]))
         self.hits, self.label_hits, self.reserved = [], [], {}
+        self.angle_hits = {}            # the editor: each angle mark's vertex, radius (pt), arms and arc count
         self.arts, self.order, self.layer_z = {}, [], {}     # each element's drawn artists; layer order
 
     # ------------------------------------------------------------ style helpers
@@ -1216,11 +1217,13 @@ class Renderer:
             self.queue.append((6, self._plane_label, (pl,)))      # last: it takes the corner left free
 
     def _plane_label(self, pl):
-        """The plane's name in whichever corner of its parallelogram is free, rotated like its sides."""
+        """The plane's name in whichever corner of its parallelogram (or of a section's polygon, of any number
+        of corners) is free, rotated like its sides."""
         c = [np.asarray(p) for p in pl["corners"]]
         cands = []
-        for i in range(4):
-            nxt, prv = c[(i + 1) % 4], c[(i - 1) % 4]
+        n = len(c)
+        for i in range(n):
+            nxt, prv = c[(i + 1) % n], c[(i - 1) % n]
             for j, (fa, fb) in enumerate(((0.07, 0.16), (0.1, 0.24), (0.14, 0.32))):
                 p = c[i] + fa * (nxt - c[i]) + fb * (prv - c[i])
                 cands.append((lambda hw, hh, p=p: p, j * 2))
@@ -1873,8 +1876,12 @@ class Renderer:
         labels = [{"key": owner, "gid": gid, "c": S(c), "hw": round(hw / k, 2), "hh": round(hh / k, 2),
                    "at": [round(float(c[0]), 6), round(float(c[1]) / self.ysc, 6)], "pinned": pinned}
                   for owner, gid, c, hw, hh, pinned in self.label_hits]
+        # angle marks: dragging one in the editor sizes it (radius in points = SVG units; angles in SVG's turn)
+        angles = {key: {"v": S(V), "r": round(float(r), 2), "start": round(float(st), 3), "sweep": round(float(sw), 3),
+                        "n": int(n), "step": self.st["angle"]["mark_spacing_pt"], "right": bool(right)}
+                  for key, (V, r, st, sw, n, right) in self.angle_hits.items()}
         return {"size": [round((x1 - x0) / k, 2), round((y1 - y0) / k, 2)], "box": [x0, x1, y0, y1], "k": k,
-                "ysc": self.ysc, "scale": self.scale, "items": items, "labels": labels,
+                "ysc": self.ysc, "scale": self.scale, "items": items, "labels": labels, "angles": angles,
                 "order": [k for k in self.order if k in {h[0] for h in self.hits}]}
 
     def _choose(self, cands, label, what, gap, color=None, own_seg=None, raw=False, rotation=0.0, shear=None,
@@ -2345,6 +2352,10 @@ class Renderer:
             labelled[m[0]] = m[1].get("label") is not None
             i, o, V, u_, w_, deg, start, sweep, mark_kind, n = m
             r = self.arc_radius_pt(deg)
+            own = o.get("radius_pt")
+            if isinstance(own, (int, float)) and own > 0:       # sized by hand in the editor: kept as it is
+                radii[i] = (float(own), n, (V, start, sweep))
+                continue
             if mark_kind == "right":
                 radii[i] = (r, n, (V, start, sweep))
                 continue
@@ -2394,6 +2405,8 @@ class Renderer:
             V, u, w, deg, start, sweep, mark, n = self._angle_geometry(o)
             lw = st["lines"]["thin_pt"] if o.get("thin") else st["lines"]["primary_pt"]   # rule 48
             base_r = radii[idx]
+            if o.get("id") is not None:          # the editor sizes the arc by dragging it: where it is
+                self.angle_hits[self._key(o["id"])] = (V, base_r, start, sweep, n, mark == "right")
             for i in range(n):
                 rr = (base_r + i * acfg["mark_spacing_pt"]) * k
                 self.ax.add_patch(Arc(V, 2 * rr, 2 * rr, theta1=start, theta2=start + sweep,

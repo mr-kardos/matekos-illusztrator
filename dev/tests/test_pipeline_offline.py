@@ -790,5 +790,54 @@ print(f"{'PASS' if ok else 'FAIL'}  a grey figure is grey in the editor, colours
       "why an unfinished run stopped")
 all_ok = all_ok and bool(ok)
 
+import editor  # noqa: E402
+
+# 37. the manual editor: an angle mark's size (dragged or typed) and its arcs (single / double), the right-angle sign
+#     keeps its dot in its middle; a side's equal-length ticks taken off; a 3D section without its fill (its name
+#     then goes to a free corner of a triangle, not only of a parallelogram); a formula label shown between $…$
+_home = tempfile.mkdtemp(prefix="mi_home_")
+os.environ["APP_ENGINE_HOME"] = _home
+try:
+    for folder, src in (("thales", "examples/04_thales.json"), ("erintok", "examples/02_tangents_from_point.json"),
+                        ("metszet", "examples3d/07_kocka_metszet.json")):
+        os.makedirs(os.path.join(lib2.results(), folder))
+        shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(lib2.results(), folder, "abra.spec.json"))
+    ed = lib2.editor_tables("thales")
+    ang = {r["Elem"]: r for r in ed["rows"].values() if r["Típus"] == "szög"}
+    right_k = ang["∠ACB"]["_k"]
+    arc_k = ang["∠CAB"]["_k"]
+    cols = next(t for t in ed["tables"] if t["kind"] == "szög")["columns"]
+    no_arcs_on_right = ang["∠ACB"]["Ív"] is None and ang["∠CAB"]["Ív"] == "egyszeres" \
+        and any(c.get("size") for c in cols)
+    c = lib2.draft("thales", "white", {right_k: {"Méret": "30"}, arc_k: {"Méret": "44", "Ív": "kétszeres"}}, {})
+    a = c["hits"]["angles"]
+    sized = a["angle_C"]["r"] == 30 and a["angle_C"]["right"] and a["angle_A"]["r"] == 44 and a["angle_A"]["n"] == 2
+    dot = '<circle' in c["svg"] or 'path' in c["svg"]
+    lib2.apply_manual("thales", "white", {arc_k: {"Méret": "44", "Ív": "kétszeres"}})
+    o = lib2.read("thales", "abra.spec.json", as_json=True)["objects"][int(arc_k)]
+    saved = o.get("radius_pt") == 44 and o.get("arcs") == 2
+    back = lib2.editor_tables("thales")["rows"][arc_k]
+    lib2.apply_manual("thales", "white", {arc_k: {"Méret": "", "Ív": "egyszeres"}})
+    o = lib2.read("thales", "abra.spec.json", as_json=True)["objects"][int(arc_k)]
+    auto_again = back["Méret"] == "44" and "radius_pt" not in o and "arcs" not in o
+    ed = lib2.editor_tables("erintok")
+    ticked = [r for r in ed["rows"].values() if r.get("Jelölés")]
+    lib2.apply_manual("erintok", "white", {r["_k"]: {"Jelölés": "nincs"} for r in ticked})
+    no_ticks = len(ticked) == 2 and not any(o.get("ticks") for o in lib2.read("erintok", "abra.spec.json", as_json=True)["objects"])
+    ed = lib2.editor_tables("metszet")
+    sk = next(k for k, r in ed["rows"].items() if r["Típus"] == "terület")
+    unfilled = lib2.draft("metszet", "white", {sk: {"Megjelenés": "kitöltés nélkül"}}, {})
+    section_ok = "svg" in unfilled and "#f8cecc" not in unfilled["svg"].lower()
+    disp = editor.to_display("F_1") == "$F_1$" and editor.from_display("$F_1$") == "F_1" and editor.to_display("AB") == "AB"
+    ok = no_arcs_on_right and sized and dot and saved and auto_again and no_ticks and section_ok and disp
+    if not ok:
+        print(dict(no_arcs_on_right=no_arcs_on_right, sized=sized, angles=a, saved=saved, auto_again=auto_again,
+                   no_ticks=no_ticks, section=unfilled.get("error"), disp=disp))
+finally:
+    os.environ.pop("APP_ENGINE_HOME", None)
+    shutil.rmtree(_home, ignore_errors=True)
+print(f"{'PASS' if ok else 'FAIL'}  angle marks sized and doubled, ticks taken off, a 3D section unfilled, $…$ labels")
+all_ok = all_ok and bool(ok)
+
 print("\nALL PASSED" if all_ok else "\nSOME TESTS FAILED")
 sys.exit(0 if all_ok else 1)

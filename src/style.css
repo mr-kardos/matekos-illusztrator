@@ -259,6 +259,10 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .msg.assistant pre { position: relative; background: var(--bg); border: 1px solid var(--line); padding: 9px 10px; border-radius: 7px; overflow: auto; }
 .msg-copy { position: absolute; top: 5px; right: 5px; padding: 3px 6px; font-size: 11px; opacity: .7; background: var(--surface); }
 .msg-copy:hover { opacity: 1; }
+.msg.user { position: relative; }
+.msg.user .msg-copy { top: auto; bottom: -10px; right: 6px; opacity: 0; padding: 2px 5px; border: 1px solid var(--line); border-radius: 6px; }
+.msg.user:hover .msg-copy { opacity: .85; }
+.msg.user .msg-copy .ico { width: 13px; height: 13px; }
 
 .act { font-size: 12px; color: var(--muted); display: flex; gap: 7px; align-items: baseline; }
 .act::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; transform: translateY(-1px); }
@@ -622,6 +626,8 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 .wys-hit .sel-point { fill: rgba(255, 122, 110, .25); stroke: var(--accent); stroke-width: 1.5px; }
 .wys-hit .sel-label { fill: rgba(255, 122, 110, .08); stroke: var(--accent); stroke-width: 1.5px; stroke-dasharray: 4 3; }
 .wys.dragging, .wys.dragging .h-label { cursor: grabbing; }
+.wys-hit .h-stroke.sizable { cursor: ew-resize; }                    /* a selected angle mark: drag to size it */
+.wys-hit .sel-size { fill: none; stroke: #DA291C; stroke-width: 2px; stroke-dasharray: 4 3; pointer-events: none; vector-effect: non-scaling-stroke; }
 .wys-busy { position: absolute; right: 10px; top: 10px; z-index: 3; padding: 5px; border-radius: 50%;
   background: rgba(18, 21, 27, .85); display: grid; place-items: center; }
 
@@ -643,10 +649,18 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 .wys-pop .swatches .sw.on { border-color: var(--accent); }
 .wys-pop input[type=text] { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 13px; }
 .wys-pop input.bad { border-color: #e5484d; }
-.wys-pop .wp-fx { justify-self: start; color: var(--accent); }        /* ∑ Képlet: the formula editor (src/mathkit) */
+.wys-pop .wp-fxrow { display: flex; align-items: center; gap: 8px; }
+.wys-pop .wp-fx { color: var(--accent); border-color: var(--line-hi); }     /* ∑ Képlet: the formula editor (src/mathkit) */
+.wys-pop .wp-fxrow .caption { margin: 0; }
+.wys-pop .wp-fxrow code { font-size: 11.5px; }
+/* an angle mark's size: the red slider and its value */
+.wys-pop .wp-size { display: flex; align-items: center; gap: 8px; }
+.wys-pop .wp-size input[type=range] { flex: 1; min-width: 0; accent-color: #DA291C; }
+.wys-pop .wp-size input[type=number] { width: 54px; box-sizing: border-box; font-size: 12.5px; padding: 3px 5px; }
+.wys-pop .wp-size .opt { padding: 3px 8px; font-size: 12px; }
+.wys-pop .wp-size .opt.on { color: var(--accent); background: var(--accent-soft); border-color: rgba(255, 122, 110, .5); }
 .wys-pop .wp-err { margin: 0; color: #ff8a8d; font-size: 12px; white-space: pre-wrap; max-height: 5.5em; overflow: auto; }
-.wys-pop .wp-help { margin: 0; }
-.wys-pop footer { display: grid; gap: 6px; justify-items: start; border-top: 1px solid var(--line); padding-top: 8px; }
+.wys-pop footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 8px; }
 .wys-pop footer .caption { margin: 0; }
 
 /* Elemek: the figure's layers, the front one on top */
@@ -677,6 +691,8 @@ details.exp[open] > summary::after { transform: rotate(-135deg); }
 
 /* Kézi szerkesztő tab: background and Új felirat on one line; the hidden elements */
 .editor .ed-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.editor .ed-tools { display: flex; align-items: center; gap: 4px; }
+.editor .ed-tools .icon-btn:disabled { opacity: .35; }
 .layers li.hidden { cursor: default; }
 .layers li [data-show] { margin-left: auto; color: var(--text); }
 

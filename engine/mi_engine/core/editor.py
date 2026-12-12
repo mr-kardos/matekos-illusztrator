@@ -37,8 +37,18 @@ GREEK = {"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "varepsilon"
 VALUE = "(érték)"            # an angle labelled with its measured value
 
 
+PLAIN_MARKS = set(".,:;!?()'\"-–")         # what a label may hold outside $…$ besides letters, digits and spaces
+
+
+def needs_math(s):
+    """True if the text (outside its $…$ formulas) has a sign that only a formula can hold (^ _ \\ = + …)."""
+    outside = "".join(str(s).split("$")[0::2])
+    return any(not (ch.isalnum() or ch.isspace() or ch in PLAIN_MARKS) for ch in outside)
+
+
 def to_display(label):
-    """A label as a teacher reads and types it: Greek letters as letters, the measured value in words."""
+    """A label as a teacher reads and types it: Greek letters as letters, the measured value in words, and a
+    label that is a formula (F_1, x^2) between $…$, as the editor asks every sign to be typed."""
     if label is None:
         return ""
     s = str(label)
@@ -46,6 +56,8 @@ def to_display(label):
         return VALUE
     for name in sorted(GREEK, key=len, reverse=True):
         s = s.replace("\\" + name, GREEK[name])
+    if "$" not in s and needs_math(s):
+        s = f"${s}$"
     return s
 
 
@@ -53,6 +65,8 @@ def from_display(text):
     s = text.strip()
     if s == VALUE:
         return "value"
+    if len(s) > 2 and s[0] == "$" and s[-1] == "$" and s.count("$") == 2:
+        s = s[1:-1]                    # one formula, the whole label: stored as the model writes it (F_1)
     for name, ch in GREEK.items():
         if ch in s and name not in ("epsilon", "phi"):    # one spelling per letter
             s = s.replace(ch, "{\\" + name + "}")
@@ -85,7 +99,11 @@ SOLID_NAMES = {"cube": "kocka", "cuboid": "téglatest", "prism": "hasáb", "regu
                "regular_pyramid": "gúla", "frustum": "csonkagúla", "cylinder": "henger", "cone": "kúp",
                "frustum_cone": "csonkakúp", "sphere": "gömb"}
 
-COLUMNS = ["Elem", "Típus", "Megjelenés", "Szín", "Felirat", "Felirat színe", "Felirat helye"]
+COLUMNS = ["Elem", "Típus", "Megjelenés", "Szín", "Felirat", "Felirat színe", "Felirat helye", "Ív", "Méret", "Jelölés"]
+ARCS = ["egyszeres", "kétszeres", "háromszoros"]      # an angle mark's arcs (Ív)
+ARC_N = {v: i + 1 for i, v in enumerate(ARCS)}
+TICKS = ["nincs", "egy vonás", "két vonás", "három vonás"]   # a side's equal-length marks (Jelölés)
+TICK_N = {v: i for i, v in enumerate(TICKS)}
 APPEAR_POINT = ["pöttyel", "pötty nélkül"]          # hiding a point: no dot and no label
 BY_VISIBILITY = "takarás szerint"          # a solid's edge: dashed when hidden behind the solid
 APPEAR_LINE = ["normál", "szaggatott", "vékony", "rejtett", BY_VISIBILITY]
@@ -103,6 +121,22 @@ ANGLES = {"angle", "angle3d"}                   # angle marks: their own kind (s
 APPEAR_ANGLE = ["normál", "szaggatott", "vékony", "rejtett"]
 AREA_TYPES = {"polygon", "polygon3d", "section3d", "region"}
 CIRCLES = {"circle", "incircle", "circumcircle"}
+
+
+def _size_text(v):
+    """An angle mark's own radius as the editor shows it ("" = the program's size)."""
+    if not isinstance(v, (int, float)) or v <= 0:
+        return ""
+    return str(int(round(v))) if abs(v - round(v)) < 1e-6 else f"{v:.1f}"
+
+
+def _size_value(v):
+    """The radius typed or dragged in the editor (points, 4 to 120), or None: the program's size."""
+    try:
+        x = float(str(v).replace(",", ".")) if v not in (None, "") else None
+    except ValueError:
+        return None
+    return None if x is None or x <= 0 else round(min(120.0, max(4.0, x)), 1)
 
 
 def _colour(role):
@@ -141,21 +175,23 @@ def _solid_parts(spec):
     return parts
 
 
-def rows(spec, gray_filled=None, dots=None, axes=None):
+def rows(spec, gray_filled=None, dots=None, axes=None, right=None):
     """The table: everything the figure consists of, hidden parts too (they can be shown again), each
     as a point (pont), a line (vonal: segments, lines, sides, edges, circles, graphs), an angle mark (szög) or an
     area (terület: shapes to fill, circles' discs). "_k" says which part a row edits. Cells that do not
     apply are None and are ignored. gray_filled: for a black-and-white figure, the shapes that drawing
-    filled (the table then shows what is seen); dots: the points that are drawn with a dot."""
-    dots = dots or set()
+    filled (the table then shows what is seen); dots: the points that are drawn with a dot; right: the
+    angles of 90 degrees (their sign has no arcs to choose)."""
+    dots, right_angles = dots or set(), right or set()
     out = []
     objs = spec.get("objects", [])
     own_segments = {frozenset((o["from"], o["to"])) for o in objs if o.get("type") == "segment" and "from" in o}
     parts = _solid_parts(spec) if spec.get("dimension") == 3 else {}
 
-    def add(k, name, kind, look, colour, label, label_colour, side):
+    def add(k, name, kind, look, colour, label, label_colour, side, **more):
         out.append({"_k": k, "Elem": name, "Típus": kind, "Megjelenés": look, "Szín": colour, "Felirat": label,
-                    "Felirat színe": label_colour, "Felirat helye": side})
+                    "Felirat színe": label_colour, "Felirat helye": side, "Ív": None, "Méret": None, "Jelölés": None,
+                    **more})
 
     for i, o in enumerate(objs):
         t = o.get("type")
@@ -193,10 +229,17 @@ def rows(spec, gray_filled=None, dots=None, axes=None):
                 add(str(i), _name(o), "terület", "kitöltéssel" if filled and not hidden else "kitöltés nélkül",
                     fill_colour, "" if hidden else label, _label_colour(o, fill_colour), None)
             elif t in LINE_TYPES:
+                more = {}
+                if t == "angle":                     # a plane angle's mark: its arcs and its size (radius, points)
+                    right = o.get("mark") == "right" or (o.get("mark", "auto") == "auto" and o.get("id") in right_angles)
+                    more["Ív"] = None if right else ARCS[min(3, max(1, int(o.get("arcs", 1) or 1))) - 1]
+                    more["Méret"] = _size_text(o.get("radius_pt"))
+                if t in ("segment", "segment3d") and o.get("ticks"):      # equal-length marks: can be taken off
+                    more["Jelölés"] = TICKS[min(3, int(o["ticks"]))]
                 add(str(i), _name(o) + (" (kör)" if t in CIRCLES or t == "circle3d" else ""),
                     "szög" if t in ANGLES else "vonal", _line_look(o),
                     colour, label, _label_colour(o, colour),
-                    ("másik oldal" if o.get("label_flip") else "auto") if t in STRAIGHT else None)
+                    ("másik oldal" if o.get("label_flip") else "auto") if t in STRAIGHT else None, **more)
                 if t in CIRCLES:                                    # its disc, as an area
                     filled = bool(o.get("fill"))
                     fill_colour = FILL_OF.get(o.get("fill_color", "red"), "piros")
@@ -226,14 +269,17 @@ def rows(spec, gray_filled=None, dots=None, axes=None):
                 add(f"{i}:vertex:{n}", n, "pont", "pöttyel" if n in (o.get("dots") or []) else "pötty nélkül", vcol,
                     to_display(vn.get(n, n)) if shown else "", _label_colour(vs.get(n) or {}, vcol), None)
             el, er, es = o.get("edge_labels") or {}, o.get("edge_roles") or {}, o.get("edge_style") or {}
+            et = o.get("edge_ticks") or {}
             for a, b in edges:
+                tk = next((et[k] for k in (a + b, b + a) if k in et), 0)
                 lk = next((k for k in (a + b, b + a) if k in el), None)
                 rk = next((k for k in (a + b, b + a) if k in er), None)
                 sk = next((es[k] for k in (a + b, b + a) if k in es), {})
                 ecol = _colour(er[rk] if rk else o.get("role", "given"))
                 add(f"{i}:edge:{a}{b}", f"{a}{b} (él)", "vonal", _line_look(sk, auto=True), ecol,
                     to_display(el[lk]) if lk else "", _label_colour(sk, ecol),
-                    "másik oldal" if sk.get("label_flip") else "auto")
+                    "másik oldal" if sk.get("label_flip") else "auto",
+                    **({"Jelölés": TICKS[min(3, int(tk))]} if tk else {}))
     if axes:                                       # function figures: domain ends and axis marks
         ids = {o.get("id"): i for i, o in enumerate(objs)}
         seen = set()
@@ -361,7 +407,7 @@ def apply(spec, before, after, explicit=False):
         name, kind = old["Elem"], old["Típus"]
 
         def changed(col):
-            return old[col] is not None and r.get(col) is not None and r[col] != old[col]
+            return old.get(col) is not None and r.get(col) is not None and r[col] != old[col]
         if kind in ("határ", "tengely"):
             parts = k.split(":")
             o = new["objects"][int(parts[0])]
@@ -440,6 +486,10 @@ def apply(spec, before, after, explicit=False):
         parts = k.split(":")
         o = new["objects"][int(parts[0])]
         part = parts[1] if len(parts) > 1 else None
+        arcs_changed = changed("Ív") and r["Ív"] in ARC_N
+        size_now = _size_value(r.get("Méret"))
+        size_changed = old.get("Méret") is not None and size_now != _size_value(old["Méret"])
+        ticks_changed = changed("Jelölés") and r["Jelölés"] in TICK_N
 
         if part is None:                                          # an object of its own
             was_hidden = o.get("show", True) is False
@@ -494,6 +544,21 @@ def apply(spec, before, after, explicit=False):
                     o["label_flip"] = True
                 else:
                     o.pop("label_flip", None)
+            if arcs_changed:                                      # an angle mark: one, two or three arcs
+                if ARC_N[r["Ív"]] == 1:
+                    o.pop("arcs", None)
+                else:
+                    o["arcs"] = ARC_N[r["Ív"]]
+            if size_changed:                                      # its radius in points; none: the program's size
+                if size_now is None:
+                    o.pop("radius_pt", None)
+                else:
+                    o["radius_pt"] = size_now
+            if ticks_changed:                                     # a segment's equal-length marks
+                if TICK_N[r["Jelölés"]]:
+                    o["ticks"] = TICK_N[r["Jelölés"]]
+                else:
+                    o.pop("ticks", None)
         elif part == "disc":                                      # a circle's disc
             if look_changed and look != "rejtett":
                 o["fill"] = look == "kitöltéssel"
@@ -555,6 +620,14 @@ def apply(spec, before, after, explicit=False):
                 _settle_label_colour(sk, r.get("Felirat színe"), colour_now)
             if changed("Felirat helye"):
                 sk["label_flip"] = r["Felirat helye"] == "másik oldal"
+            if ticks_changed:                                     # the edge's equal-length marks
+                et = o.setdefault("edge_ticks", {})
+                for kk in (ab, ab[::-1]):
+                    et.pop(kk, None)
+                if TICK_N[r["Jelölés"]]:
+                    et[ab] = TICK_N[r["Jelölés"]]
+                if not et:
+                    o.pop("edge_ticks")
             if sk == {"show": True}:
                 sk.clear()
             if not sk:
@@ -597,6 +670,12 @@ def apply(spec, before, after, explicit=False):
             changes.append(f"{name}: felirat {r['Felirat színe']}")
         if changed("Felirat helye"):
             changes.append(f"{name}: felirat {'a másik oldalon' if r['Felirat helye'] == 'másik oldal' else 'helye automatikus'}")
+        if arcs_changed:
+            changes.append(f"{name}: {r['Ív']} ív")
+        if size_changed:
+            changes.append(f"{name}: " + ("ív mérete automatikus" if size_now is None else f"ív mérete {_size_text(size_now)}"))
+        if ticks_changed:
+            changes.append(f"{name}: jelölés {r['Jelölés']}")
     finals = {str(r.get("_k")): r for r in after}
     for i in unhidden:
         o = new["objects"][int(i)]
@@ -628,6 +707,27 @@ def axis_info(spec, style):
                                                                ("highlight_blue", "kék"))}
     marks = [(axis, val, by_hex.get(str(col).lower(), "fekete") if col else "fekete") for axis, val, col in drawn["marks"]]
     return {"marks": marks, "domain_ends": drawn["domain_ends"]}
+
+
+def right_angles_of(spec, style):
+    """The plane angle marks of 90 degrees (drawn as the right-angle sign: arc and dot)."""
+    if spec.get("dimension") == 3 or not any(o.get("type") == "angle" for o in spec.get("objects", [])):
+        return set()
+    try:
+        import engine as _engine
+        import numpy as np
+        _, sc = _engine.solve(spec, style["checks"])
+        out = set()
+        for o in spec.get("objects", []):
+            if o.get("type") != "angle" or "id" not in o:
+                continue
+            V = sc.point(o["vertex"])
+            u, w = sc.point(o["from"]) - V, sc.point(o["to"]) - V
+            if abs(float(np.dot(u, w))) < 1e-3 * float(np.hypot(*u)) * float(np.hypot(*w)):
+                out.add(o["id"])
+        return out
+    except Exception:            # noqa: BLE001 - then every angle shows its arcs
+        return set()
 
 
 def dots_of(spec, style):

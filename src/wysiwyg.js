@@ -11,7 +11,15 @@ const NS = 'http://www.w3.org/2000/svg';
 const SWATCH = { fekete: '#1b1b1b', piros: '#DA291C', 'zöld': '#2D8A2D', 'kék': '#2A5DB0', 'szürke': '#BFBFBF' };
 const FILL_SWATCH = { piros: '#F8CECC', 'zöld': '#BFF2BF', 'kék': '#B3D0EF', 'szürke': '#E5E5E5' };
 const KIND_NAME = { pont: 'pont', vonal: 'vonal', 'szög': 'szög', 'terület': 'terület', halmaz: 'halmaz', 'határ': 'határvonal', tengely: 'tengelypont' };
-const LABEL_COLS = ['Felirat', 'Felirat színe'];
+/** What a label may hold outside $…$ besides letters, digits and spaces (editor.py PLAIN_MARKS). */
+const PLAIN = /[\p{L}\p{N}\s.,:;!?()'"\-–]/u;
+/** True if the text has, outside its $…$ formulas, a sign that only a formula can hold (^ _ \\ = + …). */
+export function needsMath(v) {
+  const outside = String(v ?? '').split('$').filter((_, i) => i % 2 === 0).join('');
+  return [...outside].some(ch => !PLAIN.test(ch));
+}
+const MATH_MSG = 'Jelek és képletek csak $…$ között, pl. $x^2$, $F_1$, $\\frac{a}{2}$.';
+const SIZE_MIN = 6, SIZE_MAX = 80;            // an angle mark's radius in the editor (points)
 /** The text just got the $ that closes a formula: drawn at once (otherwise after a short pause in typing). */
 const closesFormula = v => v.endsWith('$') && (v.match(/\$/g) || []).length % 2 === 0;
 /**
@@ -22,7 +30,7 @@ const closesFormula = v => v.endsWith('$') && (v.match(/\$/g) || []).length % 2 
 export function formulaSpan(v, caret, wholeIsFormula) {
   const ds = [...v.matchAll(/\$/g)].map(m => m.index);
   for (let i = 0; i + 1 < ds.length; i += 2) {
-    if (caret > ds[i] && caret <= ds[i + 1]) return { from: ds[i], to: ds[i + 1] + 1, tex: v.slice(ds[i] + 1, ds[i + 1]), dollars: true, editing: true };
+    if (caret > ds[i] && caret <= ds[i + 1] + 1) return { from: ds[i], to: ds[i + 1] + 1, tex: v.slice(ds[i] + 1, ds[i + 1]), dollars: true, editing: true };
   }
   const words = /\s/.test(v.trim()) && !v.includes('\\');
   if (wholeIsFormula && !ds.length && !words) return { from: 0, to: v.length, tex: v, dollars: false, editing: !!v.trim() };
@@ -30,10 +38,11 @@ export function formulaSpan(v, caret, wholeIsFormula) {
 }
 /** The text with the formula of `span` replaced by tex ('' removes it). */
 export function withFormula(v, span, tex) {
-  const put = !tex ? '' : span.dollars ? `$${tex}$` : tex;
+  const put = !tex ? '' : (span.dollars || needsMath(tex)) ? `$${tex}$` : tex;
   return v.slice(0, span.from) + put + v.slice(span.to);
 }
-const FORMULA_BTN = '<button type="button" class="ghost small wp-fx" data-act="formula" title="Képletszerkesztő (Ctrl+M): a képlet, amelyben a kurzor áll, vagy egy új képlet a kurzor helyére">∑ Képlet</button>';
+const FORMULA_BTN = '<div class="wp-fxrow"><button type="button" class="ghost small wp-fx" data-act="formula" title="Képletszerkesztő (Ctrl+M): a képlet, amelyben a kurzor áll, vagy egy új képlet a kurzor helyére">∑ Képlet</button>' +
+  '<span class="caption">jelek, képletek: <code>$…$</code> között</span></div>';
 
 const HIT_PX = 12;          // how far from a thin line a click still selects it (screen pixels)
 
@@ -206,6 +215,7 @@ export class Wys {
     const sel = { type, key, _k: this.find({ type, key })?._k ?? null };
     const same = this.sel && this.sel.type === type && this.sel.key === key;
     if (!same) this.select(sel);
+    if (type === 'item' && same && this.angleOf(key)) return this.dragArc(e, key);   // a selected angle mark: its size
     if (type !== 'label') return;
     // dragging a label: its SVG groups follow the pointer; the engine redraws it there on release
     const l = this.find(sel);
@@ -237,6 +247,80 @@ export class Wys {
     target.addEventListener('pointermove', moveTo);
     target.addEventListener('pointerup', up);
     target.addEventListener('pointercancel', up);
+  }
+
+  /** An angle mark as drawn (vertex and radius in SVG units = points, start and sweep in degrees), or null. */
+  angleOf(key) { return (key && this.canvas?.hits?.angles?.[key]) || null; }
+
+  /** The element a label belongs to (its key in the click map), for a label selected on its own. */
+  elementKey() {
+    if (!this.sel) return null;
+    if (this.sel.type === 'item') return this.sel.key;
+    const k = this.sel._k;
+    return k != null ? (this.canvas.hits.items.find(i => i._k === k)?.key ?? null) : null;
+  }
+
+  /** The arcs of an angle mark at radius r (SVG units), as polylines; a right angle's dot at half of it. */
+  arcPreview(a, r) {
+    this.hit.querySelectorAll('.sel-size').forEach(x => x.remove());
+    for (let i = 0; i < a.n; i++) {
+      const R = r + i * a.step, pts = [];
+      for (let j = 0; j <= 24; j++) {
+        const t = (a.start + a.sweep * j / 24) * Math.PI / 180;
+        pts.push(`${a.v[0] + R * Math.cos(t)},${a.v[1] - R * Math.sin(t)}`);
+      }
+      const el = document.createElementNS(NS, 'polyline');
+      el.setAttribute('points', pts.join(' '));
+      el.setAttribute('class', 'sel sel-size');
+      this.hit.appendChild(el);
+    }
+    if (a.right) {
+      const t = (a.start + a.sweep / 2) * Math.PI / 180, el = document.createElementNS(NS, 'circle');
+      Object.entries({ cx: a.v[0] + r / 2 * Math.cos(t), cy: a.v[1] - r / 2 * Math.sin(t), r: 1.4, class: 'sel sel-size' })
+        .forEach(([x, v]) => el.setAttribute(x, v));
+      this.hit.appendChild(el);
+    }
+  }
+
+  /** Dragging a selected angle mark sizes it: farther from the vertex, larger (the figure redrawn on release). */
+  dragArc(e, key) {
+    const a = this.angleOf(key), k = this.sel._k;
+    if (!a || k == null) return;
+    const at = ev => {
+      const m = this.hit.getScreenCTM();
+      const p = m ? new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse()) : { x: 0, y: 0 };
+      return Math.hypot(p.x - a.v[0], p.y - a.v[1]);
+    };
+    const d0 = at(e);
+    let r = Math.round(a.r), moved = false;
+    const svg = this.hit;
+    svg.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const nr = Math.round(Math.min(SIZE_MAX, Math.max(SIZE_MIN, a.r + at(ev) - d0)));
+      if (!moved && Math.abs(at(ev) - d0) < 2) return;
+      if (!moved) { moved = true; this.box.classList.add('dragging'); this.hit.querySelectorAll('.sel:not(.sel-size)').forEach(x => x.remove()); }
+      if (nr === r) return;
+      r = nr;
+      this.arcPreview(a, r);
+      this.showSize(r);
+    };
+    const up = () => {
+      svg.removeEventListener('pointermove', move);
+      svg.removeEventListener('pointerup', up);
+      svg.removeEventListener('pointercancel', up);
+      this.box.classList.remove('dragging');
+      if (moved && r !== Math.round(a.r)) this.ctx.setCell(k, 'Méret', String(r), false);
+      else this.paintSelection();
+    };
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerup', up);
+    svg.addEventListener('pointercancel', up);
+  }
+
+  /** The size controls in the pop-up show r (while dragging, before the figure is redrawn). */
+  showSize(r) {
+    this.pop.querySelectorAll('[data-size], [data-sizenum]').forEach(x => { x.value = r; });
+    this.pop.querySelector('[data-sizeauto]')?.classList.remove('on');
   }
 
   /** A label moved by (dx, dy) drawing units on the screen: its new place in the figure's own coordinates. */
@@ -299,6 +383,7 @@ export class Wys {
   paintSelection(dx = 0, dy = 0) {
     this.hit.querySelectorAll('.sel').forEach(x => x.remove());
     this.hit.querySelectorAll('.picked').forEach(x => x.classList.remove('picked'));
+    this.hit.querySelectorAll('.sizable').forEach(x => x.classList.remove('sizable'));
     if (!this.sel) return;
     if (this.sel.type === 'label') {
       const l = this.find(this.sel);
@@ -310,7 +395,9 @@ export class Wys {
       this.hit.appendChild(r);
       return;
     }
+    const sizable = !!this.angleOf(this.sel.key);          // a selected angle mark: drag it to size it
     this.hit.querySelectorAll(`[data-type="item"][data-key="${CSS.escape(this.sel.key)}"]`).forEach(el => {
+      if (sizable) { el.classList.add('sizable'); el.setAttribute('title', 'Húzd: az ív mérete'); }
       const c = el.cloneNode();
       c.setAttribute('class', 'sel ' + (el.classList.contains('h-fill') ? 'sel-fill' : el.classList.contains('h-point') ? 'sel-point' : 'sel-stroke'));
       this.hit.appendChild(c);
@@ -328,7 +415,10 @@ export class Wys {
     return r;
   }
 
-  /** The pop-up's controls are the tables' own columns for this row's kind (the same options, the same values). */
+  /**
+   * The pop-up's controls are the tables' own columns for this row's kind (the same options, the same values).
+   * A label selected on its own shows its element's settings too.
+   */
   buildPopover() {
     const pop = this.pop;
     if (!this.sel) { pop.hidden = true; return; }
@@ -337,7 +427,9 @@ export class Wys {
     const row = k != null ? ctx.rows[k] : null;
     const isLabel = this.sel.type === 'label';
     if (this.isText(this.sel)) return this.buildTextPopover();
-    let h = `<header><b>${esc(row ? row.Elem : this.sel.key)}</b><span>${isLabel ? 'felirat' : esc(KIND_NAME[row?.Típus] || '')}</span>
+    const elemKey = this.elementKey();
+    const kind = esc(KIND_NAME[row?.Típus] || '');
+    let h = `<header><b>${esc(row ? row.Elem : this.sel.key)}</b><span>${isLabel ? 'felirat' + (kind ? ' · ' + kind : '') : kind}</span>
       <button type="button" class="ghost x" data-act="close" title="Bezárás (Esc)">×</button></header>`;
     const table = row && ctx.tables.find(t => t.kind === row.Típus);
     if (!table) {
@@ -345,9 +437,9 @@ export class Wys {
     } else {
       for (const c of table.columns) {
         if (c.key === 'Elem' || c.key === 'Felirat helye') continue;      // the label's place: auto / egyéni below
-        if (isLabel && !LABEL_COLS.includes(c.key)) continue;
         if (row[c.key] === null || row[c.key] === undefined) continue;
         const val = ctx.value(k, c.key);
+        if (c.size) { h += this.sizeRow(val, elemKey); continue; }
         h += `<div class="wp-row"><span class="wp-label">${esc(c.title)}</span>`;
         if (c.text) {
           h += `<input type="text" data-col="${esc(c.key)}" value="${esc(val ?? '')}" spellcheck="false" autocomplete="off" />`;
@@ -362,7 +454,7 @@ export class Wys {
         h += '</div>';
       }
     }
-    if (!isLabel && ctx.layer && (this.canvas.hits.order || []).includes(this.sel.key)) {   // axis marks: no layer
+    if (elemKey && ctx.layer && (this.canvas.hits.order || []).includes(elemKey)) {   // axis marks: no layer
       const L = [['back', 'Leghátra', 'Ctrl+Shift+[  vagy  Ctrl+Shift+PageDown', '⤓'], ['backward', 'Hátrébb', 'Ctrl+[  vagy  Ctrl+PageDown', '↓'],
         ['forward', 'Előrébb', 'Ctrl+]  vagy  Ctrl+PageUp', '↑'], ['front', 'Legelőre', 'Ctrl+Shift+]  vagy  Ctrl+Shift+PageUp', '⤒']];
       h += `<div class="wp-row"><span class="wp-label">${icon('layers')}Réteg</span><div class="wp-opts">` +
@@ -373,15 +465,9 @@ export class Wys {
       const mode = ctx.labelMode(labelKey);
       h += `<div class="wp-row"><span class="wp-label">Felirat helye</span><div class="wp-opts">
         <button type="button" class="opt ${mode === 'auto' ? 'on' : ''}" data-place="auto" title="Ahová a program helyezi">auto</button>
-        <button type="button" class="opt ${mode === 'custom' ? 'on' : ''}" data-place="custom" title="Ahová húzod (húzáskor magától bekapcsol)">egyéni</button></div></div>`;
-    }
-    if (row && row.Felirat !== null && row.Felirat !== undefined) {
-      h += '<p class="caption wp-help">Képlet <code>$…$</code> között, pl. <code>Terület: $T_1 = \\frac{a}{2}$</code>; görög betű: <code>\\alpha</code> vagy α. Képletszerkesztő: <b>∑ Képlet</b> vagy Ctrl+M.</p>';
+        <button type="button" class="opt ${mode === 'custom' ? 'on' : ''}" data-place="custom" title="Ahová húzod (húzáskor magától bekapcsol; nyilakkal is mozgatható)">egyéni</button></div></div>`;
     }
     h += '<p class="wp-err" hidden></p>';
-    if (labelKey) {
-      h += `<footer><span class="caption">${isLabel ? 'Húzd a feliratot, vagy nyilakkal (Shift: nagyobb lépés).' : 'A feliratára kattintva áthelyezheted.'}</span></footer>`;
-    }
     pop.innerHTML = h;
     pop.hidden = false;
     pop.querySelector('[data-act="close"]').onclick = () => this.select(null);
@@ -391,21 +477,55 @@ export class Wys {
       const l = this.canvas.hits.labels.find(x => x.key === labelKey);    // egyéni: stays exactly where it is now
       if (l) ctx.move(labelKey, l.at);
     });
-    pop.querySelectorAll('button[data-layer]').forEach(b => b.onclick = () => ctx.layer(this.sel.key, b.dataset.layer));
+    pop.querySelectorAll('button[data-layer]').forEach(b => b.onclick = () => ctx.layer(elemKey, b.dataset.layer));
     pop.querySelectorAll('button[data-val]').forEach(b => b.onclick = () => {
       ctx.setCell(k, b.dataset.col, b.dataset.val, false);
       pop.querySelectorAll(`button[data-col="${CSS.escape(b.dataset.col)}"]`).forEach(x => x.classList.toggle('on', x === b));
     });
     pop.querySelectorAll('input[data-col]').forEach(inp => {
-      inp.oninput = () => ctx.setCell(k, inp.dataset.col, inp.value, !closesFormula(inp.value));
-      inp.onchange = () => ctx.setCell(k, inp.dataset.col, inp.value, false);
+      const label = inp.dataset.col === 'Felirat';
+      const ok = v => { const bad = label && needsMath(v); this.showError(bad ? MATH_MSG : null); return !bad; };
+      inp.oninput = () => { if (ok(inp.value)) ctx.setCell(k, inp.dataset.col, inp.value, !closesFormula(inp.value)); };
+      inp.onchange = () => { if (ok(inp.value)) ctx.setCell(k, inp.dataset.col, inp.value, false); };
       inp.onkeydown = e => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') { e.preventDefault(); this.openFormula(); }
         else if (e.key === 'Enter') { inp.blur(); } else if (e.key === 'Escape') { inp.blur(); this.select(null); }
       };
     });
     pop.querySelector('[data-act="formula"]')?.addEventListener('click', () => this.openFormula());
+    this.wireSize(k);
     this.placePopover();
+  }
+
+  /** An angle mark's size: a red slider and its value (points); auto: the program's size. */
+  sizeRow(val, elemKey) {
+    const a = this.angleOf(elemKey);
+    if (!a && !val) return '';                                   // not drawn now (hidden): nothing to size
+    const auto = !val;
+    const n = Math.round(Math.min(SIZE_MAX, Math.max(SIZE_MIN, Number(String(val).replace(',', '.')) || a?.r || 17)));
+    return `<div class="wp-row"><span class="wp-label">Ív mérete${a ? ' · az ívet húzva is' : ''}</span><div class="wp-size">
+      <input type="range" min="${SIZE_MIN}" max="${SIZE_MAX}" step="1" value="${n}" data-size title="Az ív sugara" />
+      <input type="number" min="${SIZE_MIN}" max="${SIZE_MAX}" step="1" value="${n}" data-sizenum title="Az ív sugara (pont)" />
+      <button type="button" class="opt ${auto ? 'on' : ''}" data-sizeauto title="Akkora, amekkorát a program választ">auto</button></div></div>`;
+  }
+
+  wireSize(k) {
+    const pop = this.pop, ctx = this.ctx;
+    const range = pop.querySelector('[data-size]'), num = pop.querySelector('[data-sizenum]');
+    if (!range) return;
+    const clamp = v => Math.round(Math.min(SIZE_MAX, Math.max(SIZE_MIN, v)));
+    const set = (v, typing) => {
+      if (!Number.isFinite(v)) return;
+      v = clamp(v);
+      this.showSize(v);
+      ctx.setCell(k, 'Méret', String(v), typing);
+    };
+    range.oninput = () => { num.value = range.value; set(Number(range.value), true); };
+    range.onchange = () => set(Number(range.value), false);
+    num.oninput = () => { const v = Number(num.value); if (num.value !== '' && v >= SIZE_MIN && v <= SIZE_MAX) { range.value = v; set(v, true); } };
+    num.onchange = () => { if (num.value !== '') set(Number(num.value), false); };
+    num.onkeydown = e => { if (e.key === 'Enter') num.blur(); };
+    pop.querySelector('[data-sizeauto]').onclick = () => ctx.setCell(k, 'Méret', '', false);
   }
 
   /** A free text's pop-up: its text, its colour, delete. */
@@ -418,16 +538,15 @@ export class Wys {
         <input type="text" data-text value="${esc(t.text)}" spellcheck="false" autocomplete="off" />${FORMULA_BTN}</div>
       <div class="wp-row"><span class="wp-label">Szín</span><div class="wp-opts swatches">${colours.map(([v, hu]) =>
         `<button type="button" class="sw ${(t.color || 'black') === v ? 'on' : ''}" data-color="${v}" title="${hu}" style="--sw:${SWATCH[hu]}"></button>`).join('')}</div></div>
-      <p class="caption wp-help">Sima szöveg; képlet <code>$…$</code> között, pl. <code>Thalész-kör: $AB$ átmérő</code>. Képletszerkesztő: <b>∑ Képlet</b> vagy Ctrl+M.</p>
       <p class="wp-err" hidden></p>
-      <footer><span class="caption">Húzd a helyére, vagy nyilakkal (Shift: nagyobb lépés).</span>
-        <button type="button" class="ghost small danger" data-act="delete">Szöveg törlése</button></footer>`;
+      <footer><button type="button" class="ghost small danger" data-act="delete">Szöveg törlése</button></footer>`;
     pop.hidden = false;
     pop.querySelector('[data-act="close"]').onclick = () => this.select(null);
     pop.querySelector('[data-act="delete"]').onclick = () => ctx.deleteText(id);
     const inp = pop.querySelector('input[data-text]');
-    inp.oninput = () => ctx.setText(id, { text: inp.value }, !closesFormula(inp.value));
-    inp.onchange = () => ctx.setText(id, { text: inp.value }, false);
+    const ok = v => { const bad = needsMath(v); this.showError(bad ? MATH_MSG : null); return !bad; };
+    inp.oninput = () => { if (ok(inp.value)) ctx.setText(id, { text: inp.value }, !closesFormula(inp.value)); };
+    inp.onchange = () => { if (ok(inp.value)) ctx.setText(id, { text: inp.value }, false); };
     inp.onkeydown = e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') { e.preventDefault(); this.openFormula(); }
       else if (e.key === 'Enter') inp.blur(); else if (e.key === 'Escape') { inp.blur(); this.select(null); }
