@@ -61,6 +61,16 @@ export function texOf(node) {
 
 /** Ctrl+C on selected text with formulas: the formulas as TeX ($…$), not as the glyphs MathJax drew. */
 export function installTexCopy() {
+  // formulas are drawn as SVG, which the browser does not paint as selected: inside a selection they get the
+  // selection's own colours (class msel, style.css)
+  let marked = [];
+  document.addEventListener('selectionchange', () => {
+    const sel = window.getSelection();
+    const now = !sel || sel.isCollapsed ? [] : [...document.querySelectorAll('.math[data-tex]')].filter(m => sel.containsNode(m, true));
+    marked.forEach(m => { if (!now.includes(m)) m.classList.remove('msel'); });
+    now.forEach(m => m.classList.add('msel'));
+    marked = now;
+  });
   document.addEventListener('copy', e => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return;

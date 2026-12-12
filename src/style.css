@@ -735,3 +735,7 @@ dialog.confirm-box { width: min(440px, 92vw); }
 .confirm-actions { justify-content: flex-end; gap: 8px; }
 button.danger-fill { background: #DA291C; border-color: #DA291C; color: #fff; }
 button.danger-fill:hover:not(:disabled) { background: #DA291C; border-color: #DA291C; filter: brightness(1.08); }
+
+/* a formula inside selected text looks selected too (text.js installTexCopy) */
+::selection { background: #2f5d9b; color: #fff; }
+.math.msel mjx-container { background: #2f5d9b; color: #fff; }

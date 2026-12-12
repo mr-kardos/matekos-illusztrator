@@ -657,7 +657,8 @@ function paintTaskbar(task) {
   const long = state.taskOpen || !!two;
   bar.classList.toggle('clamped', long && !state.taskOpen);
   $('#btnTaskMore').hidden = !long;
-  $('#btnTaskMore').innerHTML = state.taskOpen ? `${icon('chevronUp')}<span>Kevesebb</span>` : `${icon('chevronDown')}<span>Teljes szöveg</span>`;
+  $('#btnTaskMore').innerHTML = icon(state.taskOpen ? 'chevronUp' : 'chevronDown');
+  $('#btnTaskMore').title = state.taskOpen ? 'Kevesebb' : 'Teljes szöveg';
 }
 
 function render() {
